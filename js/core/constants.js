@@ -29,10 +29,11 @@
   const ELECTRIC_CONSTANT = 8.8541878188e-12;
 
   // "id" is the key of the name in texts.js. "name" is used in the math.js tree and
-  // "input" is the unit in the input line. "sub" is the subscript of the symbol.
+  // "input" is the unit in the input line. "sub" is the subscript of the symbol and
+  // "value" the real part, "im" the imaginary one.
   function constant(id, symbol, value, siUnit = '', details = {}) {
-    const names = { name: `const_${id}`, input: `const:${id}` };
-    return { id, symbol, sub: '', value, siUnit, ...names, ...details };
+    const defaults = { id, symbol, sub: '', value, im: 0, siUnit };
+    return { ...defaults, name: `const_${id}`, input: `const:${id}`, ...details };
   }
 
   // In the order in which they are offered.
@@ -40,9 +41,11 @@
     {
       id: 'math',
       constants: [
-        // π and e insert the same units as their own keys.
+        // π, e and i insert the same units as their own keys.
         constant('pi', 'π', Math.PI, '', { name: 'pi', input: 'π' }),
         constant('e', 'e', Math.E, '', { name: 'e', input: 'ℯ' }),
+        // The only one with an imaginary part "im".
+        constant('i', 'i', 0, '', { name: 'i', input: 'i', im: 1 }),
         constant('phi', 'φ', (1 + Math.sqrt(5)) / 2),
         constant('gamma', 'γ', 0.5772156649015329),
         constant('zeta3', 'ζ(3)', 1.2020569031595942),

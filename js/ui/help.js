@@ -17,11 +17,24 @@
   const TOLERANCE_PIXELS = 10;
   // Between the held key and its explanation.
   const GAP_PIXELS = 6;
-  // The size of the writing. Below the comfortable size a repeating sentence is left out.
+  // The size of the writing.
   const LARGEST_TEXT_PIXELS = 26;
-  const COMFORTABLE_TEXT_PIXELS = 18;
   const SMALLEST_TEXT_PIXELS = 12;
-  const HELD = '[data-help], [data-constant]';
+  const HOLDABLE_SELECTOR = '[data-help], [data-constant]';
+  // The tabs of the guide and the formulas, by their data-help.
+  const TAB_TITLES = {
+    tabManual: 'manual',
+    tabInfo: 'info',
+    tabSettings: 'settings',
+    tabInstall: 'install',
+  };
+  const FORMULA_TAB_TITLES = {
+    tabMath: 'math',
+    tabPhysics: 'physics',
+    tabChemistry: 'chemistry',
+    tabBiology: 'biology',
+    tabOwn: 'own',
+  };
 
   function createElement(tag, className, ...content) {
     const element = document.createElement(tag);
@@ -30,30 +43,55 @@
     return element;
   }
 
-  // All digits share one text, all variables another.
-  function textId(key) {
-    if (key.startsWith('digit')) {
-      return 'digit';
-    }
-    if (key.startsWith('variable')) {
-      return 'variable';
-    }
-    return key;
+  /**
+   * A formula such as "x² − y² = 1" in a sentence must not break at its signs.
+   * @param {string} text
+   * @returns {string} the text with non-breaking spaces around them
+   */
+  function keepFormulasTogether(text) {
+    return text.replaceAll(' = ', '\u00a0=\u00a0').replaceAll('² − ', '²\u00a0−\u00a0');
   }
 
-  function titleOf(key) {
-    if (key === 'cursorLeft' || key === 'cursorRight') {
-      return ui.texts.display[key];
+  // All digits share one text, all variables another.
+  function textId(keyId) {
+    if (keyId.startsWith('digit')) {
+      return 'digit';
     }
-    if (key === 'constantsClose') {
+    if (keyId.startsWith('variable')) {
+      return 'variable';
+    }
+    if (keyId.startsWith('hex')) {
+      return 'hex';
+    }
+    return keyId;
+  }
+
+  // The heading of an explanation.
+  function titleOf(keyId) {
+    if (keyId === 'cursorLeft' || keyId === 'cursorRight') {
+      return ui.texts.display[keyId];
+    }
+    if (keyId === 'constantsClose') {
       return ui.texts.constants.close;
     }
-    return ui.texts.keyNames[key];
+    if (keyId === 'viewClose' || keyId === 'explanationClose') {
+      return ui.texts.views.close;
+    }
+    if (keyId === 'formulaHelp') {
+      return ui.texts.formulas.explain;
+    }
+    if (TAB_TITLES[keyId]) {
+      return ui.texts.guide.tabs[TAB_TITLES[keyId]];
+    }
+    if (FORMULA_TAB_TITLES[keyId]) {
+      return ui.texts.formulas.tabs[FORMULA_TAB_TITLES[keyId]];
+    }
+    return ui.texts.keyNames[keyId];
   }
 
   // "Example (DEG): sin(30) = 0.5", or nothing.
-  function exampleLine(key, angleMode) {
-    let example = ui.EXAMPLES[key];
+  function exampleLine(keyId, angleMode) {
+    let example = ui.EXAMPLES[keyId];
     if (!example) {
       return [];
     }
@@ -70,33 +108,34 @@
   }
 
   // The value or setting a key is about, as it is now; or null.
-  function currentText(key, view) {
-    const values = ui.texts.panels.settings.values;
-    if (key === 'angle') {
-      return view.angleMode;
+  function currentText(keyId, screenData) {
+    const values = ui.texts.settings.values;
+    if (keyId === 'angle') {
+      return screenData.angleMode;
     }
-    if (key === 'format') {
-      return values[view.numberFormat];
+    if (keyId === 'format') {
+      return values[screenData.numberFormat];
     }
-    if (key === 'complexFormat') {
-      return values[view.complexFormat];
+    if (keyId === 'complexFormat') {
+      return values[screenData.complexFormat];
     }
-    if (key === 'ans') {
-      return `Ans = ${view.ans}`;
+    if (keyId === 'ans') {
+      return `Ans = ${screenData.ans}`;
     }
-    if (key.startsWith('memory')) {
-      return `M = ${view.memory.text ?? '0'}`;
+    if (keyId.startsWith('memory')) {
+      return `M = ${screenData.memory.text ?? '0'}`;
     }
-    if (key.startsWith('variable')) {
-      const name = key.slice('variable'.length);
-      const variable = view.variables.find((one) => one.name === name);
-      return `${name} = ${variable.text ?? ui.texts.panels.variables.empty}`;
+    if (keyId.startsWith('variable')) {
+      const name = keyId.slice('variable'.length);
+      const variable = screenData.variables.find((entry) => entry.name === name);
+      return `${name} = ${variable.text ?? ui.texts.variables.empty}`;
     }
     return null;
   }
 
-  function currentLine(key, view) {
-    const text = currentText(key, view);
+  // "Now: A = 2", or nothing.
+  function currentLine(keyId, screenData) {
+    const text = currentText(keyId, screenData);
     if (text === null) {
       return [];
     }
@@ -105,20 +144,16 @@
     return [createElement('p', 'help-now', `${ui.texts.help.now}: `, value)];
   }
 
-  function keyContent(key, view) {
+  // Heading, text, drawing, example and current value of a key.
+  function keyContent(keyId, screenData) {
     const help = ui.texts.help;
-    // A new key without a text shows its name only.
-    const sentence = createElement('p', 'help-text', help.keys[textId(key)] ?? '');
-    // The fraction of sin, cos, tan says it too.
-    if (ui.showsRatio(key)) {
-      sentence.classList.add('help-optional');
-    }
     return [
-      createElement('h2', 'help-title', titleOf(key)),
-      sentence,
-      ...ui.drawingFor(key, help.triangle),
-      ...exampleLine(key, view.angleMode),
-      ...currentLine(key, view),
+      createElement('h2', 'help-title', titleOf(keyId)),
+      // A new key without a text shows its name only.
+      createElement('p', 'help-text', keepFormulasTogether(help.keys[textId(keyId)] ?? '')),
+      ...ui.drawingFor(keyId, help.triangle),
+      ...exampleLine(keyId, screenData.angleMode),
+      ...currentLine(keyId, screenData),
     ];
   }
 
@@ -131,7 +166,7 @@
     ui.drawValue(number, valueText);
     const value = createElement('p', 'help-value', symbol, ' = ', number, ` ${constant.siUnit}`);
     const text = ui.texts.constants.about[constant.id] ?? '';
-    const about = createElement('p', 'help-text', text);
+    const about = createElement('p', 'help-text', keepFormulasTogether(text));
     return [createElement('h2', 'help-title', name), value, about];
   }
 
@@ -153,7 +188,7 @@
     return box.offsetHeight > height || sticksOut;
   }
 
-  // Writes as large as the room allows and returns the size.
+  // Writes as large as the room allows.
   function fitText(box, height) {
     box.style.minHeight = '';
     let size = LARGEST_TEXT_PIXELS;
@@ -162,31 +197,25 @@
       size -= 1;
       box.style.fontSize = `${size}px`;
     }
-    return size;
   }
 
   // Fills the room above or below the held key, whichever is higher.
   function place(box, area, button) {
-    const key = button.getBoundingClientRect();
+    const keyBox = button.getBoundingClientRect();
     let bottom = area.bottom;
-    let height = area.bottom - key.bottom - GAP_PIXELS;
-    const above = key.top - GAP_PIXELS - area.top;
-    if (above > height) {
-      bottom = key.top - GAP_PIXELS;
-      height = above;
+    let height = area.bottom - keyBox.bottom - GAP_PIXELS;
+    const roomAbove = keyBox.top - GAP_PIXELS - area.top;
+    if (roomAbove > height) {
+      bottom = keyBox.top - GAP_PIXELS;
+      height = roomAbove;
     }
     box.style.left = `${area.left}px`;
     box.style.width = `${area.width}px`;
-    const size = fitText(box, height);
-    const sentence = box.querySelector('.help-optional');
-    if (sentence !== null && size < COMFORTABLE_TEXT_PIXELS) {
-      sentence.hidden = true;
-      fitText(box, height);
-    }
+    fitText(box, height);
     box.style.minHeight = `${height}px`;
     // On a very low screen it covers the key rather than leave the screen.
-    const highest = window.innerHeight - box.offsetHeight;
-    box.style.bottom = `${Math.max(0, Math.min(window.innerHeight - bottom, highest))}px`;
+    const highestBottom = window.innerHeight - box.offsetHeight;
+    box.style.bottom = `${Math.max(0, Math.min(window.innerHeight - bottom, highestBottom))}px`;
   }
 
   /**
@@ -196,30 +225,30 @@
    * @param {Element[]} options.covered the display and the blocks of keys
    * @param {object[]} options.groups the constants: { constants: [{ id, symbol, sub, siUnit }] }
    * @param {function(string): string} options.constantText the value of a constant
-   * @param {function(): object} options.currentView the view shown on screen
+   * @param {function(): object} options.currentScreenData what is shown, see buildScreenData
+   *   in app.js
    */
-  function createHelp({ box, covered, groups, constantText, currentView }) {
+  function createHelp({ box, covered, groups, constantText, currentScreenData }) {
     const constants = groups.flatMap((group) => group.constants);
     let pressed = null;
     // The click after a held key must not act.
     let swallowClick = false;
 
+    // Writes the explanation and places it beside the button.
     function show(button) {
       const id = button.dataset.constant;
       if (id) {
-        const constant = constants.find((one) => one.id === id);
+        const constant = constants.find((entry) => entry.id === id);
         box.replaceChildren(...constantContent(constant, constantText(id)));
       } else {
-        box.replaceChildren(...keyContent(button.dataset.help, currentView()));
+        box.replaceChildren(...keyContent(button.dataset.help, currentScreenData()));
       }
-      // Inside an open panel, or else the panel would cover the explanation.
-      const home = button.closest('dialog') || document.body;
-      home.append(box);
       // Shown first, so that its height is known.
       box.hidden = false;
       place(box, areaOf(covered), button);
     }
 
+    // Hides the explanation and forgets the press.
     function release() {
       if (pressed !== null) {
         clearTimeout(pressed.timer);
@@ -228,9 +257,10 @@
       box.hidden = true;
     }
 
+    // Starts the timer of a held key.
     function press(event) {
       swallowClick = false;
-      const button = event.target.closest(HELD);
+      const button = event.target.closest(HOLDABLE_SELECTOR);
       if (button === null || event.button !== 0) {
         return;
       }
@@ -244,6 +274,7 @@
         timer };
     }
 
+    // A finger that moves away scrolls and does not hold.
     function move(event) {
       if (pressed === null || pressed.shown || event.pointerId !== pressed.pointer) {
         return;
@@ -271,7 +302,7 @@
 
     // Holding a key on a touch screen would open a menu otherwise.
     function noMenu(event) {
-      if (event.target.closest(HELD) !== null) {
+      if (event.target.closest(HOLDABLE_SELECTOR) !== null) {
         event.preventDefault();
       }
     }
@@ -285,5 +316,6 @@
     window.addEventListener('blur', release);
   }
 
+  ui.keepFormulasTogether = keepFormulasTogether;
   ui.createHelp = createHelp;
 })();

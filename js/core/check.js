@@ -16,7 +16,7 @@
 
   // Constants, the last result and the variables.
   const ALLOWED_NAMES = [
-    'pi', 'e', 'i', 'ten', 'Ans', ...core.VARIABLE_NAMES, core.MEMORY_NAME,
+    'pi', 'e', 'i', 'ten', 'two', 'Ans', ...core.VARIABLE_NAMES, core.MEMORY_NAME,
     ...core.CONSTANTS.map((constant) => constant.name),
   ];
   // The operators of translate.js. math.js names them like our functions.
@@ -27,10 +27,12 @@
     ['divide', '/'],
   ]);
 
+  // Only + - * / between two sides; math.js knows many more operators.
   function isAllowedOperator(node) {
     return OPERATORS.get(node.fn) === node.op && !node.implicit && node.args.length === 2;
   }
 
+  // Only a call of a name in core.FUNCTIONS, never of a property or another function.
   function isKnownCall(node) {
     return node.fn.isSymbolNode && core.FUNCTIONS.has(node.fn.name);
   }

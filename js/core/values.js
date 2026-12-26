@@ -3,8 +3,9 @@
  * Copyright (C) 2026 Andreas Untergasser
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Task: the number type of the calculator (a plain object { re, im }), the rules
- * that remove rounding noise, and the error type of the core.
+ * Task: the number type of the calculator (a plain object { re, im }, sometimes with
+ * an exact fraction, see fractions.js), the rules that remove rounding noise, and the
+ * error type of the core.
  * Not here: no user interface, no stored data, no texts for users.
  */
 (function () {
@@ -18,7 +19,10 @@
   // A sum that is smaller than this fraction of its largest term is rounding noise.
   const SUM_NOISE_LIMIT = 4 * Number.EPSILON;
 
-  /** An input that cannot be calculated. "code" names the reason. */
+  /**
+   * An input that cannot be calculated. "code" names the reason, "detail" the symbol or
+   * variable that the message is about.
+   */
   class CalcError extends Error {
     constructor(code, detail) {
       super(code);
@@ -36,6 +40,21 @@
   function makeValue(re, im = 0) {
     // Adding 0 turns -0 into 0. With -0, ln(-1) would be -iπ instead of iπ.
     return { re: re + 0, im: im + 0 };
+  }
+
+  /**
+   * @param {object} value
+   * @returns {object} a copy with the exact fraction, if it has one
+   */
+  function copyValue(value) {
+    const copy = makeValue(value.re, value.im);
+    if (value.exact !== undefined) {
+      copy.exact = value.exact;
+    }
+    if (value.fraction) {
+      copy.fraction = true;
+    }
+    return copy;
   }
 
   /**
@@ -99,6 +118,7 @@
 
   core.CalcError = CalcError;
   core.makeValue = makeValue;
+  core.copyValue = copyValue;
   core.removeNoise = removeNoise;
   core.addReal = addReal;
   core.toMathValue = toMathValue;

@@ -16,7 +16,7 @@
   const SVG = 'http://www.w3.org/2000/svg';
   const WIDTH = 300;
   // sin, cos, tan and their inverses are ratios of two sides.
-  const RATIO_KEY = /^(arc)?(sin|cos|tan)$/;
+  const RATIO_KEY_PATTERN = /^(arc)?(sin|cos|tan)$/;
 
   // The sides above and below the fraction line.
   const RATIOS = {
@@ -25,6 +25,7 @@
     tan: ['opposite', 'adjacent'],
   };
 
+  // The shapes of the SVG pictures; their class gives the colour.
   function shape(tag, attributes, text = '') {
     const element = document.createElementNS(SVG, tag);
     for (const [name, value] of Object.entries(attributes)) {
@@ -38,6 +39,7 @@
     return shape('line', { x1, y1, x2, y2, class: className });
   }
 
+  // "d" holds the drawing commands of SVG: M moves to a point, L, H and V draw lines, A an arc.
   function path(d, className) {
     return shape('path', { d, class: className });
   }
@@ -65,7 +67,7 @@
     return element;
   }
 
-  function colored(className, text) {
+  function coloured(className, text) {
     const element = document.createElement('span');
     element.className = className;
     element.textContent = text;
@@ -74,11 +76,12 @@
 
   // "left" followed by a fraction, e.g. "sin α =" and opposite over hypotenuse.
   function fractionFormula(left, top, bottom) {
-    const fraction = createElement('fraction', colored('draw-first', top),
-      createElement('fraction-bar'), colored('draw-second', bottom));
+    const fraction = createElement('fraction', coloured('draw-first', top),
+      createElement('fraction-bar'), coloured('draw-second', bottom));
     return createElement('formula', left, fraction);
   }
 
+  // First colour above the fraction line, second below it, else grey.
   function sideClass(side, name) {
     const [top, bottom] = RATIOS[name];
     if (side === top) {
@@ -110,13 +113,14 @@
     ]);
   }
 
-  function ratio(key, words) {
-    const inverse = key.startsWith('arc');
-    const name = key.replace('arc', '');
+  // sin, cos, tan and their inverses: the triangle and the ratio of two sides.
+  function ratio(keyId, words) {
+    const inverse = keyId.startsWith('arc');
+    const name = keyId.replace('arc', '');
     const [top, bottom] = RATIOS[name];
     let left = `${name} α =`;
     if (inverse) {
-      left = `α = ${key}`;
+      left = `α = ${keyId}`;
     }
     return [triangle(name, words), fractionFormula(left, words[top], words[bottom])];
   }
@@ -133,10 +137,11 @@
     return `M ${points.join(' L ')}`;
   }
 
-  // The point (cosh t, sinh t) for t = 1; cosh is its x, sinh its y.
-  function hyperbolic(key) {
+  // The point (cosh t, sinh t) for t = 1; cosh is its x, sinh its y. In the picture it is at
+  // (142.4, 19.2), see hyperbolaPath for the scale.
+  function hyperbolic(keyId) {
     // "arsinh" marks the same as "sinh".
-    const name = key.replace(/^ar/, '');
+    const name = keyId.replace(/^ar/, '');
     let coshClass = 'draw-muted';
     let sinhClass = 'draw-muted';
     if (name === 'sinh') {
@@ -161,22 +166,23 @@
       label(152, 60, 'sinh t', sinhClass, 'start'),
       label(240, 32, 'x² − y² = 1'),
     ];
-    return [picture(170, shapes), hyperbolicFormula(key, name)];
+    return [picture(170, shapes), hyperbolicFormula(keyId, name)];
   }
 
-  function hyperbolicFormula(key, name) {
-    if (key === 'artanh') {
+  // The formula below the hyperbola.
+  function hyperbolicFormula(keyId, name) {
+    if (keyId === 'artanh') {
       return fractionFormula('t = artanh', 'sinh t', 'cosh t');
     }
-    if (key.startsWith('ar')) {
-      const inverted = colored('draw-first', `${name} t`);
-      return createElement('formula', 'y =', inverted, `→ t = ${key} y`);
+    if (keyId.startsWith('ar')) {
+      const inverted = coloured('draw-first', `${name} t`);
+      return createElement('formula', 'y =', inverted, `→ t = ${keyId} y`);
     }
     if (name === 'sinh') {
-      return fractionFormula(colored('draw-first', 'sinh t ='), 'eᵗ − e⁻ᵗ', '2');
+      return fractionFormula(coloured('draw-first', 'sinh t ='), 'eᵗ − e⁻ᵗ', '2');
     }
     if (name === 'cosh') {
-      return fractionFormula(colored('draw-first', 'cosh t ='), 'eᵗ + e⁻ᵗ', '2');
+      return fractionFormula(coloured('draw-first', 'cosh t ='), 'eᵗ + e⁻ᵗ', '2');
     }
     return fractionFormula('tanh t =', 'sinh t', 'cosh t');
   }
@@ -213,15 +219,16 @@
     conj: { marks: {}, formula: 'a+bi → a−bi' },
   };
 
-  function complexPlane(key) {
-    const { marks, formula } = PLANE[key];
+  // The complex plane with what the key marks, see PLANE.
+  function complexPlane(keyId) {
+    const { marks, formula } = PLANE[keyId];
     // Only conj needs the half below the real axis.
     let height = 118;
     let shapes = planeShapes(marks, 114);
-    if (key === 'i') {
+    if (keyId === 'i') {
       shapes.push(dot(70, 52, 'draw-first'), label(58, 59, 'i', 'draw-first', 'end'));
     }
-    if (key === 'conj') {
+    if (keyId === 'conj') {
       height = 182;
       shapes = planeShapes(marks, 178);
       shapes.push(line(70, 92, 190, 172, 'draw-first'), dot(190, 172, 'draw-first'),
@@ -232,24 +239,22 @@
 
   /**
    * The drawing of a key.
-   * @param {string} key the id of a key, e.g. "sin"
+   * @param {string} keyId e.g. "sin"
    * @param {{opposite: string, adjacent: string, hypotenuse: string}} words
    * @returns {Element[]} the picture and its formula, or nothing
    */
-  function drawingFor(key, words) {
-    if (RATIO_KEY.test(key)) {
-      return ratio(key, words);
+  function drawingFor(keyId, words) {
+    if (RATIO_KEY_PATTERN.test(keyId)) {
+      return ratio(keyId, words);
     }
-    if (/^(ar)?(sin|cos|tan)h$/.test(key)) {
-      return hyperbolic(key);
+    if (/^(ar)?(sin|cos|tan)h$/.test(keyId)) {
+      return hyperbolic(keyId);
     }
-    if (PLANE[key]) {
-      return complexPlane(key);
+    if (PLANE[keyId]) {
+      return complexPlane(keyId);
     }
     return [];
   }
 
   ui.drawingFor = drawingFor;
-  /** True for a key whose drawing shows it as a fraction of two sides. */
-  ui.showsRatio = (key) => RATIO_KEY.test(key);
 })();

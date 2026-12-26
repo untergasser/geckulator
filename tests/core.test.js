@@ -3,8 +3,9 @@
  * Copyright (C) 2026 Andreas Untergasser
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Task: the table of values from the specification, the known traps of math.js,
- * formatting and errors. Run with: node --test
+ * Task: a table of expected values, the known traps of math.js, formatting and errors.
+ * Run with: node --test
+ * Not here: fractions, HEX and formulas have files of their own.
  */
 'use strict';
 
@@ -23,6 +24,7 @@ function result(input, context = {}, options = {}) {
   return core.format(answer.value, { angleMode: context.angleMode || 'RAD', ...options });
 }
 
+// Every case is [input, expected result].
 function check(cases, context) {
   for (const [input, expected] of cases) {
     assert.equal(result(input, context), expected, `input: ${JSON.stringify(input)}`);

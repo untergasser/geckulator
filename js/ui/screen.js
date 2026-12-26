@@ -3,18 +3,21 @@
  * Copyright (C) 2026 Andreas Untergasser
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Task: builds keys, display, panels, the choice of constants, the explanations,
- * keyboard, install button and update banner. It offers render(view) to show a new
- * state and showLanguage(setting) to write all texts in the language of the user.
- * Not here: no calculation and no stored data; app.js provides the view.
+ * Task: builds keys, display, the middle field, the views (cons, history, formulas,
+ * guide), the explanations, keyboard and update banner. It offers render(screenData) to show
+ * a new state and showLanguage(setting) to write all texts in the language of the user.
+ * Not here: no calculation and no stored data; app.js provides what to show.
  */
 (function () {
   'use strict';
 
   const ui = globalThis.Geckulator.ui;
 
-  // Where the app is published, for the help on file://.
+  // Where the app is published, for the guide.
   const WEB_ADDRESS = 'https://untergasser.github.io/geckulator/';
+  // The version number of the app, shown under "Info". It is copied from package.json by
+  // node tools/update-version.js and is not the VERSION of service-worker.js.
+  const APP_VERSION = '1.0.0';
 
   function byId(id) {
     return document.getElementById(id);
@@ -42,11 +45,46 @@
     byId('display').setAttribute('aria-label', texts.display.area);
     byId('cursor-left').setAttribute('aria-label', texts.display.cursorLeft);
     byId('cursor-right').setAttribute('aria-label', texts.display.cursorRight);
-    byId('keys-functions').setAttribute('aria-label', texts.display.functionKeys);
+    byId('keys-top').setAttribute('aria-label', texts.display.settingKeys);
+    byId('keys-page').setAttribute('aria-label', texts.display.functionKeys);
     byId('keys-numbers').setAttribute('aria-label', texts.display.numberKeys);
-    byId('install').textContent = texts.install.button;
     byId('update-text').textContent = texts.update.text;
     byId('update-button').textContent = texts.update.reload;
+  }
+
+  // A key of the row above the middle field.
+  function topKey(id) {
+    return byId('keys-top').querySelector(`[data-key="${id}"]`);
+  }
+
+  // In a formula, "=" confirms the value of a variable; in a new formula it saves it.
+  function showEqualsKey(formula, draftingFormula) {
+    const button = byId('keys-numbers').querySelector('[data-key="equals"]');
+    let word = null;
+    if (formula !== null) {
+      word = 'enter';
+    } else if (draftingFormula) {
+      word = 'ok';
+    }
+    let label = '=';
+    let name = ui.texts.keyNames.equals;
+    if (word !== null) {
+      label = ui.texts.keyLabels[word];
+      name = ui.texts.keyNames[word];
+    }
+    button.textContent = label;
+    button.classList.toggle('key-long', word !== null);
+    button.setAttribute('aria-label', name);
+    button.title = name;
+  }
+
+  // The keys of the settings show what is set.
+  function showSetting(id, text) {
+    const button = topKey(id);
+    const name = `${text}: ${ui.texts.keyNames[id]}`;
+    button.textContent = text;
+    button.setAttribute('aria-label', name);
+    button.title = name;
   }
 
   /**
@@ -55,62 +93,115 @@
    * @param {function(string, ...*)} options.onAction e.g. onAction("insert", "7")
    * @param {object[]} options.constantGroups the constants of the key "cons"
    * @param {function(string): string} options.constantText the value of a constant
+   * @param {object[]} options.formulas the formulas of the key "formulas"
    * @returns {{render: function(object), showLanguage: function(string)}}
    */
-  function createScreen({ onAction, constantGroups, constantText }) {
-    let lastView = null;
-    const panels = ui.createPanels({
-      elements: {
-        dialog: byId('panel'),
-        title: byId('panel-title'),
-        body: byId('panel-body'),
-        close: byId('panel-close'),
-      },
+  function createScreen({ onAction, constantGroups, constantText, formulas }) {
+    let lastScreenData = null;
+    const keypad = byId('keypad');
+    const views = {
+      constants: ui.createConstantChoice({
+        container: byId('constants'),
+        keypad,
+        openKey: () => topKey('constants'),
+        groups: constantGroups,
+        onChoose: (id) => onAction('insertConstant', id),
+      }),
+      history: ui.createHistoryView({
+        container: byId('history'),
+        keypad,
+        openKey: () => topKey('history'),
+        onAction,
+      }),
+      formulas: ui.createFormulaChoice({
+        container: byId('formulas'),
+        keypad,
+        openKey: () => byId('keys-page').querySelector('[data-key="formulas"]'),
+        formulas,
+        onAction,
+      }),
+    };
+    const installer = ui.createInstaller({ onChange: () => views.guide.redraw() });
+    views.guide = ui.createGuideView({
+      container: byId('guide'),
+      keypad,
+      openKey: () => topKey('guide'),
       onAction,
       webAddress: WEB_ADDRESS,
-    });
-    const constants = ui.createConstantChoice({
-      container: byId('constants'),
-      covered: [byId('keys-functions'), byId('keys-numbers')],
-      openKey: () => byId('keys-functions').querySelector('[data-key="constants"]'),
-      groups: constantGroups,
-      onChoose: (id) => onAction('insertConstant', id),
+      appVersion: APP_VERSION,
+      installer,
     });
     const display = ui.createDisplay(
       {
         memory: byId('indicator-memory'),
-        format: byId('indicator-format'),
-        complex: byId('indicator-complex'),
+        formula: byId('formula'),
         input: byId('input'),
         result: byId('result'),
         announcer: byId('announcer'),
       },
       onAction,
     );
+    const pages = ui.createPages({
+      field: byId('keys-page'),
+      switches: byId('page-switches'),
+      onKey: (key) => handle(...key.action),
+      onStore: (name) => onAction('storeVariable', name),
+    });
 
-    // A key or a keyboard key. Panels and the constants are handled here, everything
-    // else by app.js.
-    function handle(...action) {
-      if (action[0] === 'panel') {
-        panels.open(action[1]);
-      } else if (action[0] === 'constants') {
-        constants.open();
-      } else if (action[0] === 'clear' && constants.isOpen()) {
-        // Escape of the computer keyboard: the key AC is covered.
-        constants.close();
-      } else {
-        onAction(...action);
+    function isHex() {
+      return lastScreenData !== null && lastScreenData.numberFormat === 'hex';
+    }
+
+    // In HEX, the digit keys type hexadecimal digits.
+    function actionForBase(action) {
+      if (isHex() && action[0] === 'insert' && /^[0-9]$/.test(action[1])) {
+        return ['insert', `h${action[1]}`];
+      }
+      return action;
+    }
+
+    function closeViews() {
+      for (const view of Object.values(views)) {
+        if (view.isOpen()) {
+          view.close();
+        }
       }
     }
 
+    // Only one view at a time; the middle field goes back to its start page.
+    function openView(name) {
+      closeViews();
+      pages.showStart();
+      views[name].open();
+    }
+
+    // A key or a keyboard key. Views are handled here, everything else by app.js.
+    function handle(...action) {
+      if (action[0] === 'view') {
+        openView(action[1]);
+      } else if (action[0] === 'clear' && Object.values(views).some((view) => view.isOpen())) {
+        // Escape of the computer keyboard: the key AC is covered.
+        closeViews();
+      } else {
+        onAction(...actionForBase(action));
+      }
+    }
+
+    // A key above or below the middle field also ends STO.
     function press(key) {
+      if (ui.isLocked(key, isHex())) {
+        return;
+      }
+      pages.cancelStore();
       handle(...key.action);
     }
 
+    // Writes the keys, also after a change of the language.
     function renderKeyBlocks() {
-      for (const name of ['top', 'functions', 'numbers']) {
+      for (const name of ['top', 'numbers']) {
         ui.renderKeys(byId(`keys-${name}`), ui.keys[name], ui.keyColumns[name], press);
       }
+      pages.redraw();
     }
 
     function setupCursorButtons() {
@@ -133,53 +224,59 @@
       ui.texts = ui.LANGUAGES[code];
       setTexts();
       renderKeyBlocks();
-      // An open choice of constants would keep the old language.
-      if (constants.isOpen()) {
-        constants.close();
+      for (const view of Object.values(views)) {
+        view.redraw();
       }
     }
 
-    // The angle key shows the mode that is set.
-    function showAngleMode(angleMode) {
-      const button = byId('keys-functions').querySelector('[data-key="angle"]');
-      const name = `${angleMode}: ${ui.texts.keyNames.angle}`;
-      button.textContent = angleMode;
-      button.setAttribute('aria-label', name);
-      button.title = name;
-    }
-
-    function render(view) {
-      lastView = view;
-      display.render(view);
-      showAngleMode(view.angleMode);
-      constants.update(view.recentConstants);
-      panels.update(view);
+    /** @param {object} screenData what to show, see buildScreenData in app.js */
+    function render(screenData) {
+      lastScreenData = screenData;
+      // Colours the variables A to D, which look like digits in HEX.
+      document.querySelector('.app').classList.toggle('hex', isHex());
+      ui.showLocked(byId('keys-numbers'), isHex());
+      display.render(screenData);
+      showSetting('angle', screenData.angleMode);
+      showSetting('format', ui.texts.display.formats[screenData.numberFormat]);
+      showSetting('complexFormat', ui.texts.settings.values[screenData.complexFormat]);
+      views.constants.update(screenData.recentConstants);
+      views.history.update(screenData.history);
+      views.guide.update(screenData.settings);
+      pages.update(screenData);
+      views.formulas.update(screenData.ownFormulas);
+      showEqualsKey(screenData.formula, screenData.draftingFormula);
     }
 
     setupCursorButtons();
     ui.createHelp({
       box: byId('help'),
-      covered: [byId('display'), byId('keys-functions'), byId('keys-numbers'),
-        byId('constants')],
+      covered: [
+        byId('display'),
+        keypad,
+        byId('constants'),
+        byId('history'),
+        byId('formulas'),
+        byId('guide'),
+      ],
       groups: constantGroups,
       constantText,
-      currentView: () => lastView,
+      currentScreenData: () => lastScreenData,
     });
     ui.listenKeyboard({
+      isHex,
       onAction: (...action) => {
         ui.flashKey(document.body, action.join(' '));
+        pages.cancelStore();
         handle(...action);
       },
-      isBlocked: panels.isOpen,
     });
-    ui.setupInstall({ button: byId('install'), openPanel: panels.open });
     ui.setupUpdates({ banner: byId('update'), button: byId('update-button') });
     // iPhone and iPad show the pressed state of keys only with a touch listener.
     document.addEventListener('touchstart', () => {}, { passive: true });
     // A new size may need a smaller result.
     window.addEventListener('resize', () => {
-      if (lastView !== null) {
-        display.render(lastView);
+      if (lastScreenData !== null) {
+        display.render(lastScreenData);
       }
     });
 

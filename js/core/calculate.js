@@ -3,8 +3,9 @@
  * Copyright (C) 2026 Andreas Untergasser
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Task: input -> words -> math.js notation -> tree -> check -> value.
- * A pure function: everything it needs comes in as parameters.
+ * Task: input -> words -> math.js notation -> tree -> check -> value, and the check of a
+ * formula of the user without calculating it.
+ * Pure functions: everything they need comes in as parameters.
  * Not here: no user interface, no stored data, no texts for users.
  */
 (function () {
@@ -14,6 +15,27 @@
 
   // Longer input is certainly a mistake and could overflow the recursion.
   const MAX_WORDS = 1000;
+
+  // Input -> words -> math.js notation -> checked tree.
+  function readInput(input) {
+    const words = core.readWords(input);
+    if (words.length > MAX_WORDS) {
+      throw new core.CalcError('tooLong');
+    }
+    const tree = globalThis.math.parse(core.translate(words));
+    core.checkTree(tree);
+    return { words, tree };
+  }
+
+  // The answer for a failed calculation.
+  function failure(error) {
+    if (error instanceof core.CalcError) {
+      return { ok: false, error: error.code, detail: error.detail };
+    }
+    // A programming error: show it in the console, but keep the calculator usable.
+    console.error(error);
+    return { ok: false, error: 'internal' };
+  }
 
   /**
    * Calculates an input.
@@ -27,24 +49,40 @@
    */
   function calculate(input, context = {}) {
     try {
-      const words = core.readWords(input);
-      if (words.length > MAX_WORDS) {
-        throw new core.CalcError('tooLong');
-      }
-      const code = core.translate(words);
-      const tree = globalThis.math.parse(code);
-      core.checkTree(tree);
+      const { tree } = readInput(input);
       const value = core.evaluateTree(tree, { angleMode: 'DEG', ...context });
       return { ok: true, value };
     } catch (error) {
-      if (error instanceof core.CalcError) {
-        return { ok: false, error: error.code, detail: error.detail };
+      return failure(error);
+    }
+  }
+
+  /**
+   * Checks an input as a formula, without values for its variables.
+   * @param {string[]} units as the keys typed them
+   * @returns {{ok: true, variables: string[]} |
+   *           {ok: false, error: string, detail: (string|undefined)}} the variables in
+   *   the order of their first use; "noVariable" if there is none
+   */
+  function formulaVariables(units) {
+    try {
+      const { words } = readInput(units);
+      const variables = [];
+      for (const word of words) {
+        const isVariable = word.type === 'name' && core.VARIABLE_NAMES.includes(word.name);
+        if (isVariable && !variables.includes(word.name)) {
+          variables.push(word.name);
+        }
       }
-      // A programming error: show it in the console, but keep the calculator usable.
-      console.error(error);
-      return { ok: false, error: 'internal' };
+      if (variables.length === 0) {
+        throw new core.CalcError('noVariable');
+      }
+      return { ok: true, variables };
+    } catch (error) {
+      return failure(error);
     }
   }
 
   core.calculate = calculate;
+  core.formulaVariables = formulaVariables;
 })();

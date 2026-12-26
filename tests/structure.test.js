@@ -6,6 +6,7 @@
  * Task: checks that core, state and ui stay separate, that all scripts share one
  * namespace, and that the service worker knows the current files.
  * Run with: node --test
+ * Not here: what the parts calculate or show (the other tests).
  */
 'use strict';
 
@@ -16,6 +17,7 @@ const path = require('node:path');
 const { ROOT, load, scriptsOfIndex } = require('./load.js');
 const { readWorker, computeVersion } = require('../tools/version.js');
 
+// All files of a folder and its subfolders.
 function filesIn(folder) {
   const found = [];
   for (const entry of fs.readdirSync(path.join(ROOT, folder), { withFileTypes: true })) {

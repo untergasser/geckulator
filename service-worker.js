@@ -11,7 +11,7 @@
 'use strict';
 
 // Must change whenever one of the files changes: node tools/update-version.js
-const VERSION = 'a30bc4c6cb8d';
+const VERSION = 'ab6a6c25cfd1';
 
 // All paths are relative, so the app can live in a subfolder.
 const FILES = [
@@ -25,23 +25,31 @@ const FILES = [
   'js/core/read.js',
   'js/core/translate.js',
   'js/core/complex.js',
+  'js/core/fractions.js',
   'js/core/functions.js',
   'js/core/check.js',
   'js/core/evaluate.js',
   'js/core/format.js',
   'js/core/calculate.js',
+  'js/core/formulas.js',
   'js/state/input.js',
   'js/state/storage.js',
+  'js/state/formula.js',
   'js/state/store.js',
   'js/ui/texts.js',
+  'js/ui/license.js',
   'js/ui/keys.js',
   'js/ui/keypad.js',
+  'js/ui/views.js',
+  'js/ui/pages.js',
   'js/ui/constants.js',
+  'js/ui/history.js',
+  'js/ui/formulas.js',
+  'js/ui/guide.js',
   'js/ui/display.js',
   'js/ui/examples.js',
   'js/ui/drawings.js',
   'js/ui/help.js',
-  'js/ui/panels.js',
   'js/ui/keyboard.js',
   'js/ui/install.js',
   'js/ui/updates.js',
@@ -56,12 +64,14 @@ const FILES = [
 const CACHE_PREFIX = 'geckulator-';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 
+// Saves all files of this version.
 async function storeAllFiles() {
   const cache = await caches.open(CACHE_NAME);
   // "reload" skips the HTTP cache of the browser, so every file is really new.
   await cache.addAll(FILES.map((file) => new Request(file, { cache: 'reload' })));
 }
 
+// Removes the files of older versions.
 async function deleteOldCaches() {
   for (const name of await caches.keys()) {
     if (name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME) {
@@ -70,6 +80,7 @@ async function deleteOldCaches() {
   }
 }
 
+// The stored file; only unknown requests go to the network.
 async function fromCacheFirst(request) {
   const cache = await caches.open(CACHE_NAME);
   const stored = await cache.match(request, { ignoreSearch: true });
@@ -84,6 +95,7 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
+  // claim: a page that is already open uses this worker at once, not only after a reload.
   event.waitUntil(deleteOldCaches().then(() => self.clients.claim()));
 });
 

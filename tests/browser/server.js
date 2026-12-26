@@ -14,7 +14,7 @@ const http = require('node:http');
 const path = require('node:path');
 
 const PREFIX = '/geckulator/';
-const TYPES = {
+const CONTENT_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -24,7 +24,7 @@ const TYPES = {
 };
 
 // A "new version": another VERSION in the worker and a marker in the page.
-function changed(name, content, newVersion) {
+function asNewVersion(name, content, newVersion) {
   if (name === 'service-worker.js') {
     return content.replace(/const VERSION = '[^']*';/, `const VERSION = '${newVersion}';`);
   }
@@ -37,11 +37,13 @@ function changed(name, content, newVersion) {
 /**
  * Starts the server.
  * @param {string} root the project folder
- * @returns {Promise<{url: string, publish: function(string), close: function()}>}
+ * @returns {Promise<{url: string, publish: function(string), close: function()}>} publish
+ *   pretends that a version with this name was put online
  */
 function startServer(root) {
   let newVersion = null;
 
+  // Serves one file below PREFIX.
   function answer(request, response) {
     const { pathname } = new URL(request.url, 'http://localhost');
     if (!pathname.startsWith(PREFIX)) {
@@ -56,10 +58,10 @@ function startServer(root) {
     }
     let content = fs.readFileSync(file);
     if (newVersion !== null && (name === 'service-worker.js' || name === 'index.html')) {
-      content = changed(name, content.toString(), newVersion);
+      content = asNewVersion(name, content.toString(), newVersion);
     }
     response.writeHead(200, {
-      'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream',
+      'Content-Type': CONTENT_TYPES[path.extname(file)] || 'application/octet-stream',
       // Like GitHub Pages: the browser may keep files for 10 minutes.
       'Cache-Control': 'max-age=600',
     });

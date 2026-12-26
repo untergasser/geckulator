@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Task: passes key presses to the state, asks the core for results, and hands
- * the ui what it shows.
+ * the ui what it shows, also while the values of a formula are entered.
  * Not here: no calculation, no storage, no page elements.
  */
 (function () {
@@ -18,6 +18,9 @@
     constantIds: core.CONSTANTS.map((constant) => constant.id),
   });
 
+  // The id of the formulas that the user wrote.
+  const OWN_FORMULA = 'own';
+
   // What the core needs besides the input.
   function calculationContext() {
     const { settings, ans, variables, memory } = store.getState();
@@ -28,8 +31,19 @@
     };
   }
 
+  // Keeps an error of the core in the store.
   function showError(answer) {
     store.showError({ code: answer.error, detail: answer.detail });
+  }
+
+  // Calculates the input, or null if there is an error.
+  function calculateInput() {
+    const answer = core.calculate(store.getState().units, calculationContext());
+    if (!answer.ok) {
+      showError(answer);
+      return null;
+    }
+    return answer.value;
   }
 
   // "=": returns the value, or null if there is none.
@@ -38,24 +52,27 @@
     if (units.length === 0) {
       return null;
     }
-    const answer = core.calculate(units, calculationContext());
-    if (!answer.ok) {
-      showError(answer);
-      return null;
+    const value = calculateInput();
+    if (value !== null) {
+      store.acceptResult(value);
     }
-    store.acceptResult(answer.value);
-    return answer.value;
+    return value;
   }
 
-  // The value for STO, MS, M+ and M−: the result of the input, or else Ans.
+  // The value for STO, MS, M+ and M−: the result of the input, or else Ans. In a
+  // formula the value of the input is calculated, but it does not become a result.
   function currentValue() {
-    const { units, justEvaluated, ans } = store.getState();
+    const { units, justEvaluated, ans, formula, draftingFormula } = store.getState();
     if (units.length === 0 || justEvaluated) {
       return ans;
+    }
+    if (formula !== null || draftingFormula) {
+      return calculateInput();
     }
     return evaluate();
   }
 
+  // STO and then a variable key.
   function storeVariable(name) {
     const value = currentValue();
     if (value !== null) {
@@ -63,12 +80,14 @@
     }
   }
 
-  // M+ and M−: afterwards Ans is the current value, so the core can add it.
+  // M+ and M−: the current value goes in as Ans, so the core can add it.
   function changeMemory(operator) {
-    if (currentValue() === null) {
+    const value = currentValue();
+    if (value === null) {
       return;
     }
-    const answer = core.calculate([core.MEMORY_NAME, operator, 'Ans'], calculationContext());
+    const context = { ...calculationContext(), ans: value };
+    const answer = core.calculate([core.MEMORY_NAME, operator, 'Ans'], context);
     if (!answer.ok) {
       showError(answer);
       return;
@@ -76,9 +95,129 @@
     store.setMemory(answer.value);
   }
 
+  // The core knows which unit the constant inserts.
   function insertConstant(id) {
     const chosen = core.CONSTANTS.find((constant) => constant.id === id);
     store.insertConstant(chosen.id, chosen.input);
+  }
+
+  function formulaById(id) {
+    return core.FORMULAS.find((formula) => formula.id === id);
+  }
+
+  function startFormula(id) {
+    store.startFormula(id, formulaById(id).variables.length);
+  }
+
+  // Asks for the variables of a formula of the user and saves it as the one used last,
+  // or shows why it cannot be used.
+  function startFormulaFromUnits(units) {
+    const checked = core.formulaVariables(units);
+    if (!checked.ok) {
+      showError(checked);
+      return;
+    }
+    const { variables } = checked;
+    store.startFormula(OWN_FORMULA, variables.length, { units, variables });
+    store.saveFormula(units);
+  }
+
+  // A formula of the user, chosen in the list.
+  function startOwnFormula(index) {
+    startFormulaFromUnits(store.getState().formulas[index].units);
+  }
+
+  // "OK" in a new formula.
+  function saveDraft() {
+    const { units } = store.getState();
+    if (units.length > 0) {
+      startFormulaFromUnits(units);
+    }
+  }
+
+  // The results of a formula of the list, or of one that the user wrote.
+  function solveFormula(formula, values) {
+    const context = calculationContext();
+    if (formula.id !== OWN_FORMULA) {
+      return core.solveFormula(formula.id, values, context.angleMode);
+    }
+    // The entered values count here, not the stored variables of the same name.
+    formula.variables.forEach((name, index) => {
+      context.variables[name] = values[index];
+    });
+    const answer = core.calculate(formula.units, context);
+    if (!answer.ok) {
+      return answer;
+    }
+    return { ok: true, results: [{ symbol: '', value: answer.value }] };
+  }
+
+  // "Enter" in a formula: takes the value of the variable; after the last one, the
+  // results are calculated.
+  function confirmVariable() {
+    if (store.getState().units.length === 0) {
+      return;
+    }
+    const value = calculateInput();
+    if (value === null) {
+      return;
+    }
+    const { formula } = store.getState();
+    if (formula.index < formula.count - 1) {
+      store.confirmValue(value);
+      return;
+    }
+    const values = [...formula.values.slice(0, formula.index), value];
+    const solved = solveFormula(formula, values);
+    if (!solved.ok) {
+      showError(solved);
+      return;
+    }
+    store.finishFormula(value, solved.results);
+  }
+
+  // "=", in a formula "Enter" or "OK".
+  function equals() {
+    const { formula, draftingFormula } = store.getState();
+    if (draftingFormula) {
+      saveDraft();
+    } else if (formula === null) {
+      evaluate();
+    } else if (formula.results !== null) {
+      store.restartFormula();
+    } else {
+      confirmVariable();
+    }
+  }
+
+  // AC also leaves a formula.
+  function clear() {
+    const { formula, draftingFormula } = store.getState();
+    if (formula !== null || draftingFormula) {
+      store.endFormula();
+    } else {
+      store.clearInput();
+    }
+  }
+
+  // Under the results of a formula, DEL goes back to the last variable.
+  function deleteBackward() {
+    const { formula } = store.getState();
+    if (formula !== null && formula.results !== null) {
+      store.previousVariable();
+    } else {
+      store.deleteBackward();
+    }
+  }
+
+  // In a formula, ◀ goes back one variable.
+  function moveCursor(steps) {
+    const { formula } = store.getState();
+    if (formula !== null && formula.index > 0 && steps < 0) {
+      store.previousVariable();
+    } else {
+      store.moveCursor(steps);
+    }
   }
 
   const MEMORY_OPERATIONS = {
@@ -96,25 +235,28 @@
   // Every action of the ui, e.g. ["insert", "7"] or ["memory", "add"].
   const ACTIONS = {
     insert: store.insert,
-    delete: store.deleteBackward,
+    delete: deleteBackward,
     deleteForward: store.deleteForward,
-    clear: store.clearInput,
-    equals: evaluate,
+    clear,
+    equals,
+    startFormula,
+    startOwnFormula,
+    newFormula: store.startDraft,
+    deleteFormula: store.deleteFormula,
     toggleSign: store.toggleSign,
+    toggleDecimal: store.toggleDecimal,
     insertConstant,
-    moveCursor: store.moveCursor,
+    moveCursor,
     setCursor: store.setCursor,
     cursorStart: () => store.setCursor(0),
     cursorEnd: () => store.setCursor(store.getState().units.length),
     toggleSetting: store.toggleSetting,
     setSetting: store.setSetting,
+    resetSettings: store.resetSettings,
+    resetAll: store.resetAll,
     memory: (operation) => MEMORY_OPERATIONS[operation](),
     storeVariable,
-    deleteVariable: store.deleteVariable,
-    clearVariables: () => {
-      store.clearVariables();
-      store.clearMemory();
-    },
+    clearVariables: store.clearVariables,
     loadHistory: (index) => store.loadInput(store.getState().history[index].units),
     deleteHistory: store.deleteHistoryEntry,
     clearHistory: store.clearHistory,
@@ -123,7 +265,7 @@
   // The value of a constant as text, for its explanation.
   function constantText(id) {
     const chosen = core.CONSTANTS.find((constant) => constant.id === id);
-    const value = core.makeValue(chosen.value);
+    const value = core.makeValue(chosen.value, chosen.im);
     return core.format(value, { decimalMark: ui.texts.decimalMark });
   }
 
@@ -131,73 +273,129 @@
     onAction: (name, ...values) => ACTIONS[name](...values),
     constantGroups: core.CONSTANT_GROUPS,
     constantText,
+    formulas: core.FORMULAS,
   });
 
-  // The result line: an error, the result of "=", or a preview while typing.
-  function resultView(current, options) {
+  // The result line of a value; HEX shows whole numbers only.
+  function valueResult(kind, value, formatOptions) {
+    const text = core.format(value, formatOptions);
+    if (text !== null) {
+      return { kind, text };
+    }
+    if (kind === 'preview') {
+      return { kind: 'empty', text: '' };
+    }
+    return { kind: 'error', code: core.hexProblem(value) };
+  }
+
+  // The result line: { kind, text }, or { kind: "error", code, detail }. The other kinds are
+  // "final" after "=", "preview" while typing, "hint" in a new formula, and "empty".
+  function resultData(current, formatOptions) {
+    const options = { ...formatOptions, showFractions: !current.showDecimal };
     if (current.error !== null) {
       return { kind: 'error', code: current.error.code, detail: current.error.detail };
     }
+    if (current.draftingFormula) {
+      return { kind: 'hint', text: '' };
+    }
     if (current.justEvaluated) {
-      return { kind: 'final', text: core.format(current.ans, options) };
+      return valueResult('final', current.ans, options);
     }
     const answer = core.calculate(current.units, calculationContext());
     if (answer.ok) {
-      return { kind: 'preview', text: core.format(answer.value, options) };
+      return valueResult('preview', answer.value, options);
     }
     // Unfinished or wrong input shows its error only after "=".
     return { kind: 'empty', text: '' };
   }
 
-  // The text of a value, or null if there is none.
-  function formatted(value, options) {
+  // The text of a value, or null if there is none. What HEX cannot show is written as
+  // a decimal number.
+  function formatted(value, formatOptions) {
     if (!value) {
       return null;
     }
-    return core.format(value, options);
+    const decimalOptions = { ...formatOptions, numberFormat: 'normal' };
+    return core.format(value, formatOptions) ?? core.format(value, decimalOptions);
   }
 
-  function buildView() {
+  // The entry of a formula with the values and results as texts, or null.
+  function formulaData(current, formatOptions) {
+    if (current.formula === null) {
+      return null;
+    }
+    const { id, index, values, results, units } = current.formula;
+    // A formula of the list has a template, one of the user its units.
+    let { template, variables } = current.formula;
+    if (id !== OWN_FORMULA) {
+      ({ template, variables } = formulaById(id));
+    }
+    const resultOptions = { ...formatOptions, showFractions: !current.showDecimal };
+    let resultTexts = null;
+    if (results !== null) {
+      resultTexts = results.map(({ symbol, value }) => ({
+        symbol,
+        text: formatted(value, resultOptions),
+      }));
+    }
+    return {
+      id,
+      template,
+      units,
+      variables,
+      index,
+      values: values.map((value) => formatted(value, formatOptions)),
+      results: resultTexts,
+    };
+  }
+
+  // Everything the ui shows, with the numbers already written as texts.
+  function buildScreenData() {
     const current = store.getState();
     const { settings, memory } = current;
-    const options = {
+    const formatOptions = {
       numberFormat: settings.numberFormat,
       complexFormat: settings.complexFormat,
       angleMode: settings.angleMode,
       decimalMark: ui.texts.decimalMark,
+      hexPrefix: ui.HEX_MARK,
     };
     const memorySet = memory.re !== 0 || memory.im !== 0;
     let memoryText = null;
     if (memorySet) {
-      memoryText = formatted(memory, options);
+      memoryText = formatted(memory, formatOptions);
     }
     return {
       units: current.units,
       cursor: current.cursor,
-      result: resultView(current, options),
+      result: resultData(current, formatOptions),
+      formula: formulaData(current, formatOptions),
+      draftingFormula: current.draftingFormula,
+      ownFormulas: current.formulas,
       angleMode: settings.angleMode,
       numberFormat: settings.numberFormat,
       complexFormat: settings.complexFormat,
       settings,
       recentConstants: current.recentConstants,
-      ans: formatted(current.ans, options),
+      ans: formatted(current.ans, formatOptions),
       memorySet,
       history: current.history.map((entry) => ({
         units: entry.units,
-        text: core.format(entry.value, options),
+        text: formatted(entry.value, formatOptions),
       })),
       variables: core.VARIABLE_NAMES.map((name) => ({
         name,
-        text: formatted(current.variables[name], options),
+        text: formatted(current.variables[name], formatOptions),
       })),
       memory: { name: core.MEMORY_NAME, text: memoryText },
     };
   }
 
+  // Called at the start and after every change of the store.
   function render() {
-    // First, because the numbers of the view depend on the language.
+    // First, because the decimal mark of the numbers depends on the language.
     screen.showLanguage(store.getState().settings.language);
-    screen.render(buildView());
+    screen.render(buildScreenData());
   }
 
   store.subscribe(render);

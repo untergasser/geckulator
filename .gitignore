@@ -3,3 +3,5 @@ node_modules/
 Screenshot_*.png
 # Screenshots written by the browser test.
 test-results/
+
+claude

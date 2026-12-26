@@ -26,6 +26,11 @@
   --mark-first: #c2410c;
   --mark-second: #1d4ed8;
   --mark-text: #ffffff;
+  /* Brackets inside brackets, in the input line. */
+  --level-1: #1d4ed8;
+  --level-2: #15803d;
+  --level-3: #9333ea;
+  --level-4: #b45309;
   --error: #a9261d;
   --shadow: rgba(10, 30, 20, 0.22);
 }
@@ -47,6 +52,10 @@
     --mark-first: #fb923c;
     --mark-second: #60a5fa;
     --mark-text: #0e1411;
+    --level-1: #93c5fd;
+    --level-2: #86efac;
+    --level-3: #d8b4fe;
+    --level-4: #fcd34d;
     --error: #ff9186;
     --shadow: rgba(0, 0, 0, 0.5);
   }
@@ -69,6 +78,7 @@ body {
 body {
   display: flex;
   justify-content: center;
+  /* dvh leaves out the address bar of a phone; older browsers know only vh. */
   min-height: 100vh;
   min-height: 100dvh;
   background: var(--background);
@@ -126,30 +136,6 @@ button:disabled {
   }
 }
 
-.topbar {
-  display: flex;
-  flex: 0 0 34px;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.topbar-keys {
-  display: grid;
-  grid-template-columns: repeat(var(--columns), 56px);
-  height: 34px;
-}
-
-.topbar-button {
-  height: 34px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 17px;
-  background: var(--accent);
-  color: var(--accent-text);
-  font-size: 15px;
-  font-weight: 600;
-}
-
 /* Display */
 
 .display {
@@ -180,6 +166,27 @@ button:disabled {
 
 .indicator:empty {
   display: none;
+}
+
+/* The formula whose values are entered. */
+.formula-line {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+.formula-line sup {
+  font-size: 0.75em;
+  line-height: 0;
+}
+
+.formula-variable.current {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
 }
 
 .cursor-button {
@@ -214,6 +221,47 @@ button:disabled {
 
 .unit.operator {
   margin: 0 0.18em;
+}
+
+/* The light grey "0x" before a number of HEX, in the display and on the keys A to F. */
+.base-mark {
+  color: var(--muted);
+  font-size: max(0.6em, 9px);
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+/* The variables that look like digits of HEX. */
+.hex .unit.variable,
+.hex [data-key='variableA'],
+.hex [data-key='variableB'],
+.hex [data-key='variableC'],
+.hex [data-key='variableD'] {
+  color: var(--accent);
+}
+
+.key[aria-disabled='true'] {
+  opacity: 0.35;
+}
+
+.unit.slash {
+  margin: 0 0.08em;
+}
+
+.depth-1 {
+  color: var(--level-1);
+}
+
+.depth-2 {
+  color: var(--level-2);
+}
+
+.depth-3 {
+  color: var(--level-3);
+}
+
+.depth-4 {
+  color: var(--level-4);
 }
 
 /* Powers of ten: a small ×10 and a raised exponent. */
@@ -287,6 +335,39 @@ button:disabled {
   user-select: text;
 }
 
+/* A fraction result, small enough for two lines in the 54px of the result. */
+.value-fraction {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.55em;
+  line-height: 1.05;
+  vertical-align: top;
+}
+
+/* The "-" at the height of the fraction bar. */
+.value-sign {
+  position: relative;
+  top: -0.1em;
+  margin-right: 0.08em;
+}
+
+.value-denominator {
+  align-self: stretch;
+  border-top: 2px solid currentColor;
+  text-align: center;
+}
+
+/* "p = " before a value, "x₁ = " before a result. */
+.prefix {
+  color: var(--muted);
+}
+
+/* Two results of a formula in the size of the input line. */
+.result.two {
+  font-size: 28px;
+}
+
 .result.preview {
   color: var(--muted);
 }
@@ -294,6 +375,11 @@ button:disabled {
 .result.error {
   color: var(--error);
   font-size: 19px;
+}
+
+.result.hint {
+  color: var(--muted);
+  font-size: 17px;
 }
 
 .result.wrap {
@@ -309,6 +395,7 @@ button:disabled {
 
 /* Keys */
 
+/* js/ui/keypad.js sets --columns. */
 .keys {
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
@@ -317,13 +404,111 @@ button:disabled {
   min-height: 0;
 }
 
-.keys-functions {
-  flex: 4 1 0;
+/* The keys below the display: the settings row, the middle field and the numbers. */
+.keypad {
+  position: relative;
+  display: flex;
+  flex: 9 1 0;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+.keys-top {
+  flex: 1 1 0;
+}
+
+/* The 12px of its two gaps make its rows as high as the one above. */
+.keys-page {
+  flex: 3 1 12px;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  /* A swipe changes the page and must not scroll. */
+  touch-action: none;
 }
 
 .keys-numbers {
   flex: 5 1 0;
-  margin-top: 6px;
+  margin-top: 8px;
+}
+
+/* A page comes in from the side it was pulled from. */
+.keys-page.from-left {
+  animation: from-left 0.18s ease-out;
+}
+
+.keys-page.from-right {
+  animation: from-right 0.18s ease-out;
+}
+
+.keys-page.from-up {
+  animation: from-up 0.18s ease-out;
+}
+
+.keys-page.from-down {
+  animation: from-down 0.18s ease-out;
+}
+
+@keyframes from-left {
+  from {
+    opacity: 0.3;
+    transform: translateX(-30%);
+  }
+}
+
+@keyframes from-right {
+  from {
+    opacity: 0.3;
+    transform: translateX(30%);
+  }
+}
+
+@keyframes from-up {
+  from {
+    opacity: 0.3;
+    transform: translateY(-30%);
+  }
+}
+
+@keyframes from-down {
+  from {
+    opacity: 0.3;
+    transform: translateY(30%);
+  }
+}
+
+/* The class twice, so that it outweighs .keys-page.from-left and the others above. */
+@media (prefers-reduced-motion: reduce) {
+  .keys-page.keys-page {
+    animation: none;
+  }
+}
+
+/* The buttons of the pages appear only with the keyboard focus. */
+.page-switches {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+}
+
+.page-switch {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.page-switch:focus-visible {
+  width: auto;
+  height: auto;
+  padding: 10px 14px;
+  clip-path: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 .key {
@@ -356,9 +541,19 @@ button:disabled {
   font-size: clamp(26px, 8vw, 33px);
 }
 
-.keys-functions .key-long {
+.keys-top .key-long,
+.keys-page .key-long {
   font-size: clamp(11px, 3.1vw, 15px);
   letter-spacing: -0.02em;
+}
+
+/* "History" and "Help" are words, not symbols; they stay readable. */
+.keys-top .key-long {
+  font-size: clamp(13px, 3.7vw, 18px);
+}
+
+.keys-top .key-longest {
+  font-size: clamp(10px, 2.9vw, 13px);
 }
 
 .key-operator {
@@ -381,6 +576,22 @@ button:disabled {
   font-size: clamp(24px, 7.5vw, 31px);
 }
 
+.keys-page [data-key='formulas'] {
+  font-size: clamp(11px, 3.4vw, 16px);
+}
+
+/* "A–Y" over "DEL": as large as its neighbours, smaller on flat screens. */
+.keys-page [data-key='clearVariables'] {
+  font-size: min(clamp(15px, 4.6vw, 20px), 4.4dvh);
+  line-height: 1.15;
+  white-space: pre-line;
+}
+
+/* "Enter" in a formula is a word. */
+.keys-numbers .key-accent.key-long {
+  font-size: clamp(14px, 4.4vw, 18px);
+}
+
 .key-danger {
   background: var(--key-danger);
   color: var(--key-danger-text);
@@ -388,7 +599,53 @@ button:disabled {
   font-weight: 700;
 }
 
-/* Constants: in place of the two key blocks while "cons" is open. */
+/* The variables and MR show their value in a second line. */
+.keys-page .key[data-label] > .key-value {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keys-page .key:has(.key-value) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  line-height: 1.1;
+}
+
+/* STO waits for a variable key. */
+.keys-page [aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.keys-page.storing [data-key^='variable'] {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+/* ✕ for closing and removing, in a square, so that it does not read as ×. */
+.boxed {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  border: 2px solid currentcolor;
+  border-radius: 0.3em;
+  font-size: 0.8em;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+/* Constants: in place of the keys while "cons" is open. */
 
 .constants {
   --constant-row: clamp(42px, 7dvh, 58px);
@@ -427,9 +684,9 @@ button:disabled {
   font-size: 12px;
 }
 
-/* While the list is pulled with the right mouse button. */
-.constants.dragging,
-.constants.dragging * {
+/* While a list is pulled with the right mouse button. */
+.dragging,
+.dragging * {
   cursor: grabbing;
 }
 
@@ -450,90 +707,164 @@ button:disabled {
   font-size: 10px;
 }
 
-/* Panels */
+/* The history and the guide, in place of the keys. */
 
-.panel {
-  width: 100%;
-  max-width: 480px;
-  max-height: 85vh;
-  max-height: 85dvh;
-  margin: auto auto 0;
-  padding: 0;
-  border: 0;
-  border-radius: 18px 18px 0 0;
-  background: var(--surface);
-  box-shadow: 0 -4px 24px var(--shadow);
-  color: var(--text);
-}
-
-.panel::backdrop {
-  background: rgba(0, 0, 0, 0.2);
-}
-
-.panel:focus {
-  outline: none;
-}
-
-.panel-content {
+.view {
   display: flex;
+  flex: 9 1 0;
   flex-direction: column;
   gap: 8px;
-  max-height: inherit;
-  padding: 10px 10px max(12px, env(safe-area-inset-bottom));
+  min-height: 0;
 }
 
-.panel-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.panel-header h2 {
-  margin: 0 0 0 4px;
-  font-size: 17px;
-}
-
-.panel-close {
-  width: 44px;
-  height: 36px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--key-function);
-}
-
-#panel-body {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.view-content {
+  flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
   padding-bottom: 3px;
 }
 
-.keys-panel {
+.view-header {
+  display: grid;
   flex: 0 0 auto;
-  grid-auto-rows: 46px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: 44px;
+  gap: 6px;
 }
 
-.keys-panel .key {
-  font-size: 16px;
+.view-title {
+  grid-column: 1 / span 4;
+  align-self: center;
+  margin: 0 4px;
+  font-size: 18px;
 }
 
-/* White keys would vanish on the white panel. */
-.keys-panel .key-number {
-  background: var(--background);
-  font-size: 20px;
+/* Where the key that opened the view was. */
+.view-header .view-close {
+  grid-column: 5;
 }
 
-@media (prefers-color-scheme: dark) {
-  .keys-panel .key-number {
-    background: var(--key-number);
-  }
+/* The name of a formula with the formula below. */
+.formula-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 46px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--key-function);
+  text-align: left;
 }
 
-.menu-item,
+.formula-name {
+  font-weight: 600;
+}
+
+.formula-text {
+  color: var(--muted);
+}
+
+/* A formula of the user, written like the input line. */
+.formula-own {
+  overflow-wrap: anywhere;
+}
+
+.entries.formulas-list {
+  margin-top: 10px;
+}
+
+.entry .formula-choice {
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+}
+
+/* The tabs of the guide and the formulas, with ✕. */
+.tab-header {
+  display: flex;
+  flex: 0 0 44px;
+  gap: 6px;
+}
+
+.tab-list {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tab {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  background: var(--key-function);
+  font-size: clamp(13px, 3.8vw, 16px);
+  white-space: nowrap;
+}
+
+.tab[aria-selected='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.tab-gear {
+  flex: 0 0 40px;
+  font-size: 22px;
+}
+
+/* Five tabs with longer names than the guide has. */
+#formulas .tab {
+  padding: 0 2px;
+  font-size: clamp(12px, 3.5vw, 16px);
+}
+
+.tab-header .view-close {
+  flex: 0 0 48px;
+}
+
+/* The pages of the guide and the explanations of formulas as a sheet of paper. */
+#guide .view-content,
+.sheet {
+  padding: 4px 10px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  user-select: text;
+}
+
+.view-text {
+  margin: 8px 0;
+  line-height: 1.45;
+}
+
+.guide-heading,
+.sheet-heading {
+  margin: 14px 0 4px;
+  color: var(--accent);
+  font-size: 17px;
+}
+
+.view-link {
+  display: block;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.license {
+  margin: 12px 0 0;
+  font: inherit;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .choice,
-.panel-button {
+.view-button {
   min-height: 46px;
   padding: 0 14px;
   border: 0;
@@ -541,12 +872,15 @@ button:disabled {
   background: var(--key-function);
 }
 
-.menu-item {
-  text-align: left;
-  font-size: 17px;
+.view-button {
+  width: 100%;
+  margin-top: 8px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
 }
 
-.panel-button {
+.view-button.danger {
   background: var(--key-danger);
   color: var(--key-danger-text);
 }
@@ -595,28 +929,43 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
-.entry-name {
-  font-weight: 700;
-}
-
-.entry-remove {
+.entry-remove,
+.entry-help {
   flex: 0 0 46px;
   border: 0;
   border-radius: 10px;
   background: var(--key-function);
+  font-size: 18px;
 }
 
-.choices {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+/* The "?" behind a formula of the list. */
+.entry-help {
+  color: var(--accent);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* The explanation of a formula: its name beside ✕, then the formula and the text. */
+.explanation-title {
+  flex: 1;
+  align-self: center;
+  min-width: 0;
+  margin: 0 4px;
+  font-size: clamp(15px, 4.5vw, 18px);
+  line-height: 1.2;
+}
+
+.explanation-formula {
+  margin: 8px 0;
+  font-size: 19px;
+  font-weight: 600;
 }
 
 .setting {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 0;
+  margin: 12px 0 0;
   padding: 0;
   border: 0;
 }
@@ -626,23 +975,24 @@ button:disabled {
   color: var(--muted);
 }
 
+/* The sentences of the group for resetting, one per line. */
+.setting .view-text {
+  width: 100%;
+  margin: 0 0 6px;
+}
+
+.setting .setting-hint {
+  color: var(--muted);
+  font-size: 14px;
+}
+
 .setting .choice {
   flex: 1 1 auto;
 }
 
-.choice[aria-pressed="true"] {
+.choice[aria-pressed='true'] {
   background: var(--accent);
   color: var(--accent-text);
-}
-
-.panel-text {
-  margin: 0;
-  line-height: 1.45;
-}
-
-.panel-link {
-  color: var(--accent);
-  overflow-wrap: anywhere;
 }
 
 /* The explanation of a held key. js/ui/help.js places it and sets the size of the

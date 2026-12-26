@@ -15,29 +15,30 @@ const vm = require('node:vm');
 
 const ROOT = path.join(__dirname, '..');
 
-/** All scripts of index.html in their order, without math.js. */
+/** @returns {string[]} all scripts of index.html in their order, without math.js */
 function scriptsOfIndex() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)];
   return scripts.map((match) => match[1]).filter((file) => !file.startsWith('lib/'));
 }
 
+// Runs a file in the global context, like a <script> tag.
 function loadScript(file) {
   const filename = path.join(ROOT, file);
   vm.runInThisContext(fs.readFileSync(filename, 'utf8'), { filename });
 }
 
 /**
- * Loads math.js and the scripts of the given folders.
- * @param {...string} folders e.g. "js/core/" or "js/state/"
+ * Loads math.js and some scripts.
+ * @param {...string} paths folders or files, e.g. "js/core/" or "js/ui/texts.js"
  * @returns {object} the namespace Geckulator
  */
-function load(...folders) {
+function load(...paths) {
   if (!globalThis.math) {
     loadScript('lib/math.js');
   }
   for (const file of scriptsOfIndex()) {
-    if (folders.some((folder) => file.startsWith(folder))) {
+    if (paths.some((wanted) => file.startsWith(wanted))) {
       loadScript(file);
     }
   }

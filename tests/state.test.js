@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Task: editing the input, Ans after "=", variables, memory, history, settings,
- * and starting with defaults if the storage is broken or blocked.
- * Run with: node --test
+ * the values of a formula, formulas of the user, exact fractions, and starting with
+ * defaults if the storage is broken or blocked. Run with: node --test
+ * Not here: the calculation (core.test.js) and the page (tests/browser/run.js).
  */
 'use strict';
 
@@ -41,6 +42,7 @@ function line(store) {
   return `${units.slice(0, cursor).join('')}|${units.slice(cursor).join('')}`;
 }
 
+// A store into which these units were typed.
 function typed(units, store = newStore()) {
   for (const unit of units) {
     store.insert(unit);
@@ -195,22 +197,22 @@ test('variables, memory and settings are kept after a reload', () => {
   assert.deepEqual(reloaded.units, [], 'the input is not kept');
 
   const changed = newStore(storage);
-  changed.deleteVariable('A');
   changed.clearMemory();
-  assert.deepEqual(newStore(storage).getState().variables, { B: { re: 3, im: 0 } });
+  assert.deepEqual(newStore(storage).getState().variables,
+    { A: { re: 1, im: 2 }, B: { re: 3, im: 0 } });
   assert.deepEqual(newStore(storage).getState().memory, { re: 0, im: 0 });
   changed.clearVariables();
   assert.deepEqual(newStore(storage).getState().variables, {});
 });
 
-test('number formats cycle normal, sci, eng', () => {
+test('number formats cycle normal, sci, eng, hex', () => {
   const store = newStore();
   const seen = [];
-  for (let step = 0; step < 4; step += 1) {
+  for (let step = 0; step < 5; step += 1) {
     seen.push(store.getState().settings.numberFormat);
     store.toggleSetting('numberFormat');
   }
-  assert.deepEqual(seen, ['normal', 'sci', 'eng', 'normal']);
+  assert.deepEqual(seen, ['normal', 'sci', 'eng', 'hex', 'normal']);
 });
 
 test('subscribers hear about every change', () => {
@@ -225,10 +227,72 @@ test('subscribers hear about every change', () => {
   assert.equal(calls, 3);
 });
 
+test('a formula asks for one value after the other', () => {
+  const store = newStore();
+  store.startFormula('pq', 2);
+  typed(['−', '3'], store);
+  store.confirmValue({ re: -3, im: 0 });
+  assert.equal(store.getState().formula.index, 1);
+  assert.equal(line(store), '|');
+  store.insert('2');
+  store.previousVariable();
+  assert.equal(line(store), '−3|', 'back to the value typed before');
+  store.confirmValue({ re: -3, im: 0 });
+  assert.equal(line(store), '2|', 'what was typed is still there');
+  store.finishFormula({ re: 2, im: 0 }, [{ symbol: 'x₁', value: { re: 2, im: 0 } }]);
+  const finished = store.getState();
+  assert.deepEqual(finished.formula.values, [{ re: -3, im: 0 }, { re: 2, im: 0 }]);
+  assert.deepEqual(finished.ans, { re: 2, im: 0 });
+  assert.deepEqual(finished.history, [], 'formulas do not go into the history');
+  store.insert('7');
+  assert.equal(store.getState().formula.results, null, 'a digit starts the formula again');
+  assert.equal(store.getState().formula.index, 0);
+  assert.equal(line(store), '7|');
+  store.endFormula();
+  assert.equal(store.getState().formula, null);
+});
+
+test('formulas of the user are saved, the one used last first', () => {
+  const storage = memoryStorage();
+  const store = newStore(storage);
+  store.saveFormula(['X', '²']);
+  store.saveFormula(['A', '+', '1']);
+  // The same formula again is not saved twice, it moves to the top.
+  store.saveFormula(['X', '²']);
+  assert.deepEqual(store.getState().formulas, [{ units: ['X', '²'] }, { units: ['A', '+', '1'] }]);
+  assert.deepEqual(newStore(storage).getState().formulas, store.getState().formulas);
+  store.deleteFormula(0);
+  assert.deepEqual(newStore(storage).getState().formulas, [{ units: ['A', '+', '1'] }]);
+  for (let number = 0; number < 40; number += 1) {
+    store.saveFormula(['X', '+', String(number)]);
+  }
+  assert.equal(store.getState().formulas.length, state.MAX_OWN_FORMULAS);
+});
+
+test('exact fractions are kept after a reload, broken ones are dropped', () => {
+  const storage = memoryStorage();
+  const store = typed(['1', '⁄', '3'], newStore(storage));
+  const third = { re: 1 / 3, im: 0, exact: '1/3', fraction: true };
+  store.setVariable('A', third);
+  store.acceptResult(third);
+  const reloaded = newStore(storage).getState();
+  assert.deepEqual(reloaded.variables.A, third);
+  assert.deepEqual(reloaded.ans, third);
+  assert.deepEqual(reloaded.history[0].value, third);
+  const content = JSON.stringify({
+    variables: { A: { re: 1, im: 0, exact: '1/0', fraction: true } },
+  });
+  const broken = newStore(memoryStorage({ [state.STORAGE_KEY]: content })).getState();
+  assert.deepEqual(broken.variables.A, { re: 1, im: 0 });
+});
+
 const DEFAULTS = {
   units: [],
   cursor: 0,
   justEvaluated: false,
+  showDecimal: false,
+  formula: null,
+  draftingFormula: false,
   error: null,
   ans: { re: 0, im: 0 },
   memory: { re: 0, im: 0 },
@@ -241,6 +305,7 @@ const DEFAULTS = {
     language: 'auto',
   },
   recentConstants: [],
+  formulas: [],
 };
 
 test('broken stored content gives the defaults', () => {

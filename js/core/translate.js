@@ -12,6 +12,7 @@
  *   readSum      a + b, a - b
  *   readProduct  a × b, a ÷ b, and "2π" without an operator
  *   readLink     a ∠ b, a nCr b, a nPr b, a ˣ√ b
+ *   readFraction a ⁄ b, the bar of the key "a/b"
  *   readSigned   -a
  *   readPower    a ^ b (from right to left)
  *   readPostfix  a², a³, a⁻¹, a!, a%
@@ -30,37 +31,43 @@
   const PRODUCT_OPERATORS = ['multiply', 'divide'];
   const LINK_OPERATORS = ['polar', 'combinations', 'permutations', 'root'];
   const PERCENT_FUNCTIONS = { add: 'addPercent', subtract: 'subtractPercent' };
-  const SYMBOLS = { add: '+', subtract: '-', multiply: '*', divide: '/' };
+  const OPERATOR_SIGNS = { add: '+', subtract: '-', multiply: '*', divide: '/' };
 
   const SUM_RANK = 1;
   const PRODUCT_RANK = 2;
   // Numbers, names and function calls never need brackets.
   const ATOM_RANK = 3;
 
+  // A translated part, see the header.
   function part(code, percentOf = null, rank = ATOM_RANK) {
     return { code, percentOf, rank };
   }
 
-  function bracketed(item, needed) {
+  // The code of an operand, in brackets if needed.
+  function bracketed(operand, needed) {
     if (needed) {
-      return `(${item.code})`;
+      return `(${operand.code})`;
     }
-    return item.code;
+    return operand.code;
   }
 
   // + - * / are written as operators. math.js reads long chains of them without deep
-  // recursion, unlike deeply nested function calls.
+  // recursion, unlike deeply nested function calls. On the right, a part of the same rank
+  // needs brackets too, as in 8 / (4 / 2).
   function operation(name, rank, left, right) {
     const leftCode = bracketed(left, left.rank < rank);
     const rightCode = bracketed(right, right.rank <= rank);
-    return part(`${leftCode} ${SYMBOLS[name]} ${rightCode}`, null, rank);
+    return part(`${leftCode} ${OPERATOR_SIGNS[name]} ${rightCode}`, null, rank);
   }
 
+  // A function call, e.g. "sqrt(9)".
   function call(name, ...parts) {
-    const codes = parts.map((item) => item.code);
+    const codes = parts.map((operand) => operand.code);
     return part(`${name}(${codes.join(', ')})`);
   }
 
+  // The parser holds the words, the position of the next one and the number of open bars.
+  // peek shows the next word, take also moves on.
   function peek(parser) {
     return parser.words[parser.position];
   }
@@ -122,11 +129,13 @@
       return false;
     }
     const startsValue = ['number', 'name', 'function', 'root', 'open'].includes(word.type);
+    // Inside |x|, the next "|" closes it and starts no factor.
     const startsBars = word.type === 'bar' && parser.openBars === 0;
     if (!startsValue && !startsBars) {
       return false;
     }
     const previous = parser.words[parser.position - 1];
+    // "50%2" and "2 3" would be unclear, they need an operator.
     if (previous.name === 'percent') {
       throw new core.CalcError('afterPercent');
     }
@@ -151,11 +160,19 @@
   }
 
   function readLink(parser) {
-    let result = readSigned(parser);
+    let result = readFraction(parser);
     let operator = takeOperator(parser, LINK_OPERATORS);
     while (operator !== null) {
-      result = call(operator, result, readSigned(parser));
+      result = call(operator, result, readFraction(parser));
       operator = takeOperator(parser, LINK_OPERATORS);
+    }
+    return result;
+  }
+
+  function readFraction(parser) {
+    let result = readSigned(parser);
+    while (takeOperator(parser, ['fraction']) !== null) {
+      result = call('fraction', result, readSigned(parser));
     }
     return result;
   }
@@ -219,6 +236,7 @@
     return parts;
   }
 
+  // |x| is abs(x).
   function readBars(parser) {
     parser.openBars += 1;
     const inner = readSum(parser);
@@ -227,6 +245,7 @@
     return call('abs', inner);
   }
 
+  // The arguments after a function name, e.g. "(9)" or "(8;2)".
   function readFunction(parser, name) {
     const open = take(parser);
     if (open === undefined) {

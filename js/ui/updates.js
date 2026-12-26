@@ -20,6 +20,7 @@
     registration.update().catch(() => {});
   }
 
+  // Offers a waiting version; looks for new ones when the app comes back and every hour.
   function watchRegistration(registration, offer) {
     if (registration.waiting && navigator.serviceWorker.controller) {
       offer(registration.waiting);
@@ -49,10 +50,12 @@
     if (window.location.protocol === 'file:' || !('serviceWorker' in navigator)) {
       return;
     }
+    // False at the first visit: the first worker that takes over is no new version.
     const hadController = navigator.serviceWorker.controller !== null;
     let waitingWorker = null;
     let reloadWanted = false;
 
+    // Shows the banner for a waiting version.
     function offer(worker) {
       waitingWorker = worker;
       banner.hidden = false;

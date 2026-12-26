@@ -4,8 +4,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Task: shows the indicators, the input line with its cursor, and the result or
- * an error. Powers of ten are written as ×10 with a raised exponent. A tap on the
- * input line moves the cursor.
+ * an error; while a formula is used, the formula, the variable asked for and its
+ * results. Powers of ten are written as ×10 with a raised exponent, a fraction result
+ * with its bar, a number of HEX with a grey "0x", and each level of brackets has its own
+ * colour. A tap on the input line moves the cursor.
  * Not here: no calculation and no formatting of numbers (the texts come in).
  */
 (function () {
@@ -14,13 +16,23 @@
   const ui = globalThis.Geckulator.ui;
 
   // Units whose text on screen differs from the unit itself.
-  const SHOWN_AS = { '∛(': '³√(', 'ℯ^(': 'e^(', '⏨^(': '10^(', 'ℯ': 'e' };
+  const SHOWN_AS = { '∛(': '³√(', 'ℯ^(': 'e^(', '⏨^(': '10^(', '②^(': '2^(', 'ℯ': 'e' };
   const OPERATOR_UNITS = ['+', '−', '×', '÷', '∠', 'nCr', 'nPr', '=', '-', '*', '/'];
   const SIGNS = ['+', '−', '-'];
-  const DIGIT = /^[0-9]$/;
+  const DIGIT_PATTERN = /^[0-9]$/;
   // The power of ten in a formatted value, e.g. "e-20".
-  const EXPONENT = /e(-?\d+)/;
-  const SMALLEST_RESULT_SIZE = 18;
+  const EXPONENT_PATTERN = /e(-?\d+)/;
+  // A formatted fraction, e.g. "-1⁄3": sign, numerator, denominator.
+  const FRACTION_PATTERN = /^(-?)(\d+)⁄(\d+)$/;
+  // A digit key of HEX, e.g. "hA".
+  const HEX_UNIT_PATTERN = /^h([0-9A-F])$/;
+  // Variables that look like digits of HEX.
+  const HEX_LIKE_VARIABLE_PATTERN = /^[A-D]$/;
+  // Long results and formulas are written smaller, down to these sizes.
+  const SMALLEST_RESULT_PIXELS = 18;
+  const SMALLEST_FORMULA_PIXELS = 13;
+  // Colours for brackets inside brackets, then they start again; see style.css.
+  const BRACKET_COLOURS = 4;
 
   /**
    * @param {string} unit e.g. "∛("
@@ -29,6 +41,10 @@
   function unitText(unit) {
     if (unit === ',') {
       return ui.texts.decimalMark;
+    }
+    const hexMatch = HEX_UNIT_PATTERN.exec(unit);
+    if (hexMatch !== null) {
+      return hexMatch[1];
     }
     return ui.texts.unitNames[unit] || SHOWN_AS[unit] || unit;
   }
@@ -59,13 +75,23 @@
     return power;
   }
 
-  // "parts" is a value split at EXPONENT: text, exponent, text, exponent, ...
+  // A text of a value, with the "0x" of HEX in grey.
+  function textNodes(text) {
+    const [first, ...numbers] = text.split(ui.HEX_MARK);
+    const nodes = [first];
+    for (const number of numbers) {
+      nodes.push(ui.hexMark(), number);
+    }
+    return nodes;
+  }
+
+  // "parts" is a value split at EXPONENT_PATTERN: text, exponent, text, exponent, ...
   function valueNodes(parts) {
-    return parts.map((part, index) => {
+    return parts.flatMap((part, index) => {
       if (index % 2 === 1) {
-        return createPower(part);
+        return [createPower(part)];
       }
-      return part;
+      return textNodes(part);
     });
   }
 
@@ -75,14 +101,36 @@
    * @param {string} text e.g. "6,022e23"
    */
   function drawValue(element, text) {
-    element.replaceChildren(...valueNodes(text.split(EXPONENT)));
+    element.replaceChildren(...valueNodes(text.split(EXPONENT_PATTERN)));
+  }
+
+  // Numerator over denominator. The hidden "⁄" keeps the text readable as "1⁄3".
+  function createStackedFraction(numerator, denominator) {
+    const fraction = createSpan('value-fraction', '');
+    fraction.append(
+      createSpan('', numerator),
+      createSpan('visually-hidden', '⁄'),
+      createSpan('value-denominator', denominator),
+    );
+    return fraction;
   }
 
   // The result line. A power of ten at the end goes into a field of fixed width, so
   // that the digits before it stay in place with and without one.
   function drawResult(element, text) {
-    const parts = text.split(EXPONENT);
     const field = createSpan('exponent-field', '');
+    const fraction = text.match(FRACTION_PATTERN);
+    if (fraction !== null) {
+      const [, sign, numerator, denominator] = fraction;
+      element.replaceChildren(
+        createSpan('value-sign', sign),
+        createStackedFraction(numerator, denominator),
+        field,
+      );
+      return;
+    }
+    const parts = text.split(EXPONENT_PATTERN);
+    // Nothing after the last exponent: the text ends with a power of ten.
     if (parts.length > 1 && parts[parts.length - 1] === '') {
       parts.pop();
       field.append(createPower(parts.pop()));
@@ -91,34 +139,34 @@
   }
 
   // True if the "e" at this position starts an exponent, as in 2e3 but not in 2e.
-  function startsExponent(units, parts, index) {
-    const afterNumber = /^[0-9,]$/.test(units[index - 1]) && parts[index - 1] !== 'raised';
+  function startsExponent(units, roles, index) {
+    const afterNumber = /^[0-9,]$/.test(units[index - 1]) && roles[index - 1] !== 'raised';
     let next = index + 1;
     if (SIGNS.includes(units[next])) {
       next += 1;
     }
-    return afterNumber && DIGIT.test(units[next]);
+    return afterNumber && DIGIT_PATTERN.test(units[next]);
   }
 
   // For every unit: "marker" for the E of a power of ten, shown as ×10, "raised"
   // for the sign and digits of its exponent, else "". This follows read.js.
-  function powerParts(units) {
-    const parts = units.map(() => '');
+  function powerRoles(units) {
+    const roles = units.map(() => '');
     units.forEach((unit, index) => {
-      if (unit === 'E' || (unit === 'e' && startsExponent(units, parts, index))) {
-        parts[index] = 'marker';
+      if (unit === 'E' || (unit === 'e' && startsExponent(units, roles, index))) {
+        roles[index] = 'marker';
         let next = index + 1;
         if (SIGNS.includes(units[next])) {
-          parts[next] = 'raised';
+          roles[next] = 'raised';
           next += 1;
         }
-        while (DIGIT.test(units[next])) {
-          parts[next] = 'raised';
+        while (DIGIT_PATTERN.test(units[next])) {
+          roles[next] = 'raised';
           next += 1;
         }
       }
     });
-    return parts;
+    return roles;
   }
 
   // A constant such as "N" with the subscript "A". Screen readers hear its name.
@@ -130,27 +178,83 @@
     element.dataset.spoken = name;
   }
 
-  function createUnit(unit, index, part) {
+  // How deep every unit is in brackets; a bracket counts as part of its term.
+  function bracketDepths(units) {
+    let depth = 0;
+    return units.map((unit) => {
+      if (unit.endsWith('(')) {
+        depth += 1;
+        return depth;
+      }
+      if (unit === ')') {
+        const ownDepth = depth;
+        depth = Math.max(0, depth - 1);
+        return ownDepth;
+      }
+      return depth;
+    });
+  }
+
+  // The outermost term has no class and stays in the text colour.
+  function colourLevel(element, depth) {
+    if (depth > 0) {
+      element.classList.add(`depth-${((depth - 1) % BRACKET_COLOURS) + 1}`);
+    }
+  }
+
+  // "sin(": the name belongs to the term around it, the bracket to the one inside.
+  function colourBrackets(element, unit, depth) {
+    if (!unit.endsWith('(')) {
+      colourLevel(element, depth);
+      return;
+    }
+    const text = element.textContent;
+    const name = createSpan('', text.slice(0, -1));
+    colourLevel(name, depth - 1);
+    const bracket = createSpan('', '(');
+    colourLevel(bracket, depth);
+    element.replaceChildren(name, bracket);
+  }
+
+  // One unit of the input line; "role" is its part in a power of ten, see powerRoles.
+  function createUnit(unit, index, role, depth) {
     const element = createSpan('unit', unitText(unit));
     element.dataset.index = String(index);
     const constant = ui.constantOf(unit);
     if (constant !== undefined) {
       showConstant(element, constant);
     }
-    if (part === 'marker') {
+    if (role === 'marker') {
       element.textContent = '';
       element.append(createTen(), createCaret());
     }
-    if (part === 'raised') {
+    if (role === 'raised') {
       element.classList.add('raised');
     } else if (OPERATOR_UNITS.includes(unit)) {
       element.classList.add('operator');
+    }
+    if (HEX_LIKE_VARIABLE_PATTERN.test(unit)) {
+      element.classList.add('variable');
+    }
+    // The bar of a fraction, with room beside the digits.
+    if (unit === '⁄') {
+      element.classList.add('slash');
     }
     // The constant e, written as in formulas.
     if (unit === 'ℯ') {
       element.classList.add('constant');
     }
+    colourBrackets(element, unit, depth);
     return element;
+  }
+
+  // "0x" before every number of HEX, so that it is not read as a decimal number.
+  function markHexNumbers(elements, units) {
+    units.forEach((unit, index) => {
+      if (HEX_UNIT_PATTERN.test(unit) && !HEX_UNIT_PATTERN.test(units[index - 1])) {
+        elements[index].prepend(ui.hexMark());
+      }
+    });
   }
 
   /**
@@ -159,8 +263,18 @@
    * @param {string[]} units the units
    */
   function drawUnits(element, units) {
-    const parts = powerParts(units);
-    element.replaceChildren(...units.map((unit, index) => createUnit(unit, index, parts[index])));
+    element.replaceChildren(...unitElements(units));
+  }
+
+  // The elements of all units, with powers of ten, bracket colours and "0x".
+  function unitElements(units) {
+    const roles = powerRoles(units);
+    const depths = bracketDepths(units);
+    const elements = units.map((unit, index) =>
+      createUnit(unit, index, roles[index], depths[index]),
+    );
+    markHexNumbers(elements, units);
+    return elements;
   }
 
   function createCursor() {
@@ -169,28 +283,50 @@
     return cursor;
   }
 
-  // Scrolls a long input line so that the cursor can be seen.
-  function showCursor(line, cursor) {
+  // Scrolls a long line until an element in it can be seen, e.g. the cursor.
+  function bringIntoView(line, element) {
     const margin = 24;
-    if (cursor.offsetLeft < line.scrollLeft + margin) {
-      line.scrollLeft = cursor.offsetLeft - margin;
-    } else if (cursor.offsetLeft > line.scrollLeft + line.clientWidth - margin) {
-      line.scrollLeft = cursor.offsetLeft - line.clientWidth + margin;
+    if (element.offsetLeft < line.scrollLeft + margin) {
+      line.scrollLeft = element.offsetLeft - margin;
+    } else if (element.offsetLeft > line.scrollLeft + line.clientWidth - margin) {
+      line.scrollLeft = element.offsetLeft - line.clientWidth + margin;
     }
   }
 
   // "continues" is false right after "=", when a digit starts a new calculation.
-  function drawInput(line, units, cursorPosition, continues) {
-    const parts = powerParts(units);
-    const elements = units.map((unit, index) => createUnit(unit, index, parts[index]));
+  // "prefix" stands before the input, e.g. "p = " in a formula.
+  function drawInput(line, { units, cursor: cursorPosition, continues, prefix }) {
+    const roles = powerRoles(units);
+    const elements = unitElements(units);
     const cursor = createCursor();
     // Inside an exponent, the next digit is raised too.
-    if (continues && cursorPosition > 0 && parts[cursorPosition - 1] !== '') {
+    if (continues && cursorPosition > 0 && roles[cursorPosition - 1] !== '') {
       cursor.classList.add('raised');
     }
     elements.splice(cursorPosition, 0, cursor);
-    line.replaceChildren(...elements);
-    showCursor(line, cursor);
+    line.replaceChildren(createSpan('prefix', prefix), ...elements);
+    bringIntoView(line, cursor);
+  }
+
+  // "x₁ = " or, for a formula of the user, "= ".
+  function resultName(symbol) {
+    if (symbol === '') {
+      return '= ';
+    }
+    return `${ui.symbolOf(symbol)} = `;
+  }
+
+  // "x₁ = −1" in an element, a fraction stacked if "stacked".
+  function drawNamedResult(element, { symbol, text }, stacked) {
+    const name = createSpan('prefix', resultName(symbol));
+    if (stacked) {
+      drawResult(element, text);
+      element.prepend(name);
+    } else {
+      const value = createSpan('', '');
+      drawValue(value, text);
+      element.replaceChildren(name, value);
+    }
   }
 
   // Makes a long result smaller, and breaks it into lines if it is still too long.
@@ -198,7 +334,7 @@
     element.style.fontSize = '';
     element.classList.remove('wrap');
     let size = parseFloat(getComputedStyle(element).fontSize);
-    while (element.scrollWidth > element.clientWidth && size > SMALLEST_RESULT_SIZE) {
+    while (element.scrollWidth > element.clientWidth && size > SMALLEST_RESULT_PIXELS) {
       size -= 2;
       element.style.fontSize = `${size}px`;
     }
@@ -207,6 +343,17 @@
     }
   }
 
+  // A long formula is written smaller; if it is still too long, it scrolls.
+  function fitFormula(element) {
+    element.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(element).fontSize);
+    while (element.scrollWidth > element.clientWidth && size > SMALLEST_FORMULA_PIXELS) {
+      size -= 1;
+      element.style.fontSize = `${size}px`;
+    }
+  }
+
+  // The text of an error code in the language of the user.
   function errorText(result) {
     const text = ui.texts.errors[result.code] || ui.texts.errors.internal;
     // A function, so that "$" in the detail stays as it is.
@@ -215,13 +362,14 @@
 
   /**
    * Creates the display.
-   * @param {object} elements the elements of the page
+   * @param {object} elements { memory, formula, input, result, announcer } of the page
    * @param {function(string, ...*)} onAction for a tap on the input line
    * @returns {{render: function(object)}}
    */
   function createDisplay(elements, onAction) {
     let announced = '';
 
+    // A tap moves the cursor beside the tapped unit, or to the start or end.
     function placeCursor(event) {
       const units = elements.input.querySelectorAll('.unit');
       const unit = event.target.closest('.unit');
@@ -239,28 +387,78 @@
       }
     }
 
-    function renderIndicators(view) {
+    // "M" if the memory is not 0.
+    function renderIndicators(screenData) {
       const texts = ui.texts.display;
-      elements.format.textContent = texts.formats[view.numberFormat];
       // Empty indicators are hidden by the CSS.
       elements.memory.textContent = '';
-      if (view.memorySet) {
+      if (screenData.memorySet) {
         elements.memory.textContent = texts.memory;
-      }
-      elements.complex.textContent = '';
-      if (view.complexFormat === 'polar') {
-        elements.complex.textContent = texts.polar;
       }
     }
 
-    function renderInput(view) {
-      drawInput(elements.input, view.units, view.cursor, view.result.kind !== 'final');
+    // The variable asked for, e.g. "p = ", or nothing.
+    function variablePrefix(formula) {
+      if (formula === null) {
+        return '';
+      }
+      return resultName(formula.variables[formula.index]);
+    }
+
+    // The input line; its aria-label reads it aloud.
+    function renderInput(screenData) {
+      const prefix = variablePrefix(screenData.formula);
+      drawInput(elements.input, {
+        units: screenData.units,
+        cursor: screenData.cursor,
+        continues: screenData.result.kind !== 'final',
+        prefix,
+      });
       const drawn = [...elements.input.querySelectorAll('.unit')];
       let spoken = drawn.map((unit) => unit.dataset.spoken || unit.textContent).join(' ');
-      if (view.units.length === 0) {
+      if (screenData.units.length === 0) {
         spoken = ui.texts.display.empty;
       }
-      elements.input.setAttribute('aria-label', `${ui.texts.display.input}: ${spoken}`);
+      const label = `${ui.texts.display.input}: ${prefix}${spoken}`;
+      elements.input.setAttribute('aria-label', label);
+    }
+
+    // Under a formula with two results, the first one is in the input line and both
+    // have the same size.
+    function renderFormulaResults(results) {
+      const shown = [...results];
+      const last = shown.pop();
+      elements.input.replaceChildren();
+      elements.input.removeAttribute('aria-label');
+      if (shown.length > 0) {
+        drawNamedResult(elements.input, shown[0], false);
+      }
+      drawNamedResult(elements.result, last, true);
+      elements.result.className = 'result final';
+      elements.result.classList.toggle('two', results.length > 1);
+      fitText(elements.input);
+      fitText(elements.result);
+      const spoken = results.map(({ symbol, text }) => `${resultName(symbol)}${text}`);
+      announce(spoken.join('; '));
+    }
+
+    // The formula above the input line, scrolled to the variable asked for.
+    function renderFormula(formula, draftingFormula) {
+      elements.formula.replaceChildren();
+      if (draftingFormula) {
+        elements.formula.textContent = ui.texts.formulas.newFormula;
+      }
+      if (formula === null) {
+        return;
+      }
+      ui.drawFormula(elements.formula, formula);
+      fitFormula(elements.formula);
+      const current = elements.formula.querySelector('.current');
+      if (current !== null) {
+        bringIntoView(elements.formula, current);
+      } else {
+        elements.formula.scrollLeft = 0;
+      }
     }
 
     // Screen readers hear results and errors, but not every preview.
@@ -271,9 +469,12 @@
       }
     }
 
+    // The result line: a result, a preview, a hint or an error.
     function renderResult(result) {
       if (result.kind === 'error') {
         elements.result.textContent = errorText(result);
+      } else if (result.kind === 'hint') {
+        elements.result.textContent = ui.texts.formulas.draftHint;
       } else if (result.text) {
         drawResult(elements.result, result.text);
       } else {
@@ -290,10 +491,20 @@
 
     elements.input.addEventListener('click', placeCursor);
 
-    function render(view) {
-      renderIndicators(view);
-      renderInput(view);
-      renderResult(view.result);
+    /** @param {object} screenData what to show, see buildScreenData in app.js */
+    function render(screenData) {
+      const { formula, draftingFormula, result } = screenData;
+      renderIndicators(screenData);
+      renderFormula(formula, draftingFormula);
+      // Results may have made the input line smaller.
+      elements.input.style.fontSize = '';
+      elements.input.classList.remove('wrap');
+      if (formula !== null && formula.results !== null) {
+        renderFormulaResults(formula.results);
+      } else {
+        renderInput(screenData);
+        renderResult(result);
+      }
     }
 
     return { render };

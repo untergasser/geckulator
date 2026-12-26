@@ -16,11 +16,12 @@
 
   const MAX_UNITS = 150;
 
-  const BINARY_OPERATORS = ['+', '−', '×', '÷', '^', '∠', 'nCr', 'nPr', 'ˣ√'];
+  const BINARY_OPERATORS = ['+', '−', '×', '÷', '⁄', '^', '∠', 'nCr', 'nPr', 'ˣ√'];
   const POSTFIX_OPERATORS = ['²', '³', '⁻¹', '!', '%'];
   // After "=", these go on with the last result: "=" and then "+3" gives "Ans+3".
   const CONTINUES_WITH_ANS = [...BINARY_OPERATORS, ...POSTFIX_OPERATORS];
-  // A value can start right after one of these.
+  // A value can start right after one of these. After "E" it is the exponent, so "±" turns
+  // 2E5 into 2E−5.
   const SEPARATING_UNITS = [...BINARY_OPERATORS, ';', 'E'];
 
   /** @returns {object} an input without units */
@@ -58,6 +59,7 @@
     return inputOf(units, input.cursor + 1);
   }
 
+  // The input without the unit at "position"; the cursor goes to "cursor".
   function removeAt(input, position, cursor) {
     const units = [...input.units];
     units.splice(position, 1);
@@ -112,7 +114,7 @@
     return position === 0 || separates(units[position - 1]);
   }
 
-  // Position of the "(" that belongs to the ")" at "position".
+  // Position of the "(" that belongs to the ")" at "position", or 0 if it is missing.
   function findOpening(units, position) {
     let depth = 0;
     for (let index = position; index >= 0; index -= 1) {

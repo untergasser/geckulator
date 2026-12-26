@@ -3,8 +3,9 @@
  * Copyright (C) 2026 Andreas Untergasser
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Task: loads and saves Ans, variables, memory, history, settings and the constants
- * used last. If the storage is blocked or its content is broken, the defaults are used.
+ * Task: loads, saves and deletes Ans, variables, memory, history, settings, the formulas
+ * of the user and the constants used last. If the storage is blocked or its content is
+ * broken, the defaults are used.
  * Not here: no calculation, no page.
  */
 (function () {
@@ -14,14 +15,20 @@
 
   const STORAGE_KEY = 'geckulator';
   const MAX_HISTORY = 50;
+  // A unit longer than e.g. "const:Rearth" is broken data.
   const LONGEST_UNIT = 12;
   // The constants used last fill two rows of the choice, beside the ✕ key.
   const MAX_RECENT_CONSTANTS = 11;
+  const MAX_OWN_FORMULAS = 30;
+
+  // An exact fraction as core/fractions.js writes it, e.g. "-1/3" or "12", with at most the
+  // 100 digits of MAX_DIGITS there.
+  const EXACT_PATTERN = /^-?\d{1,100}(\/[1-9]\d{0,99})?$/;
 
   // Allowed values of each setting. The first one is the default.
   const SETTINGS = {
     angleMode: ['DEG', 'RAD'],
-    numberFormat: ['normal', 'sci', 'eng'],
+    numberFormat: ['normal', 'sci', 'eng', 'hex'],
     complexFormat: ['rect', 'polar'],
     // "auto" follows the language of the browser.
     language: ['auto', 'de', 'en', 'es', 'fr', 'zh'],
@@ -31,6 +38,7 @@
     return { re: 0, im: 0 };
   }
 
+  // The stored data can be anything, e.g. edited by hand: every field is checked.
   function isValue(value) {
     if (typeof value !== 'object' || value === null) {
       return false;
@@ -38,28 +46,42 @@
     return Number.isFinite(value.re) && Number.isFinite(value.im);
   }
 
+  /**
+   * @param {object} value { re, im }, with "exact" and "fraction" if it has them
+   * @returns {object} a copy without anything else and without an invalid fraction
+   */
   function copyValue(value) {
-    return { re: value.re, im: value.im };
+    const copy = { re: value.re, im: value.im };
+    if (typeof value.exact === 'string' && EXACT_PATTERN.test(value.exact)) {
+      copy.exact = value.exact;
+      if (value.fraction === true) {
+        copy.fraction = true;
+      }
+    }
+    return copy;
   }
 
   function isUnit(unit) {
     return typeof unit === 'string' && unit.length > 0 && unit.length <= LONGEST_UNIT;
   }
 
-  function isHistoryEntry(entry) {
+  // An object with the units of an input line, as a history entry or a formula has it.
+  function hasUnits(entry) {
     if (typeof entry !== 'object' || entry === null || !Array.isArray(entry.units)) {
       return false;
     }
-    if (entry.units.length > state.MAX_UNITS || !entry.units.every(isUnit)) {
-      return false;
-    }
-    return isValue(entry.value);
+    return entry.units.length <= state.MAX_UNITS && entry.units.every(isUnit);
+  }
+
+  function isHistoryEntry(entry) {
+    return hasUnits(entry) && isValue(entry.value);
   }
 
   function copyEntry(entry) {
     return { units: [...entry.units], value: copyValue(entry.value) };
   }
 
+  // Unknown or missing settings get their default.
   function cleanSettings(raw) {
     const settings = {};
     for (const [name, allowed] of Object.entries(SETTINGS)) {
@@ -71,6 +93,7 @@
     return settings;
   }
 
+  // Only the known names, and only valid values.
   function cleanVariables(raw, variableNames) {
     const variables = {};
     for (const name of variableNames) {
@@ -90,6 +113,22 @@
     return recent.slice(0, MAX_RECENT_CONSTANTS);
   }
 
+  // The formulas of the user: only their units, and not too many.
+  function cleanFormulas(raw) {
+    if (!Array.isArray(raw)) {
+      return [];
+    }
+    const formulas = raw.filter((entry) => hasUnits(entry) && entry.units.length > 0);
+    return formulas.slice(0, MAX_OWN_FORMULAS).map((entry) => ({ units: [...entry.units] }));
+  }
+
+  /**
+   * @returns {object} the settings at the first start
+   */
+  function defaultSettings() {
+    return cleanSettings(null);
+  }
+
   // Takes what is valid from the stored data and fills the rest with defaults.
   function cleanData(raw, variableNames, constantIds) {
     const data = {
@@ -99,6 +138,7 @@
       history: [],
       settings: cleanSettings(raw.settings),
       recentConstants: cleanRecent(raw.recentConstants, constantIds),
+      formulas: cleanFormulas(raw.formulas),
     };
     if (isValue(raw.ans)) {
       data.ans = copyValue(raw.ans);
@@ -131,7 +171,8 @@
    * @param {object|null} storage e.g. localStorage
    * @param {string[]} variableNames names of the variables
    * @param {string[]} [constantIds] ids of the constants
-   * @returns {object} { ans, memory, variables, history, settings, recentConstants }
+   * @returns {object} { ans, memory, variables, history, settings, recentConstants,
+   *   formulas }
    */
   function loadData(storage, variableNames, constantIds = []) {
     let raw = {};
@@ -147,7 +188,7 @@
   /**
    * Saves the data. Without a usable storage nothing happens.
    * @param {object|null} storage e.g. localStorage
-   * @param {object} data { ans, memory, variables, history, settings, recentConstants }
+   * @param {object} data as loadData gives it
    */
   function saveData(storage, data) {
     try {
@@ -157,11 +198,28 @@
     }
   }
 
+  /**
+   * Deletes everything that was saved. Only the entry of Geckulator: other apps on the
+   * same web address keep theirs.
+   * @param {object|null} storage e.g. localStorage
+   */
+  function clearData(storage) {
+    try {
+      storage.removeItem(STORAGE_KEY);
+    } catch (error) {
+      // No usable storage: nothing is saved anyway.
+    }
+  }
+
   state.STORAGE_KEY = STORAGE_KEY;
   state.MAX_HISTORY = MAX_HISTORY;
   state.MAX_RECENT_CONSTANTS = MAX_RECENT_CONSTANTS;
+  state.MAX_OWN_FORMULAS = MAX_OWN_FORMULAS;
   state.SETTINGS = SETTINGS;
+  state.copyValue = copyValue;
   state.browserStorage = browserStorage;
   state.loadData = loadData;
   state.saveData = saveData;
+  state.clearData = clearData;
+  state.defaultSettings = defaultSettings;
 })();

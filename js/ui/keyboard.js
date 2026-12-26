@@ -3,7 +3,8 @@
  * Copyright (C) 2026 Andreas Untergasser
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Task: turns key presses into the same actions as the keys on screen.
+ * Task: turns key presses into the same actions as the keys on screen. In HEX, the
+ * letters a to f are digits.
  * Not here: no calculation.
  */
 (function () {
@@ -36,14 +37,26 @@
     ['√', '√('],
     ['p', 'π'],
   ]);
+  // These characters are units themselves.
   const SAME_UNIT_KEYS = '0123456789()^%!|;²³ieEABCDXYMπ×÷−∠';
   for (const character of SAME_UNIT_KEYS) {
     UNIT_KEYS.set(character, character);
   }
 
-  function actionFor(key) {
+  // Digits of HEX; in HEX the comma is locked, like its key.
+  const HEX_LETTER_PATTERN = /^[a-fA-F]$/;
+  const DECIMAL_MARKS = [',', '.'];
+
+  // The action of a typed key, or null.
+  function actionFor(key, inHex) {
     if (ACTION_KEYS.has(key)) {
       return ACTION_KEYS.get(key);
+    }
+    if (inHex && HEX_LETTER_PATTERN.test(key)) {
+      return ['insert', `h${key.toUpperCase()}`];
+    }
+    if (inHex && DECIMAL_MARKS.includes(key)) {
+      return null;
     }
     if (UNIT_KEYS.has(key)) {
       return ['insert', UNIT_KEYS.get(key)];
@@ -70,15 +83,18 @@
    * Listens to the keyboard.
    * @param {object} options
    * @param {function(string, ...*)} options.onAction
-   * @param {function(): boolean} options.isBlocked true while a panel is open
+   * @param {function(): boolean} options.isHex true in HEX
    */
-  function listenKeyboard({ onAction, isBlocked }) {
+  function listenKeyboard({ onAction, isHex }) {
     // "^" is a dead key on German keyboards: it waits for the next key.
     let afterDeadCaret = false;
 
+    // The typed key, or null if it adds nothing. The dead key "^" is typed at once; the system
+    // then joins it with the next key: "^" and "2" arrive as "²", "^" and a space as "^".
     function typedKey(event) {
       const waiting = afterDeadCaret;
       afterDeadCaret = false;
+      // "Backquote" is the key left of 1, on German keyboards "^".
       if (event.key === 'Dead' && event.code === 'Backquote' && !event.shiftKey) {
         afterDeadCaret = true;
         return '^';
@@ -96,14 +112,14 @@
     }
 
     document.addEventListener('keydown', (event) => {
-      if (isBlocked() || hasModifier(event) || pressesFocusedButton(event)) {
+      if (hasModifier(event) || pressesFocusedButton(event)) {
         return;
       }
       const key = typedKey(event);
       if (key === null) {
         return;
       }
-      const action = actionFor(key);
+      const action = actionFor(key, isHex());
       if (action === null) {
         return;
       }

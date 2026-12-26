@@ -16,6 +16,7 @@ const { chromium } = require('playwright');
 
 const ICONS = path.join(__dirname, '..', 'icons');
 
+// Draws the SVG at this size and saves it as PNG.
 async function render(page, svg, size) {
   await page.setViewportSize({ width: size, height: size });
   const image = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;

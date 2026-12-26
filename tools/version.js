@@ -20,6 +20,7 @@ const WORKER = path.join(ROOT, 'service-worker.js');
 /** @returns {{files: string[], version: string}} as written in service-worker.js */
 function readWorker() {
   const code = fs.readFileSync(WORKER, 'utf8');
+  // Runs the worker outside of the browser: "self" only has to accept its listeners.
   const sandbox = { self: { addEventListener() {} } };
   const values = vm.runInNewContext(`${code}\n;({ FILES, VERSION })`, sandbox);
   return { files: [...values.FILES], version: values.VERSION };

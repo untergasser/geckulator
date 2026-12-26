@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Task: starting over file:// and http, every key, calculations with the keys and
- * the computer keyboard, screen sizes in light and dark, offline use, new
- * versions, installing and a broken storage.
+ * the computer keyboard, fractions, formulas with their explanations and HEX, resetting,
+ * screen sizes in light and dark, offline use, new versions, installing and a broken
+ * storage.
  * Run with:   npm install   and then   node tests/browser/run.js
  * Settings:   SCREENSHOTS=folder (default test-results/),
  *             BROWSER_CHANNEL=chromium for the browser of Playwright
@@ -24,7 +25,7 @@ const { startServer } = require('./server.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 const FILE_URL = pathToFileURL(path.join(ROOT, 'index.html')).href;
-const SHOTS = process.env.SCREENSHOTS || path.join(ROOT, 'test-results');
+const SCREENSHOTS = process.env.SCREENSHOTS || path.join(ROOT, 'test-results');
 const PHONE = { width: 360, height: 640 };
 const CHANNEL = process.env.BROWSER_CHANNEL || 'chrome';
 // The app takes the language of the browser; these tests expect German texts.
@@ -34,12 +35,14 @@ const SIZES = {
   tablet: { width: 768, height: 1024 },
   desktop: { width: 1280, height: 800 },
 };
+// How far the mouse drags the middle field to show each of its other pages.
+const SWIPES = { left: [80, 0], right: [-80, 0], memory: [0, 60], complex: [0, -60] };
 
 let browser = null;
 let server = null;
 
 test.before(async () => {
-  fs.mkdirSync(SHOTS, { recursive: true });
+  fs.mkdirSync(SCREENSHOTS, { recursive: true });
   browser = await chromium.launch({ channel: CHANNEL });
   server = await startServer(ROOT);
 });
@@ -74,39 +77,62 @@ async function open(url, { initScript, ...options } = {}) {
 const text = (page, selector) => page.$eval(selector, (element) => element.textContent);
 const input = (page) => text(page, '#input');
 const result = (page) => text(page, '#result');
-const panelTitle = (page) => text(page, '#panel-title');
 const angleMode = (page) => text(page, '[data-key="angle"]');
+const numberFormat = (page) => text(page, '[data-key="format"]');
 const isHidden = (page, selector) => page.$eval(selector, (element) => element.hidden);
 
-// Which block of ui.keys every key belongs to.
-function blocksOfKeys(page) {
+// Where every key is: "top", "numbers" or a page of the middle field. A key on
+// several pages counts for the first of them, the start page if it is there.
+function placesOfKeys(page) {
   return page.evaluate(() => {
-    const blocks = {};
-    for (const [block, keys] of Object.entries(globalThis.Geckulator.ui.keys)) {
+    const { top, pages, numbers } = globalThis.Geckulator.ui.keys;
+    const places = {};
+    for (const [place, keys] of [['top', top], ['numbers', numbers], ...Object.entries(pages)]) {
       for (const key of keys) {
-        blocks[key.id] = block;
+        places[key.id] = places[key.id] || place;
       }
     }
-    return blocks;
+    return places;
   });
 }
 
-// Presses keys by their id; opens "Mehr" or "hyp" first if the key is there.
+// Drags the middle field with the mouse and waits until the page has slid in.
+async function swipe(page, [dx, dy]) {
+  const box = await page.locator('#keys-page').boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy);
+  await page.mouse.up();
+  await page.locator('#keys-page').evaluate((field) =>
+    Promise.all(field.getAnimations().map((animation) => animation.finished)),
+  );
+}
+
+const pageName = (page) => page.getAttribute('#keys-page', 'data-page');
+
+// Presses keys by their id; drags the middle field to their page first.
 async function press(page, ...ids) {
-  const blocks = await blocksOfKeys(page);
+  const places = await placesOfKeys(page);
   for (const id of ids) {
-    const block = blocks[id];
-    if (block === 'more' || block === 'hyp') {
-      await page.click(`[data-key="${block}"]`);
-      await page.click(`#panel [data-key="${id}"]`);
-    } else {
-      await page.click(`[data-key="${id}"]`);
+    const place = places[id];
+    if (SWIPES[place] && (await pageName(page)) !== place) {
+      await swipe(page, SWIPES[place]);
     }
+    await page.click(`[data-key="${id}"]`);
   }
+}
+
+// Opens the guide at a tab, e.g. "tabSettings".
+async function openGuide(page, tab) {
+  await press(page, 'guide');
+  await page.click(`[data-help="${tab}"]`);
 }
 
 const digits = (number) => [...String(number)].map((digit) => `digit${digit}`);
 
+// AC, the keys and "="; gives the result line.
 async function calculate(page, ...ids) {
   await press(page, 'clear', ...ids, 'equals');
   return result(page);
@@ -122,6 +148,7 @@ function keydown(page, key, code = '') {
   );
 }
 
+// The same with the computer keyboard.
 async function typeAndEnter(page, expression) {
   await page.keyboard.press('Escape');
   await page.keyboard.type(expression);
@@ -150,11 +177,11 @@ test('starts over file:// without errors', async () => {
     }
   });
   assert.equal(workers, 0, 'no service worker on file://');
-  await page.click('#install');
-  assert.match(await text(page, '#panel-body'), /nicht installieren/);
-  const link = await page.getAttribute('#panel-body a', 'href');
+  await openGuide(page, 'tabInstall');
+  assert.match(await text(page, '#guide .view-content'), /nicht installieren/);
+  const link = await page.getAttribute('#guide .view-content a', 'href');
   assert.equal(link, 'https://untergasser.github.io/geckulator/');
-  await page.screenshot({ path: `${SHOTS}/install-file.png` });
+  await page.screenshot({ path: `${SCREENSHOTS}/install-file.png` });
   assert.deepEqual(problems, []);
   assert.deepEqual(requests.filter((url) => !url.startsWith('file:')), []);
   await context.close();
@@ -179,11 +206,12 @@ test('Chrome finds nothing that prevents installing', async () => {
   const page = await context.newPage();
   await page.goto(server.url);
   await waitForServiceWorker(page);
-  const cdp = await context.newCDPSession(page);
-  const manifest = await cdp.send('Page.getAppManifest');
+  // The checks of the developer tools of Chrome.
+  const devTools = await context.newCDPSession(page);
+  const manifest = await devTools.send('Page.getAppManifest');
   assert.equal(manifest.url, `${server.url}manifest.webmanifest`);
   assert.deepEqual(manifest.errors, []);
-  const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
+  const { installabilityErrors } = await devTools.send('Page.getInstallabilityErrors');
   await context.close();
   fs.rmSync(profile, { recursive: true, force: true });
   assert.deepEqual(installabilityErrors, []);
@@ -218,6 +246,9 @@ const KEY_CHECKS = [
   [['arctan', 'digit1'], 'arctan(1', '45'],
   [['exp', 'digit1'], 'e^(1', '2,71828182846'],
   [['exp10', 'digit2'], '10^(2', '100'],
+  [['exp2', 'digit3'], '2^(3', '8'],
+  [['log2', 'digit8'], 'log₂(8', '3'],
+  [['logBase', 'digit8', 'semicolon', 'digit2'], 'log(8;2', '3'],
   [['digit4', 'reciprocal'], '4⁻¹', '0,25'],
   [['digit2', 'cube'], '2³', '8'],
   [['cbrt', 'digit8'], '³√(8', '2'],
@@ -225,6 +256,8 @@ const KEY_CHECKS = [
   [['digit5', 'factorial'], '5!', '120'],
   [['digit5', 'combinations', 'digit2'], '5nCr2', '10'],
   [['digit5', 'permutations', 'digit2'], '5nPr2', '20'],
+  [['digit1', 'fraction', 'digit3'], '1⁄3', '1⁄3'],
+  [['digit1', 'fraction', 'digit3', 'decimal'], '1⁄3', '0,333333333333'],
   [['i', 'multiply', 'i'], 'i×i', '-1'],
   [['digit5', 'polar', 'digit9', 'digit0'], '5∠90', '5i'],
   [['abs', 'digit3', 'add', 'digit4', 'i'], 'abs(3+4i', '5'],
@@ -251,13 +284,14 @@ const KEY_CHECKS = [
 
 // Keys without input, checked one by one below.
 const SPECIAL_KEYS = [
-  'menu', 'more', 'hyp', 'angle', 'format', 'memoryRecall', 'memoryStore', 'memoryAdd',
-  'memorySubtract', 'memoryClear', 'complexFormat', 'store', 'recall', 'equals', 'constants',
+  'history', 'guide', 'angle', 'format', 'memoryRecall', 'memoryStore', 'memoryAdd',
+  'memorySubtract', 'memoryClear', 'complexFormat', 'store', 'clearVariables', 'equals',
+  'constants', 'formulas', 'hexA', 'hexB', 'hexC', 'hexD', 'hexE', 'hexF',
 ];
 
 test('every key has its effect', async () => {
   const { context, page, problems } = await open(FILE_URL);
-  const all = Object.keys(await blocksOfKeys(page));
+  const all = Object.keys(await placesOfKeys(page));
   const checked = new Set([...KEY_CHECKS.flatMap(([ids]) => ids), ...SPECIAL_KEYS]);
   assert.deepEqual(all.filter((id) => !checked.has(id)), [], 'every key is checked');
 
@@ -271,22 +305,22 @@ test('every key has its effect', async () => {
   assert.deepEqual(problems, []);
 });
 
-test('menu, modes, memory and variables', async () => {
+test('views, modes, memory and variables', async () => {
   const { context, page, problems } = await open(FILE_URL);
 
-  await press(page, 'more');
-  assert.equal(await panelTitle(page), 'Mehr');
+  await press(page, 'guide');
+  assert.equal(await isHidden(page, '#guide'), false);
+  assert.equal(await isHidden(page, '#keypad'), true);
+  await page.click('#guide .view-close');
+  assert.equal(await isHidden(page, '#keypad'), false);
+  await press(page, 'history');
+  assert.equal(await isHidden(page, '#history'), false);
   await page.keyboard.press('Escape');
-  await press(page, 'hyp');
-  assert.equal(await panelTitle(page), 'Hyperbelfunktionen');
-  await page.click('#panel-close');
-  for (const [index, title] of ['Verlauf', 'Variablen', 'Einstellungen'].entries()) {
-    await press(page, 'menu');
-    assert.equal(await panelTitle(page), 'Menü');
-    await page.locator('.menu-item').nth(index).click();
-    assert.equal(await panelTitle(page), title);
-    await page.click('#panel-close');
-  }
+  assert.equal(await isHidden(page, '#history'), true);
+  await press(page, 'formulas');
+  assert.equal(await isHidden(page, '#formulas'), false);
+  await page.click('#formulas .view-close');
+  assert.equal(await isHidden(page, '#keypad'), false);
 
   assert.equal(await angleMode(page), 'DEG');
   await press(page, 'angle');
@@ -297,15 +331,19 @@ test('menu, modes, memory and variables', async () => {
 
   assert.equal(await calculate(page, ...digits(1234)), '1234');
   await press(page, 'format');
-  assert.equal(await text(page, '#indicator-format'), 'SCI');
+  assert.equal(await numberFormat(page), 'SCI');
   assert.equal(await result(page), '1,234×10^3');
   await press(page, 'format');
-  assert.equal(await text(page, '#indicator-format'), 'ENG');
+  assert.equal(await numberFormat(page), 'ENG');
   await press(page, 'format');
-  assert.equal(await text(page, '#indicator-format'), '');
+  assert.equal(await numberFormat(page), 'HEX');
+  const hexKeys = ['hexA', 'hexB', 'hexC', 'hexD', 'hexE', 'hexF'];
+  assert.equal(await calculate(page, ...hexKeys), '0xABCDEF');
+  await press(page, 'format');
+  assert.equal(await numberFormat(page), 'NORM');
 
   await press(page, 'complexFormat');
-  assert.equal(await text(page, '#indicator-complex'), 'r∠φ');
+  assert.equal(await text(page, '[data-key="complexFormat"]'), 'r∠φ');
   assert.equal(await calculate(page, 'i'), '1∠90');
   await press(page, 'complexFormat');
   assert.equal(await result(page), 'i');
@@ -327,16 +365,16 @@ test('menu, modes, memory and variables', async () => {
   assert.equal(await result(page), '299792458');
 
   await press(page, 'clear', 'digit7', 'multiply', 'digit6', 'store');
-  assert.equal(await panelTitle(page), 'Speichern in');
-  await page.click('#panel .choice >> text="A"');
+  assert.equal(await page.getAttribute('[data-key="store"]', 'aria-pressed'), 'true');
+  await press(page, 'variableA');
   assert.equal(await result(page), '42');
+  assert.equal(await pageName(page), 'start');
   assert.equal(await calculate(page, 'variableA', 'add', 'digit1'), '43');
-  await press(page, 'recall');
-  assert.equal(await panelTitle(page), 'Variablen');
-  assert.match(await text(page, '#panel-body'), /A42/);
-  await page.screenshot({ path: `${SHOTS}/variables.png` });
-  await page.locator('.entry-main').first().click();
-  assert.equal(await input(page), 'A');
+  await swipe(page, SWIPES.memory);
+  assert.match(await text(page, '[data-key="variableA"]'), /A42/);
+  await page.screenshot({ path: `${SCREENSHOTS}/variables.png` });
+  await press(page, 'clearVariables');
+  assert.equal(await calculate(page, 'variableA'), 'Leere Variable: A');
   await context.close();
   assert.deepEqual(problems, []);
 });
@@ -345,49 +383,89 @@ test('history: tap to reuse, delete one or all', async () => {
   const { context, page, problems } = await open(FILE_URL);
   await calculate(page, 'digit1', 'add', 'digit1');
   await calculate(page, 'digit2', 'multiply', 'digit3');
-  await press(page, 'menu');
-  await page.locator('.menu-item').first().click();
+  await press(page, 'history');
   assert.equal(await page.locator('.entry').count(), 2);
-  await page.screenshot({ path: `${SHOTS}/history.png` });
+  await page.screenshot({ path: `${SCREENSHOTS}/history.png` });
   await page.locator('.entry-main').nth(1).click();
   assert.equal(await input(page), '1+1');
-  await press(page, 'menu');
-  await page.locator('.menu-item').first().click();
+  await press(page, 'history');
   await page.locator('.entry-remove').first().click();
   assert.equal(await page.locator('.entry').count(), 1);
-  await page.click('.panel-button');
-  assert.match(await text(page, '#panel-body'), /Noch nichts berechnet/);
+  await page.click('#history .view-button');
+  assert.match(await text(page, '#history'), /Noch nichts berechnet/);
   await context.close();
   assert.deepEqual(problems, []);
 });
 
-test('settings panel changes the modes', async () => {
+test('the settings tab changes the modes', async () => {
   const { context, page } = await open(FILE_URL);
-  await press(page, 'menu');
-  await page.locator('.menu-item').nth(2).click();
+  await openGuide(page, 'tabSettings');
   await page.click('.choice[data-value="RAD"]');
   assert.equal(await page.getAttribute('.choice[data-value="RAD"]', 'aria-pressed'), 'true');
   assert.equal(await angleMode(page), 'RAD');
-  await page.screenshot({ path: `${SHOTS}/settings.png` });
+  await page.screenshot({ path: `${SCREENSHOTS}/settings.png` });
   await context.close();
 });
 
-// --- Calculations of the specification ---
+test('the settings tab resets the settings or, after asking, everything', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('geckulator')));
+  await page.evaluate(() => localStorage.setItem('other-app', 'kept'));
+  await calculate(page, 'digit1', 'add', 'digit1');
+  await press(page, 'store', 'variableA');
+  await press(page, 'angle', 'format', 'complexFormat');
+  await openGuide(page, 'tabSettings');
+  await page.click('.choice[data-value="en"]');
+  assert.equal(await text(page, '[data-focus="reset-defaults"]'), 'Reset to defaults');
+
+  // The settings of the first start; the language of the browser is German.
+  await page.click('[data-focus="reset-defaults"]');
+  assert.equal(await angleMode(page), 'DEG');
+  assert.equal(await numberFormat(page), 'NORM');
+  assert.equal(await text(page, '[data-key="complexFormat"]'), 'a+bi');
+  const german = await text(page, '[data-focus="reset-defaults"]');
+  assert.equal(german, 'Auf Standard zurücksetzen');
+  assert.equal((await stored()).history.length, 1);
+  assert.equal((await stored()).variables.A.re, 2);
+
+  // "Cancel" keeps everything, "Yes, delete everything" only the data of other apps.
+  await page.click('.choice[data-value="RAD"]');
+  await page.click('[data-focus="reset-all"]');
+  assert.match(await text(page, '#guide .view-content'), /Wirklich alles löschen\?/);
+  await page.screenshot({ path: `${SCREENSHOTS}/reset-question.png` });
+  await page.click('[data-focus="reset-all"]');
+  assert.doesNotMatch(await text(page, '#guide .view-content'), /Wirklich alles/);
+  assert.equal((await stored()).variables.A.re, 2);
+  await page.click('[data-focus="reset-all"]');
+  await page.click('[data-focus="reset-yes"]');
+  assert.equal(await stored(), null);
+  assert.equal(await page.evaluate(() => localStorage.getItem('other-app')), 'kept');
+  assert.equal(await angleMode(page), 'DEG');
+  await page.click('#guide .view-close');
+  await press(page, 'history');
+  assert.match(await text(page, '#history'), /Noch nichts berechnet/);
+  await page.click('#history .view-close');
+  assert.equal(await calculate(page, 'variableA'), 'Leere Variable: A');
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+// --- The table of values with the keys and the computer keyboard ---
 
 test('table values with the keys', async () => {
   const { context, page, problems } = await open(FILE_URL);
-  const deg = [
+  const inDegrees = [
     [['sin', ...digits(30)], '0,5'],
     [['cos', ...digits(90)], '0'],
     [['sin', ...digits(180)], '0'],
     [['arcsin', 'digit0', 'comma', 'digit5'], '30'],
     [['tan', ...digits(90)], 'tan ist hier nicht definiert'],
   ];
-  for (const [ids, expected] of deg) {
+  for (const [ids, expected] of inDegrees) {
     assert.equal(await calculate(page, ...ids), expected, ids.join(' '));
   }
   await press(page, 'angle');
-  const rad = [
+  const inRadians = [
     [['digit0', 'comma', 'digit1', 'add', 'digit0', 'comma', 'digit2'], '0,3'],
     [['subtract', 'digit2', 'square'], '-4'],
     [['digit2', 'sign', 'square'], '-4'],
@@ -414,7 +492,7 @@ test('table values with the keys', async () => {
     [['digit0', 'divide', 'digit0'], 'Division durch 0'],
     [['digit1', 'digit7', 'digit1', 'factorial'], 'Ergebnis ist zu groß'],
   ];
-  for (const [ids, expected] of rad) {
+  for (const [ids, expected] of inRadians) {
     assert.equal(await calculate(page, ...ids), expected, ids.join(' '));
   }
   await context.close();
@@ -439,7 +517,7 @@ test('after "=", errors and the preview', async () => {
   await press(page, 'clear', 'digit2', 'multiply', 'multiply', 'digit3', 'equals');
   assert.equal(await result(page), 'Eingabefehler');
   assert.equal(await input(page), '2××3', 'an error keeps the input');
-  await page.screenshot({ path: `${SHOTS}/error.png` });
+  await page.screenshot({ path: `${SCREENSHOTS}/error.png` });
   await press(page, 'delete', 'delete', 'digit3', 'equals');
   assert.equal(await result(page), '6');
   await context.close();
@@ -536,8 +614,8 @@ test('editing with the computer keyboard', async () => {
 test('a tap on the input line moves the cursor', async () => {
   const { context, page } = await open(FILE_URL);
   await press(page, 'digit1', 'digit2', 'digit3', 'digit4');
-  const third = await page.locator('.input .unit').nth(2).boundingBox();
-  await page.mouse.click(third.x + 1, third.y + third.height / 2);
+  const thirdUnit = await page.locator('.input .unit').nth(2).boundingBox();
+  await page.mouse.click(thirdUnit.x + 1, thirdUnit.y + thirdUnit.height / 2);
   await press(page, 'digit9');
   assert.equal(await input(page), '12934');
   await page.click('#cursor-left');
@@ -547,6 +625,203 @@ test('a tap on the input line moves the cursor', async () => {
   await press(page, 'digit7');
   assert.equal(await input(page), '1289734');
   await context.close();
+});
+
+// --- Fractions, formulas and HEX ---
+
+// The formula line, the input line and the result line.
+async function formulaShown(page) {
+  return [await text(page, '#formula'), await input(page), await result(page)];
+}
+
+// Opens the list of formulas at the tab of an area, or "own".
+async function openFormulaTab(page, tab) {
+  await press(page, 'formulas');
+  await page.click(`[data-focus="formulas-${tab}"]`);
+}
+
+// Starts a built-in formula from the list.
+async function openFormula(page, id) {
+  const area = await page.evaluate((formula) =>
+    globalThis.Geckulator.core.FORMULAS.find((entry) => entry.id === formula).area, id);
+  await openFormulaTab(page, area);
+  await page.click(`[data-focus="formula-${id}"]`);
+}
+
+// Types on the computer keyboard and confirms with Enter.
+async function enter(page, expression) {
+  await page.keyboard.type(expression);
+  await page.keyboard.press('Enter');
+}
+
+test('fraction results, also as decimal numbers and with Ans', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  const sum = ['digit1', 'fraction', 'digit2', 'add', 'digit1', 'fraction', 'digit3'];
+  assert.equal(await calculate(page, ...sum), '5⁄6');
+  await page.screenshot({ path: `${SCREENSHOTS}/fraction.png` });
+  await press(page, 'decimal');
+  assert.equal(await result(page), '0,833333333333');
+  await press(page, 'decimal');
+  assert.equal(await result(page), '5⁄6');
+  await press(page, 'add', 'digit1', 'fraction', 'digit6', 'equals');
+  assert.equal(await input(page), 'Ans+1⁄6');
+  assert.equal(await result(page), '1');
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('a formula asks value by value and shows the results', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  // A tab for each area; the one chosen last is shown again.
+  await openFormulaTab(page, 'chemistry');
+  await page.screenshot({ path: `${SCREENSHOTS}/formulas-chemistry.png` });
+  await page.click('#formulas .view-close');
+  await press(page, 'formulas');
+  const chosen = await text(page, '#formulas .tab[aria-selected="true"]');
+  assert.equal(chosen, 'Chemie');
+  await page.click('#formulas .view-close');
+  await openFormula(page, 'pq');
+  assert.deepEqual(await formulaShown(page), ['x² + p·x + q = 0', 'p = ', '']);
+  assert.equal(await text(page, '[data-key="equals"]'), 'Enter');
+  await enter(page, '-3');
+  assert.deepEqual(await formulaShown(page), ['x² + (-3)·x + q = 0', 'q = ', '']);
+  await enter(page, '2');
+  assert.deepEqual(await formulaShown(page), ['x² + (-3)·x + 2 = 0', 'x₁ = 2', 'x₂ = 1']);
+  await page.screenshot({ path: `${SCREENSHOTS}/formula.png` });
+  // ◀ goes back to the value of q, AC leaves the formula, and Ans is the first result.
+  await page.click('#cursor-left');
+  assert.deepEqual(await formulaShown(page), ['x² + (-3)·x + q = 0', 'q = 2', '2']);
+  await press(page, 'clear');
+  assert.deepEqual(await formulaShown(page), ['', '', '']);
+  assert.equal(await text(page, '[data-key="equals"]'), '=');
+  assert.equal(await calculate(page, 'ans'), '2');
+
+  // An error keeps the value that was typed last.
+  await openFormula(page, 'ruleOfThree');
+  await enter(page, '0');
+  await enter(page, '1');
+  await enter(page, '1');
+  assert.equal(await result(page), 'Division durch 0');
+  assert.equal(await input(page), 'c = 1');
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('"?" explains every formula, and ✕ goes back to the list', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  const formulas = await page.evaluate(() => {
+    const { core, ui } = globalThis.Geckulator;
+    return core.FORMULAS.map(({ id, area }) => ({ id, area, name: ui.texts.formulas.names[id] }));
+  });
+  await press(page, 'formulas');
+  for (const { id, area, name } of formulas) {
+    await page.click(`[data-focus="formulas-${area}"]`);
+    await page.click(`[data-focus="explain-${id}"]`);
+    assert.equal(await text(page, '.explanation-title'), name);
+    assert.match(await text(page, '#formulas .sheet'), /So wird gerechnet.*Beispiel/s, id);
+    await page.click('#formulas .view-close');
+  }
+  // "?" does not start the formula.
+  assert.equal(await text(page, '#formula'), '');
+
+  // The list stays where it was scrolled to.
+  await page.click('[data-focus="formulas-math"]');
+  const scrollTop = () => page.$eval('#formulas .scrolls', (list) => list.scrollTop);
+  await page.locator('[data-focus="explain-ruleOfThree"]').scrollIntoViewIfNeeded();
+  const before = await scrollTop();
+  assert.ok(before > 0, 'the list is scrolled');
+  await page.click('[data-focus="explain-ruleOfThree"]');
+  await page.screenshot({ path: `${SCREENSHOTS}/explanation.png` });
+  await page.click('#formulas .view-close');
+  assert.equal(await scrollTop(), before);
+
+  // With the keyboard the focus goes from "?" to ✕ and back.
+  const focused = () => page.evaluate(() => document.activeElement.className);
+  await page.focus('[data-focus="explain-ruleOfThree"]');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  assert.match(await focused(), /view-close/);
+  await page.keyboard.press('Enter');
+  assert.match(await focused(), /entry-help/);
+
+  // Closing the view forgets the explanation.
+  await page.click('[data-focus="explain-pq"]');
+  await page.keyboard.press('Escape');
+  assert.equal(await isHidden(page, '#formulas'), true);
+  await press(page, 'formulas');
+  assert.equal(await page.locator('.explanation-title').count(), 0);
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('in SCI, formulas and results have no "×10⁰"', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  await press(page, 'format');
+  assert.equal(await numberFormat(page), 'SCI');
+  assert.equal(await calculate(page, 'digit5'), '5');
+  await openFormula(page, 'triangle');
+  await enter(page, '3');
+  assert.deepEqual(await formulaShown(page), ['A = 3·h ÷ 2', 'h = ', '']);
+  await enter(page, '4');
+  assert.deepEqual(await formulaShown(page), ['A = 3·4 ÷ 2', '', 'A = 6']);
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('HEX: digit keys, marks, locked keys and errors', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  await press(page, 'format', 'format', 'format');
+  assert.equal(await numberFormat(page), 'HEX');
+  assert.equal(await page.getAttribute('[data-key="comma"]', 'aria-disabled'), 'true');
+  // In HEX the digit keys type hexadecimal digits.
+  assert.equal(await calculate(page, 'hexF', 'hexF', 'add', 'digit1'), '0x100');
+  assert.equal(await typeAndEnter(page, '7/2'), 'HEX nur für ganze Zahlen');
+  await page.keyboard.press('Escape');
+  await page.keyboard.type('1f');
+  await press(page, 'format');
+  assert.equal(await numberFormat(page), 'NORM');
+  assert.equal(await input(page), '0x1F');
+  assert.equal(await result(page), '31');
+  // The page from below stays for the digits and is locked outside of HEX.
+  await swipe(page, SWIPES.complex);
+  assert.equal(await page.getAttribute('[data-key="hexA"]', 'aria-disabled'), 'true');
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('a formula of the user: typed, kept after a reload, used last first', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  await openFormulaTab(page, 'own');
+  await page.click('[data-focus="new-formula"]');
+  assert.equal(await text(page, '[data-key="equals"]'), 'OK');
+  await enter(page, '2+3');
+  assert.equal(await result(page), 'Formel braucht eine Variable: A–D, X, Y');
+  await press(page, 'clear');
+  await openFormulaTab(page, 'own');
+  await page.click('[data-focus="new-formula"]');
+  await enter(page, 'X^2+A');
+  assert.deepEqual(await formulaShown(page), ['X^2+A', 'X = ', '']);
+  await enter(page, '3');
+  await enter(page, '1');
+  assert.deepEqual(await formulaShown(page), ['3^2+1', '', '= 10']);
+  await page.reload();
+  const ownFormulas = () => page.locator('.formula-own').allTextContents();
+  await openFormulaTab(page, 'own');
+  assert.deepEqual(await ownFormulas(), ['X^2+A']);
+  await page.click('[data-focus="new-formula"]');
+  await enter(page, 'A+1');
+  await openFormulaTab(page, 'own');
+  assert.deepEqual(await ownFormulas(), ['A+1', 'X^2+A']);
+  // The older one is used again and comes first.
+  await page.click('[data-focus="own-1"]');
+  await openFormulaTab(page, 'own');
+  assert.deepEqual(await ownFormulas(), ['X^2+A', 'A+1']);
+  await page.screenshot({ path: `${SCREENSHOTS}/own-formula.png` });
+  await page.locator('#formulas .entry-remove').first().click();
+  assert.deepEqual(await ownFormulas(), ['A+1']);
+  await context.close();
+  assert.deepEqual(problems, []);
 });
 
 // --- Sizes and colours ---
@@ -562,7 +837,7 @@ function measure(page) {
       if (box.bottom > window.innerHeight || box.right > window.innerWidth || box.top < 0) {
         problems.push(`${key.dataset.key} is outside`);
       }
-      if (box.width < 40 || (box.height < 40 && key.dataset.key !== 'menu')) {
+      if (box.width < 40 || box.height < 40) {
         problems.push(`${key.dataset.key} is only ${box.width} x ${box.height}`);
       }
       if (key.scrollWidth > key.clientWidth) {
@@ -587,20 +862,25 @@ for (const [name, size] of Object.entries(SIZES)) {
       await press(page, 'open', 'digit3', 'add', 'digit4', 'i', 'close', 'divide', 'digit7');
       const measured = await measure(page);
       assert.equal(measured.scrolls, false, 'no scrolling');
-      assert.equal(measured.keys, 45);
+      // 6 keys in the top row, 18 in the middle field and 20 below.
+      assert.equal(measured.keys, 44);
       assert.deepEqual(measured.problems, []);
-      await page.screenshot({ path: `${SHOTS}/${name}-${scheme}.png` });
-      await press(page, 'more');
-      const cut = await page.$$eval('#panel .key', (keys) =>
-        keys.filter((key) => key.scrollWidth > key.clientWidth).map((key) => key.textContent),
-      );
-      assert.deepEqual(cut, []);
-      const panelScrolls = await page.$eval(
-        '#panel-body',
-        (body) => body.scrollHeight > body.clientHeight,
-      );
-      assert.equal(panelScrolls, false, 'the panel "Mehr" fits');
-      await page.screenshot({ path: `${SHOTS}/${name}-${scheme}-more.png` });
+      await page.screenshot({ path: `${SCREENSHOTS}/${name}-${scheme}.png` });
+      for (const [pageId, [dx, dy]] of Object.entries(SWIPES)) {
+        await swipe(page, [dx, dy]);
+        const onPage = await measure(page);
+        assert.equal(onPage.scrolls, false, `no scrolling on ${pageId}`);
+        assert.deepEqual(onPage.problems, [], pageId);
+        await page.screenshot({ path: `${SCREENSHOTS}/${name}-${scheme}-${pageId}.png` });
+        // Back to the start page.
+        await swipe(page, [-dx, -dy]);
+      }
+      for (const view of ['constants', 'history', 'formulas', 'guide']) {
+        await press(page, view);
+        assert.equal((await measure(page)).scrolls, false, `no scrolling with ${view}`);
+        await page.screenshot({ path: `${SCREENSHOTS}/${name}-${scheme}-${view}.png` });
+        await page.click(`#${view} .view-close`);
+      }
       await context.close();
       assert.deepEqual(problems, []);
     });
@@ -609,11 +889,15 @@ for (const [name, size] of Object.entries(SIZES)) {
 
 test('every key is a button with a name for screen readers', async () => {
   const { context, page } = await open(FILE_URL);
-  await press(page, 'more');
-  const unnamed = await page.$$eval('.key', (keys) =>
+  const countUnnamed = () => page.$$eval('.key', (keys) =>
     keys.filter((key) => key.tagName !== 'BUTTON' || !key.getAttribute('aria-label')).length,
   );
-  assert.equal(unnamed, 0);
+  assert.equal(await countUnnamed(), 0);
+  for (const [dx, dy] of Object.values(SWIPES)) {
+    await swipe(page, [dx, dy]);
+    assert.equal(await countUnnamed(), 0);
+    await swipe(page, [-dx, -dy]);
+  }
   await context.close();
 });
 
@@ -626,50 +910,47 @@ test('long results stay inside the display', async () => {
     high: element.scrollHeight > element.clientHeight,
   }));
   assert.deepEqual(overflow, { wide: false, high: false });
-  await page.screenshot({ path: `${SHOTS}/long-result.png` });
+  await page.screenshot({ path: `${SCREENSHOTS}/long-result.png` });
   await context.close();
 });
 
 // --- Offline, updates, storage ---
 
 test('works offline and keeps variables after a reload', async () => {
-  const own = await startServer(ROOT);
-  const { context, page, problems } = await open(own.url);
+  const ownServer = await startServer(ROOT);
+  const { context, page, problems } = await open(ownServer.url);
   await waitForServiceWorker(page);
-  await press(page, 'digit1', 'digit2', 'store');
-  await page.click('#panel .choice >> text="B"');
-  await press(page, 'angle');
+  await press(page, 'digit1', 'digit2', 'store', 'variableB', 'angle');
   // The server is gone and the network is off.
-  await own.close();
+  await ownServer.close();
   await context.setOffline(true);
   await page.reload();
   assert.equal(await angleMode(page), 'RAD');
   assert.equal(await calculate(page, 'variableB', 'multiply', 'digit2'), '24');
-  await press(page, 'menu');
-  await page.locator('.menu-item').first().click();
+  await press(page, 'history');
   assert.equal(await page.locator('.entry').count(), 2);
   await context.close();
   assert.deepEqual(problems, []);
 });
 
 test('offers a new version and loads it on request', async () => {
-  const own = await startServer(ROOT);
-  const { context, page, problems } = await open(own.url);
+  const ownServer = await startServer(ROOT);
+  const { context, page, problems } = await open(ownServer.url);
   await waitForServiceWorker(page);
   assert.equal(await isHidden(page, '#update'), true);
-  own.publish('next-release');
+  ownServer.publish('next-release');
   await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
   await page.waitForSelector('#update:not([hidden])');
   assert.match(await text(page, '#update'), /Neue Version verfügbar/);
   assert.equal(await page.$('meta[name="test-version"]'), null, 'still the old page');
-  await page.screenshot({ path: `${SHOTS}/update.png` });
+  await page.screenshot({ path: `${SCREENSHOTS}/update.png` });
   await Promise.all([page.waitForEvent('load'), page.click('#update-button')]);
   await waitForServiceWorker(page);
   assert.equal(await page.getAttribute('meta[name="test-version"]', 'content'), 'next-release');
   assert.deepEqual(await page.evaluate(() => caches.keys()), ['geckulator-next-release']);
   assert.equal(await isHidden(page, '#update'), true);
   await context.close();
-  await own.close();
+  await ownServer.close();
   assert.deepEqual(problems, []);
 });
 
@@ -694,8 +975,7 @@ test('works if the storage is blocked', async () => {
     },
   });
   assert.equal(await calculate(page, 'digit2', 'add', 'digit3'), '5');
-  await press(page, 'store');
-  await page.click('#panel .choice >> text="A"');
+  await press(page, 'store', 'variableA');
   assert.equal(await calculate(page, 'variableA'), '5');
   await context.close();
   assert.deepEqual(problems, []);
@@ -703,9 +983,11 @@ test('works if the storage is blocked', async () => {
 
 // --- Installing ---
 
-test('Chrome: the button appears with beforeinstallprompt', async () => {
+test('Chrome: the install tab offers installing after beforeinstallprompt', async () => {
   const { context, page, problems } = await open(server.url);
-  assert.equal(await isHidden(page, '#install'), true);
+  await openGuide(page, 'tabInstall');
+  const button = page.locator('#guide .view-button');
+  assert.equal(await button.count(), 0);
   await page.evaluate(() => {
     const event = new Event('beforeinstallprompt', { cancelable: true });
     event.prompt = () => {
@@ -713,10 +995,9 @@ test('Chrome: the button appears with beforeinstallprompt', async () => {
     };
     window.dispatchEvent(event);
   });
-  assert.equal(await isHidden(page, '#install'), false);
-  await page.click('#install');
+  await button.click();
   assert.equal(await page.evaluate(() => window.promptWasCalled), true);
-  assert.equal(await isHidden(page, '#install'), true);
+  assert.equal(await button.count(), 0);
   await context.close();
   assert.deepEqual(problems, []);
 });
@@ -727,12 +1008,12 @@ function removeInstallPrompt() {
   delete Window.prototype.onbeforeinstallprompt;
 }
 
-const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 ' +
-  '(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const IPHONE_USER_AGENT = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) ' +
+  'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 
 test('iPhone and other browsers get a short help', async () => {
   for (const [userAgent, expected, name] of [
-    [IPHONE, /Zum Home-Bildschirm/, 'install-iphone'],
+    [IPHONE_USER_AGENT, /Zum Home-Bildschirm/, 'install-iphone'],
     [undefined, /Im Menü des Browsers/, 'install-other'],
   ]) {
     const options = { initScript: removeInstallPrompt };
@@ -741,16 +1022,15 @@ test('iPhone and other browsers get a short help', async () => {
     }
     const { context, page, problems } = await open(server.url, options);
     assert.equal(await page.evaluate(() => 'onbeforeinstallprompt' in window), false);
-    assert.equal(await isHidden(page, '#install'), false);
-    await page.click('#install');
-    assert.match(await text(page, '#panel-body'), expected);
-    await page.screenshot({ path: `${SHOTS}/${name}.png` });
+    await openGuide(page, 'tabInstall');
+    assert.match(await text(page, '#guide .view-content'), expected);
+    await page.screenshot({ path: `${SCREENSHOTS}/${name}.png` });
     await context.close();
     assert.deepEqual(problems, []);
   }
 });
 
-test('the installed app has no button "Installieren"', async () => {
+test('the installed app offers no installing', async () => {
   const standalone = () => {
     const original = window.matchMedia.bind(window);
     window.matchMedia = (query) => {
@@ -762,6 +1042,8 @@ test('the installed app has no button "Installieren"', async () => {
   };
   const { context, page } = await open(server.url, { initScript: standalone });
   await page.evaluate(() => window.dispatchEvent(new Event('beforeinstallprompt')));
-  assert.equal(await isHidden(page, '#install'), true);
+  await openGuide(page, 'tabInstall');
+  assert.match(await text(page, '#guide .view-content'), /bereits als App installiert/);
+  assert.equal(await page.locator('#guide .view-button').count(), 0);
   await context.close();
 });
