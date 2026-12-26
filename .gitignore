@@ -1,0 +1,5 @@
+node_modules/
+# Screenshot of another calculator app: template for the layout, not to be published.
+Screenshot_*.png
+# Screenshots written by the browser test.
+test-results/

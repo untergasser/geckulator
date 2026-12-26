@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Geckulator - logo
+  Copyright (C) 2026 Andreas Untergasser
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  Task: a gecko seen from above. The background fills the square, and the gecko
+  stays inside the middle circle, so that Android may cut the icon to any shape.
+  After changes, render the PNG files again: node tools/render-icons.js
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#1c7347"/>
+  <g transform="translate(256 256) scale(0.93) translate(-256 -258)">
+    <!-- legs -->
+    <g fill="none" stroke="#b5ea6c" stroke-width="30" stroke-linecap="round">
+      <path d="M232 206 C206 212 180 200 162 172"/>
+      <path d="M280 206 C306 212 332 200 350 172"/>
+      <path d="M232 284 C204 280 178 292 166 318"/>
+      <path d="M280 284 C308 280 334 292 346 318"/>
+    </g>
+    <!-- toes -->
+    <g fill="none" stroke="#b5ea6c" stroke-width="12" stroke-linecap="round">
+      <path d="M162 172 L127 174 M162 172 L133 143 M162 172 L158 132 M162 172 L186 143"/>
+      <path d="M350 172 L385 174 M350 172 L379 143 M350 172 L354 132 M350 172 L326 143"/>
+      <path d="M166 318 L132 309 M166 318 L135 341 M166 318 L155 357 M166 318 L184 351"/>
+      <path d="M346 318 L380 309 M346 318 L377 341 M346 318 L357 357 M346 318 L328 351"/>
+    </g>
+    <g fill="#b5ea6c">
+      <circle cx="127" cy="174" r="11"/>
+      <circle cx="133" cy="143" r="11"/>
+      <circle cx="158" cy="132" r="11"/>
+      <circle cx="186" cy="143" r="11"/>
+      <circle cx="385" cy="174" r="11"/>
+      <circle cx="379" cy="143" r="11"/>
+      <circle cx="354" cy="132" r="11"/>
+      <circle cx="326" cy="143" r="11"/>
+      <circle cx="132" cy="309" r="11"/>
+      <circle cx="135" cy="341" r="11"/>
+      <circle cx="155" cy="357" r="11"/>
+      <circle cx="184" cy="351" r="11"/>
+      <circle cx="380" cy="309" r="11"/>
+      <circle cx="377" cy="341" r="11"/>
+      <circle cx="357" cy="357" r="11"/>
+      <circle cx="328" cy="351" r="11"/>
+    </g>
+    <!-- tail -->
+    <path fill="#b5ea6c" d="M231 290 C224 368 230 434 288 458 C334 478 396 460 402 414
+      C406 382 380 362 352 372 C368 378 376 394 370 410 C362 432 332 438 310 424
+      C276 402 276 356 281 290 Z"/>
+    <!-- body and head -->
+    <path fill="#b5ea6c" d="M230 168 C222 194 207 220 209 250 C211 282 226 298 232 308
+      L280 308 C286 298 301 282 303 250 C305 220 290 194 282 168 Z"/>
+    <path fill="#b5ea6c" d="M256 58 C282 60 300 82 312 106 C326 134 314 160 290 172
+      L284 186 L228 186 L222 172 C198 160 186 134 200 106 C212 82 230 60 256 58 Z"/>
+    <!-- spots -->
+    <g fill="#74bf4f">
+      <ellipse cx="256" cy="200" rx="10" ry="12"/>
+      <ellipse cx="240" cy="232" rx="9" ry="10"/>
+      <ellipse cx="272" cy="240" rx="9" ry="10"/>
+      <ellipse cx="256" cy="272" rx="10" ry="12"/>
+    </g>
+    <!-- eyes and nostrils -->
+    <g fill="#e6ffc2" stroke="#1c7347" stroke-width="7">
+      <circle cx="212" cy="112" r="24"/>
+      <circle cx="300" cy="112" r="24"/>
+    </g>
+    <g fill="#0d2417">
+      <ellipse cx="213" cy="112" rx="6" ry="15"/>
+      <ellipse cx="299" cy="112" rx="6" ry="15"/>
+    </g>
+    <g fill="#1c7347">
+      <circle cx="246" cy="78" r="4"/>
+      <circle cx="266" cy="78" r="4"/>
+    </g>
+  </g>
+</svg>

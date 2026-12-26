@@ -1,0 +1,96 @@
+<!doctype html>
+<!--
+  Geckulator - the page
+  Copyright (C) 2026 Andreas Untergasser
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  Task: the fixed parts of the page and the list of scripts.
+  Not here: keys and texts (js/ui/keys.js and js/ui/texts.js).
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Geckulator</title>
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efeb">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1512">
+    <link rel="icon" href="icons/gecko.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div id="keys-top" class="topbar-keys"></div>
+        <button type="button" id="install" class="topbar-button" hidden></button>
+      </header>
+
+      <section id="display" class="display">
+        <div class="status">
+          <span id="indicator-memory" class="indicator"></span>
+          <span id="indicator-format" class="indicator"></span>
+          <span id="indicator-complex" class="indicator"></span>
+          <button type="button" id="cursor-left" class="cursor-button"
+            data-help="cursorLeft">◀</button>
+          <button type="button" id="cursor-right" class="cursor-button"
+            data-help="cursorRight">▶</button>
+        </div>
+        <div id="input" class="input" role="group"></div>
+        <div id="result" class="result"></div>
+        <div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>
+      </section>
+
+      <div id="keys-functions" class="keys keys-functions" role="group"></div>
+      <div id="keys-numbers" class="keys keys-numbers" role="group"></div>
+      <div id="constants" class="constants" role="group" hidden></div>
+    </main>
+
+    <!-- The explanation of a held key. -->
+    <div id="help" class="help" role="status" hidden></div>
+
+    <div id="update" class="update" role="status" hidden>
+      <span id="update-text"></span>
+      <button type="button" id="update-button"></button>
+    </div>
+
+    <dialog id="panel" class="panel" aria-labelledby="panel-title" tabindex="-1">
+      <div class="panel-content">
+        <div class="panel-header">
+          <h2 id="panel-title"></h2>
+          <button type="button" id="panel-close" class="panel-close">✕</button>
+        </div>
+        <div id="panel-body"></div>
+      </div>
+    </dialog>
+
+    <!-- Plain scripts in this order. No ES modules, so that file:// works. -->
+    <script src="lib/math.js"></script>
+    <script src="js/core/values.js"></script>
+    <script src="js/core/constants.js"></script>
+    <script src="js/core/read.js"></script>
+    <script src="js/core/translate.js"></script>
+    <script src="js/core/complex.js"></script>
+    <script src="js/core/functions.js"></script>
+    <script src="js/core/check.js"></script>
+    <script src="js/core/evaluate.js"></script>
+    <script src="js/core/format.js"></script>
+    <script src="js/core/calculate.js"></script>
+    <script src="js/state/input.js"></script>
+    <script src="js/state/storage.js"></script>
+    <script src="js/state/store.js"></script>
+    <script src="js/ui/texts.js"></script>
+    <script src="js/ui/keys.js"></script>
+    <script src="js/ui/keypad.js"></script>
+    <script src="js/ui/constants.js"></script>
+    <script src="js/ui/display.js"></script>
+    <script src="js/ui/examples.js"></script>
+    <script src="js/ui/drawings.js"></script>
+    <script src="js/ui/help.js"></script>
+    <script src="js/ui/panels.js"></script>
+    <script src="js/ui/keyboard.js"></script>
+    <script src="js/ui/install.js"></script>
+    <script src="js/ui/updates.js"></script>
+    <script src="js/ui/screen.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "geckulator",
+  "private": true,
+  "description": "Scientific calculator with complex numbers as an installable web app",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "test": "node --test",
+    "test:browser": "node tests/browser/run.js",
+    "version:update": "node tools/update-version.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}
