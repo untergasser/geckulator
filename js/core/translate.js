@@ -9,18 +9,20 @@
  * Not here: nothing is calculated.
  *
  * Precedence, from weak to strong (see docs/CALCULATION_RULES.md):
- *   readSum      a + b, a - b
+ *   readSum      a + b, a - b, and a rnd b, which rounds all before it
  *   readProduct  a × b, a ÷ b, and "2π" without an operator
- *   readLink     a ∠ b, a nCr b, a nPr b, a ˣ√ b
- *   readFraction a ⁄ b, the bar of the key "a/b"
+ *   readLink     a ∠ b, a nCr b, a nPr b, a mod b, a gcd b, a lcm b
+ *   readFraction a ⁄ b, the bar of the key "a/b", and the mixed number a⁄b⁄c
  *   readSigned   -a
- *   readPower    a ^ b (from right to left)
- *   readPostfix  a², a³, a⁻¹, a!, a%
+ *   readPower    a ^ b, a ˣ√ b, a ₐlog b (from right to left)
+ *   readPostfix  a², a³, a⁻¹, a!, a%, a°, a′, a″
  *   readPrimary  numbers, names, brackets, functions and roots
  *
- * Every read function returns a part { code, percentOf, rank }. "percentOf" is set if
- * the part is exactly "something %", because "a + b%" means "a plus b percent of a".
- * "rank" tells whether the code needs brackets inside another operation.
+ * Every read function returns a part { code, percentOf, rank, whole, negated }. "percentOf"
+ * is set if the part is exactly "something %", because "a + b%" means "a plus b percent of
+ * a". "rank" tells whether the code needs brackets inside another operation. "whole" marks a
+ * typed whole number and "negated" is the part behind a minus sign; the mixed number needs
+ * both.
  */
 (function () {
   'use strict';
@@ -28,8 +30,11 @@
   const core = globalThis.Geckulator.core;
 
   const SUM_OPERATORS = ['add', 'subtract'];
+  // "rnd" stands where a plus could stand: it rounds all that is before it.
+  const SUM_LEVEL_OPERATORS = [...SUM_OPERATORS, 'roundTo'];
   const PRODUCT_OPERATORS = ['multiply', 'divide'];
-  const LINK_OPERATORS = ['polar', 'combinations', 'permutations', 'root'];
+  const LINK_OPERATORS = ['polar', 'combinations', 'permutations', 'remainder', 'gcd', 'lcm'];
+  const POWER_OPERATORS = ['power', 'root', 'baseLog'];
   const PERCENT_FUNCTIONS = { add: 'addPercent', subtract: 'subtractPercent' };
   const OPERATOR_SIGNS = { add: '+', subtract: '-', multiply: '*', divide: '/' };
 
@@ -40,7 +45,7 @@
 
   // A translated part, see the header.
   function part(code, percentOf = null, rank = ATOM_RANK) {
-    return { code, percentOf, rank };
+    return { code, percentOf, rank, whole: false, negated: null };
   }
 
   // The code of an operand, in brackets if needed.
@@ -107,17 +112,27 @@
     }
   }
 
+  // The sum of a + b and a − b, with percent as a share: 200 + 10% is 220.
+  function addToSum(operator, sum, right) {
+    if (right.percentOf !== null) {
+      return call(PERCENT_FUNCTIONS[operator], sum, right.percentOf);
+    }
+    return operation(operator, SUM_RANK, sum, right);
+  }
+
   function readSum(parser) {
     let result = readProduct(parser);
-    let operator = takeOperator(parser, SUM_OPERATORS);
+    let operator = takeOperator(parser, SUM_LEVEL_OPERATORS);
     while (operator !== null) {
-      const right = readProduct(parser);
-      if (right.percentOf !== null) {
-        result = call(PERCENT_FUNCTIONS[operator], result, right.percentOf);
+      if (operator === 'roundTo') {
+        // All before "rnd" is rounded, and only the next number says to how many places: 1÷3
+        // rnd 2 is 0,33. What follows goes on with the rounded value.
+        const rounded = call('roundTo', result, readSigned(parser));
+        result = continueProduct(parser, rounded);
       } else {
-        result = operation(operator, SUM_RANK, result, right);
+        result = addToSum(operator, result, readProduct(parser));
       }
-      operator = takeOperator(parser, SUM_OPERATORS);
+      operator = takeOperator(parser, SUM_LEVEL_OPERATORS);
     }
     return result;
   }
@@ -128,7 +143,8 @@
     if (word === undefined) {
       return false;
     }
-    const startsValue = ['number', 'name', 'function', 'root', 'open'].includes(word.type);
+    const isNumber = word.type === 'number' || word.type === 'sexagesimal';
+    const startsValue = isNumber || ['name', 'function', 'root', 'open'].includes(word.type);
     // Inside |x|, the next "|" closes it and starts no factor.
     const startsBars = word.type === 'bar' && parser.openBars === 0;
     if (!startsValue && !startsBars) {
@@ -139,14 +155,19 @@
     if (previous.name === 'percent') {
       throw new core.CalcError('afterPercent');
     }
-    if (word.type === 'number') {
+    if (isNumber) {
       throw new core.CalcError('missingOperator');
     }
     return true;
   }
 
   function readProduct(parser) {
-    let result = readLink(parser);
+    return continueProduct(parser, readLink(parser));
+  }
+
+  // The product that starts with the part "first".
+  function continueProduct(parser, first) {
+    let result = first;
     for (;;) {
       const operator = takeOperator(parser, PRODUCT_OPERATORS);
       if (operator !== null) {
@@ -169,8 +190,41 @@
     return result;
   }
 
+  // True if the part is one typed whole number, with or without a sign.
+  function isWholeNumber(operand) {
+    if (operand.negated !== null) {
+      return isWholeNumber(operand.negated);
+    }
+    return operand.whole;
+  }
+
+  // a⁄b⁄c is the mixed number a + b⁄c. A sign in front belongs to all of it: −2⁄1⁄3 is
+  // −(2 + 1⁄3).
+  function mixedNumber(whole, numerator, denominator) {
+    if (whole.negated !== null) {
+      return call('negate', mixedNumber(whole.negated, numerator, denominator));
+    }
+    return call('mixed', whole, numerator, denominator);
+  }
+
+  // Two whole numbers and a second bar, typed with the key "a/b" twice, start a mixed number:
+  // 2⁄1⁄3 is 2 + 1⁄3. All other bars divide from left to right.
   function readFraction(parser) {
     let result = readSigned(parser);
+    if (takeOperator(parser, ['fraction']) === null) {
+      return result;
+    }
+    const second = readSigned(parser);
+    const startsMixedNumber = isWholeNumber(result) && second.whole;
+    if (startsMixedNumber && takeOperator(parser, ['fraction']) !== null) {
+      result = mixedNumber(result, second, readSigned(parser));
+      // A fourth part, as in 1⁄2⁄3⁄4, would be unclear.
+      if (takeOperator(parser, ['fraction']) !== null) {
+        throw new core.CalcError('syntax');
+      }
+      return result;
+    }
+    result = call('fraction', result, second);
     while (takeOperator(parser, ['fraction']) !== null) {
       result = call('fraction', result, readSigned(parser));
     }
@@ -186,6 +240,7 @@
     }
     const operand = readSigned(parser);
     const result = call('negate', operand);
+    result.negated = operand;
     if (operand.percentOf !== null) {
       // "200 + -10%" still means percent of 200.
       result.percentOf = call('negate', operand.percentOf);
@@ -193,12 +248,20 @@
     return result;
   }
 
+  // a ^ b, a ˣ√ b and a ₐlog b. What follows the operator belongs to it, so 2^3ˣ√8 is
+  // 2^(3ˣ√8).
   function readPower(parser) {
-    const base = readPostfix(parser);
-    if (takeOperator(parser, ['power']) === null) {
-      return base;
+    const left = readPostfix(parser);
+    const operator = takeOperator(parser, POWER_OPERATORS);
+    if (operator === null) {
+      return left;
     }
-    return call('power', base, readSigned(parser));
+    const right = readSigned(parser);
+    if (operator === 'baseLog') {
+      // The base is typed first, but logBase() takes the number first.
+      return call('logBase', right, left);
+    }
+    return call(operator, left, right);
   }
 
   function readPostfix(parser) {
@@ -220,20 +283,25 @@
     if (!Number.isFinite(number)) {
       throw new core.CalcError('tooLarge');
     }
-    return part(String(number));
+    const result = part(String(number));
+    result.whole = /^\d+$/.test(word.name);
+    return result;
+  }
+
+  // 2°30′15″ is one word with the three numbers "2 30 15", see read.js.
+  function readSexagesimal(word) {
+    const numbers = word.name.split(' ').map((name) => readNumberValue({ name }));
+    return call('sexagesimal', ...numbers);
   }
 
   // The part after "(" up to the matching ")". Bars outside cannot be closed inside.
   function readInsideBrackets(parser) {
     const barsOutside = parser.openBars;
     parser.openBars = 0;
-    const parts = [readSum(parser)];
-    while (takeType(parser, 'separator') !== null) {
-      parts.push(readSum(parser));
-    }
+    const inner = readSum(parser);
     takeClosing(parser, 'close');
     parser.openBars = barsOutside;
-    return parts;
+    return inner;
   }
 
   // |x| is abs(x).
@@ -245,7 +313,7 @@
     return call('abs', inner);
   }
 
-  // The arguments after a function name, e.g. "(9)" or "(8;2)".
+  // The value after a function name, e.g. "(9)".
   function readFunction(parser, name) {
     const open = take(parser);
     if (open === undefined) {
@@ -254,15 +322,7 @@
     if (open.type !== 'open') {
       throw new core.CalcError('syntax');
     }
-    const parts = readInsideBrackets(parser);
-    // "log" may have a second argument, the base: log(8;2) is 3.
-    if (name === 'log' && parts.length === 2) {
-      return call('logBase', ...parts);
-    }
-    if (parts.length !== 1) {
-      throw new core.CalcError('argumentCount');
-    }
-    return call(name, ...parts);
+    return call(name, readInsideBrackets(parser));
   }
 
   // A root covers exactly the next number or bracket: √9, √(4+5), √-4.
@@ -283,15 +343,14 @@
     switch (word.type) {
       case 'number':
         return readNumberValue(word);
+      case 'sexagesimal':
+        return readSexagesimal(word);
       case 'name':
         return part(word.name);
       case 'open': {
-        const parts = readInsideBrackets(parser);
-        if (parts.length !== 1) {
-          throw new core.CalcError('syntax');
-        }
+        const inner = readInsideBrackets(parser);
         // A new part without percentOf: "200+(10%)" is 200.1.
-        return part(parts[0].code, null, parts[0].rank);
+        return part(inner.code, null, inner.rank);
       }
       case 'bar':
         return readBars(parser);

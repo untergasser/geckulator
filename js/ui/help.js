@@ -5,6 +5,8 @@
  *
  * Task: holding a key or a constant shows what it does, on the side away from the
  * finger and as large as the room there, until it is lifted. The key does not act then.
+ * The keys of the number block and the "?" of a formula have no explanation: holding one of
+ * them acts like a tap, so that slow typing works too.
  * Not here: the texts (texts.js), examples (examples.js) and pictures (drawings.js).
  */
 (function () {
@@ -12,7 +14,8 @@
 
   const ui = globalThis.Geckulator.ui;
 
-  const HOLD_MILLISECONDS = 500;
+  // Not longer than the long press of Android (400 ms), after which it sends no click.
+  const HOLD_MILLISECONDS = 400;
   // A finger or mouse that moves further than this scrolls; it does not hold.
   const TOLERANCE_PIXELS = 10;
   // Between the held key and its explanation.
@@ -20,7 +23,8 @@
   // The size of the writing.
   const LARGEST_TEXT_PIXELS = 26;
   const SMALLEST_TEXT_PIXELS = 12;
-  const HOLDABLE_SELECTOR = '[data-help], [data-constant]';
+  // With data-hold="tap" a button is not explained: holding it does what a tap does.
+  const HOLDABLE_SELECTOR = '[data-help], [data-constant], [data-hold]';
   // The tabs of the guide and the formulas, by their data-help.
   const TAB_TITLES = {
     tabManual: 'manual',
@@ -52,11 +56,8 @@
     return text.replaceAll(' = ', '\u00a0=\u00a0').replaceAll('² − ', '²\u00a0−\u00a0');
   }
 
-  // All digits share one text, all variables another.
+  // All variables share one text, all digits of HEX another.
   function textId(keyId) {
-    if (keyId.startsWith('digit')) {
-      return 'digit';
-    }
     if (keyId.startsWith('variable')) {
       return 'variable';
     }
@@ -76,9 +77,6 @@
     }
     if (keyId === 'viewClose' || keyId === 'explanationClose') {
       return ui.texts.views.close;
-    }
-    if (keyId === 'formulaHelp') {
-      return ui.texts.formulas.explain;
     }
     if (TAB_TITLES[keyId]) {
       return ui.texts.guide.tabs[TAB_TITLES[keyId]];
@@ -227,8 +225,9 @@
    * @param {function(string): string} options.constantText the value of a constant
    * @param {function(): object} options.currentScreenData what is shown, see buildScreenData
    *   in app.js
+   * @param {function()} options.onShow called when an explanation appears
    */
-  function createHelp({ box, covered, groups, constantText, currentScreenData }) {
+  function createHelp({ box, covered, groups, constantText, currentScreenData, onShow }) {
     const constants = groups.flatMap((group) => group.constants);
     let pressed = null;
     // The click after a held key must not act.
@@ -267,8 +266,15 @@
       release();
       const timer = setTimeout(() => {
         pressed.shown = true;
+        if (button.dataset.hold === 'tap') {
+          button.click();
+        } else {
+          onShow();
+          show(button);
+        }
+        // Set last: the click above has reset it. The click that the browser may send when
+        // the key is lifted must not act.
         swallowClick = true;
-        show(button);
       }, HOLD_MILLISECONDS);
       pressed = { pointer: event.pointerId, x: event.clientX, y: event.clientY, shown: false,
         timer };
@@ -309,6 +315,13 @@
 
     document.addEventListener('pointerdown', press, true);
     document.addEventListener('pointermove', move, true);
+    // Reading an explanation, the finger may slip: without this the browser starts to scroll and
+    // ends the press.
+    document.addEventListener('touchmove', (event) => {
+      if (pressed !== null && pressed.shown && event.cancelable) {
+        event.preventDefault();
+      }
+    }, { capture: true, passive: false });
     document.addEventListener('pointerup', lift, true);
     document.addEventListener('pointercancel', lift, true);
     document.addEventListener('click', click, true);

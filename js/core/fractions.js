@@ -5,8 +5,10 @@
  *
  * Task: beside its decimal value, a value can carry an exact fraction "exact", e.g.
  * "1/3". + − × ÷, signs, percent, whole powers and counting keep it, everything else
- * drops it. A value that came through the fraction bar also has "fraction": true and
- * is shown as a fraction. The arithmetic is done by the Fraction class of math.js.
+ * drops it. As long as a value has it, its decimal value is taken from it. A value that
+ * came through the fraction bar also has "fraction": true and is shown as a fraction, one
+ * that came through a mixed number such as 2⁄1⁄3 also "mixed": true.
+ * The arithmetic is done by the Fraction class of math.js.
  * Not here: no formatting (format.js).
  */
 (function () {
@@ -21,8 +23,6 @@
   const MAX_LITERAL_DIGITS = 15;
   // Longer powers are not calculated exactly, that would take too long.
   const MAX_POWER_DIGITS = 1000;
-  // How far a decimal result may be from the exact one by rounding.
-  const ROUNDING_TOLERANCE = 1e-12;
 
   // A Fraction object of math.js, from a number or a text such as "1/3".
   function toFraction(text) {
@@ -54,7 +54,7 @@
     }
     // math.js reads no exponent in a fraction: "1.5e-7" is 1.5 times 10^-7.
     const [mantissa, exponent = '0'] = String(number).split('e');
-    const digits = mantissa.replace(/^-|\./g, '').replace(/^0+/, '');
+    const digits = mantissa.replace(/^-|\./g, '').replace(/^0+|0+$/g, '');
     if (digits.length > MAX_LITERAL_DIGITS || Math.abs(Number(exponent)) > MAX_DIGITS) {
       return value;
     }
@@ -62,11 +62,23 @@
     return withExact(value, toFraction(mantissa).mul(powerOfTen));
   }
 
-  // True if the decimal number is the fraction up to rounding. After 1e20 + 1 - 1e20 it is
-  // not: 0 as a decimal number, 1 as a fraction.
-  function agrees(number, fraction) {
-    const exact = fraction.valueOf();
-    return Math.abs(number - exact) <= Math.abs(exact) * ROUNDING_TOLERANCE;
+  /**
+   * @param {object} fraction a Fraction of math.js
+   * @returns {object} its value, with "exact" unless the fraction is too long
+   */
+  function valueOfFraction(fraction) {
+    // "+ 0" turns −0 into 0.
+    return withExact(makeValue(fraction.valueOf() + 0), fraction);
+  }
+
+  // A result of fractions is shown as a fraction, and as a mixed number if one was typed.
+  function keepForm(value, parts) {
+    if (parts.some((part) => part.fraction)) {
+      value.fraction = true;
+    }
+    if (parts.some((part) => part.mixed)) {
+      value.mixed = true;
+    }
   }
 
   /**
@@ -75,7 +87,7 @@
    * @param {object[]} parts the values it was calculated from
    * @param {function(...object): (object|null)} combine the same with Fraction objects,
    *   or null if there is no exact result
-   * @returns {object} the result, with "exact" and "fraction" if possible
+   * @returns {object} the result, with "exact", "fraction" and "mixed" if possible
    */
   function keepExact(result, parts, combine) {
     if (result.im !== 0 || !parts.every((part) => part.exact !== undefined)) {
@@ -85,16 +97,11 @@
     if (fraction === null) {
       return result;
     }
-    const shownAsFraction = parts.some((part) => part.fraction);
-    // Without the fraction bar the decimal number counts, not a fraction that differs.
-    if (!shownAsFraction && !agrees(result.re, fraction)) {
-      return result;
-    }
     const kept = withExact(result, fraction);
-    if (kept.exact !== undefined && shownAsFraction) {
-      kept.fraction = true;
-      // The decimal value follows the fraction, e.g. if large numbers cancel.
+    if (kept.exact !== undefined) {
+      // The decimal value follows the fraction: 67.99 − 67.98 is 0.01, without rounding noise.
       kept.re = fraction.valueOf() + 0;
+      keepForm(kept, parts);
     }
     return kept;
   }
@@ -131,8 +138,8 @@
       }
       return fraction.pow(exponent.re);
     });
-    if (kept.exact !== undefined && exponent.fraction) {
-      kept.fraction = true;
+    if (kept.exact !== undefined) {
+      keepForm(kept, [exponent]);
     }
     return kept;
   }
@@ -149,11 +156,32 @@
       return value;
     }
     value.exact = String(count);
-    if (parts.some((part) => part.fraction)) {
-      value.fraction = true;
-    }
+    keepForm(value, parts);
     return value;
   }
 
-  core.fractions = { literalValue, keepExact, keepExactPower, countValue, quotient };
+  /**
+   * How far a value is from another number. A typed number such as 1.0000001 is rounded as a
+   * decimal value, but its fraction is not, so the small difference keeps all its digits.
+   * @param {object} value a real value
+   * @param {number} from a whole number
+   * @returns {number} value − from
+   */
+  function distanceFrom(value, from) {
+    if (value.exact === undefined) {
+      return value.re - from;
+    }
+    return toFraction(value.exact).sub(from).valueOf();
+  }
+
+  core.fractions = {
+    toFraction,
+    distanceFrom,
+    literalValue,
+    valueOfFraction,
+    keepExact,
+    keepExactPower,
+    countValue,
+    quotient,
+  };
 })();

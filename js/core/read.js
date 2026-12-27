@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Task: splits the input into words such as numbers, operators and functions.
- * The input is a string, or a list of units with one unit per pressed key.
+ * The input is a string, or a list of units with one unit per pressed key. A number in
+ * degrees, minutes and seconds such as 2°30′15″ is one word.
  * Not here: no check of the order of the words (see translate.js).
  */
 (function () {
@@ -35,7 +36,9 @@
   for (const name of ['ln', 'log', 'abs', 'arg']) {
     addSymbols('function', name, [name]);
   }
-  // The key "log₂".
+  // The key "Int": the whole part of a number.
+  addSymbols('function', 'int', ['Int']);
+  // The key "₂log x".
   addSymbols('function', 'log2', ['log₂']);
   // "konj" and "konjugiert" are the German names, as in "konjugiert(3+4i)".
   addSymbols('function', 'conj', ['conj', 'konj', 'konjugiert']);
@@ -54,18 +57,34 @@
   addSymbols('operator', 'fraction', ['⁄']);
   addSymbols('operator', 'combinations', ['nCr']);
   addSymbols('operator', 'permutations', ['nPr']);
+  // The key "ₐ√x". Its unit keeps the first name of the key: stored histories contain it.
   addSymbols('operator', 'root', ['ˣ√']);
+  // The key "ₐlog x": the base stands before it, as in 2ₐlog8.
+  addSymbols('operator', 'baseLog', ['ₐlog']);
+  // Remainder, greatest common divisor and least common multiple stand between their two
+  // numbers, like nCr; "rnd" stands between a value and the number of places to round to.
+  addSymbols('operator', 'remainder', ['mod']);
+  addSymbols('operator', 'gcd', ['gcd']);
+  addSymbols('operator', 'lcm', ['lcm']);
+  addSymbols('operator', 'roundTo', ['rnd']);
 
   addSymbols('postfix', 'square', ['²']);
   addSymbols('postfix', 'cube', ['³']);
   addSymbols('postfix', 'reciprocal', ['⁻¹']);
   addSymbols('postfix', 'factorial', ['!']);
   addSymbols('postfix', 'percent', ['%']);
+  // The marks of the key "°′″" behind a value that is no typed number, as in Ans°.
+  addSymbols('postfix', 'degrees', ['°']);
+  addSymbols('postfix', 'arcminutes', ['′']);
+  addSymbols('postfix', 'arcseconds', ['″']);
+  // The marks of the key "DRG": the value before them is an angle in this unit.
+  addSymbols('postfix', 'angleDegrees', ['deg']);
+  addSymbols('postfix', 'angleRadians', ['rad']);
+  addSymbols('postfix', 'angleGon', ['gon']);
 
   addSymbols('open', '(', ['(']);
   addSymbols('close', ')', [')']);
   addSymbols('bar', '|', ['|']);
-  addSymbols('separator', ';', [';']);
 
   addSymbols('name', 'pi', ['π', 'pi']);
   // "ℯ" is the key for Euler's number. It is never read as part of a number.
@@ -76,6 +95,8 @@
   addSymbols('name', 'ten', ['⏨']);
   addSymbols('name', 'two', ['②']);
   addSymbols('name', 'Ans', ['Ans']);
+  // The key "rand": a random number.
+  addSymbols('name', 'rand', ['rand']);
   for (const name of [...VARIABLE_NAMES, MEMORY_NAME]) {
     addSymbols('name', name, [name]);
   }
@@ -92,11 +113,22 @@
   // A digit key of HEX, e.g. "hF", and the number they are joined to, e.g. "#1F".
   const HEX_UNIT_PATTERN = /^h([0-9A-F])$/;
   const HEX_NUMBER_PATTERN = /^#([0-9A-F]+)/;
+  // The marks of degrees, minutes and seconds, and a number without an exponent before one.
+  const SEXAGESIMAL_MARKS = ['°', '′', '″'];
+  const MARKED_NUMBER = '(\\d+(?:[.,]\\d*)?|[.,]\\d+)';
+  // "2°30′15,5″"; each of the three parts may be missing, as in "2°" or "30′15″".
+  const SEXAGESIMAL_PATTERN = new RegExp(
+    `^(?:${MARKED_NUMBER}°)?(?:${MARKED_NUMBER}′)?(?:${MARKED_NUMBER}″)?`,
+  );
 
   // True if the unit is a part of the number that was typed so far.
   function belongsToNumber(number, unit) {
     if (/^[0-9.,E]$/.test(unit)) {
       return true;
+    }
+    // A mark directly behind digits, and the digits after it: 2°30′ is one number.
+    if (SEXAGESIMAL_MARKS.includes(unit)) {
+      return /[0-9.,]$/.test(number);
     }
     if (unit === 'e') {
       return number !== '';
@@ -145,8 +177,8 @@
     return texts;
   }
 
-  // The next three functions read the word at the start of "rest", the input not yet read,
-  // and give its type, name and length. The two for numbers give null if there is none.
+  // The next four functions read the word at the start of "rest", the input not yet read,
+  // and give its type, name and length. The three for numbers give null if there is none.
   function readHexNumber(rest) {
     const match = HEX_NUMBER_PATTERN.exec(rest);
     if (match === null) {
@@ -154,9 +186,19 @@
     }
     const value = parseInt(match[1], 16);
     if (!Number.isSafeInteger(value)) {
-      throw new core.CalcError('tooLarge');
+      throw new core.CalcError('hexRange');
     }
     return { type: 'number', name: String(value), length: match[0].length };
+  }
+
+  // "2°30′15″" as one word with the name "2 30 15"; a missing part is 0.
+  function readSexagesimal(rest) {
+    const [text, ...parts] = SEXAGESIMAL_PATTERN.exec(rest);
+    if (text === '') {
+      return null;
+    }
+    const numbers = parts.map((part) => (part ?? '0').replace(',', '.'));
+    return { type: 'sexagesimal', name: numbers.join(' '), length: text.length };
   }
 
   function readNumber(rest) {
@@ -173,11 +215,11 @@
     return { type: 'number', name, length: match[0].length };
   }
 
-  function readSymbol(rest) {
+  function readSymbol(rest, isLast) {
     const text = SYMBOL_TEXTS.find((symbol) => rest.startsWith(symbol));
     if (text === undefined) {
       // The digits of the exponent are still missing, as in "2E" or "2E−".
-      if (/^E[+\-−]?$/.test(rest)) {
+      if (isLast && /^E[+\-−]?$/.test(rest)) {
         throw new core.CalcError('incomplete');
       }
       // An "E" without a number on both sides, as in "E5".
@@ -196,14 +238,15 @@
   }
 
   // Adds the words of a text to "words"; spaces are skipped.
-  function readText(text, words) {
+  function readText(text, words, isLast) {
     let position = 0;
     while (position < text.length) {
       const rest = text.slice(position);
       if (rest.startsWith(' ')) {
         position += 1;
       } else {
-        const word = readHexNumber(rest) || readNumber(rest) || readSymbol(rest);
+        const number = readHexNumber(rest) || readSexagesimal(rest) || readNumber(rest);
+        const word = number || readSymbol(rest, isLast);
         words.push({ type: word.type, name: word.name });
         position += word.length;
       }
@@ -222,9 +265,7 @@
       texts = joinNumberUnits(input);
     }
     const words = [];
-    for (const text of texts) {
-      readText(text, words);
-    }
+    texts.forEach((text, index) => readText(text, words, index === texts.length - 1));
     return words;
   }
 

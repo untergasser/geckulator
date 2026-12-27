@@ -3,8 +3,8 @@
  * Copyright (C) 2026 Andreas Untergasser
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Task: a table of expected values, the known traps of math.js, formatting and errors.
- * Run with: node --test
+ * Task: a table of expected values, the known traps of math.js, the three angle modes,
+ * degrees with minutes and seconds, formatting and errors. Run with: node --test
  * Not here: fractions, HEX and formulas have files of their own.
  */
 'use strict';
@@ -75,14 +75,40 @@ test('table of values in degrees', () => {
   );
 });
 
-test('comma and point, semicolon between arguments', () => {
+test('table of values in gon', () => {
+  check(
+    [
+      ['sin(100)', '1'],
+      ['cos(100)', '0'],
+      ['sin(200)', '0'],
+      ['cos(400000100)', '0'],
+      ['tan(50)', '1'],
+      ['tan(100)', 'error:tangentPole'],
+      ['sin(200,0001)', '-0,00000157079632679'],
+      ['arcsin(1)', '100'],
+      ['arccos(0,5)', '66,6666666667'],
+      ['arctan(1)', '50'],
+      ['arg(i)', '100'],
+      ['5∠100', '5i'],
+      ['5∠200', '-5'],
+      // The hyperbolic functions do not depend on the angle mode.
+      ['sinh(1)', '1,17520119364'],
+    ],
+    { angleMode: 'GON' },
+  );
+  const polar = { complexFormat: 'polar' };
+  assert.equal(result('1+i', { angleMode: 'GON' }, polar), '1,41421356237∠50');
+  assert.equal(result('-1-1e-20i', { angleMode: 'GON' }, polar), '1∠200');
+});
+
+test('comma and point; the semicolon is no sign of the calculator', () => {
   check([
     ['1,5+1.5', '3'],
     [',5×4', '2'],
-    ['log(8;2)', '3'],
+    ['2ₐlog8', '3'],
     ['log(8,5)', '0,929418925714'],
     ['1,2,3', 'error:badNumber'],
-    ['sin(1;2)', 'error:argumentCount'],
+    ['sin(1;2)', 'error:unknownSymbol'],
   ]);
 });
 
@@ -205,6 +231,210 @@ test('complex functions', () => {
   check([['arg(i)', '90']], { angleMode: 'DEG' });
 });
 
+test('the x-th root has the rank of a power', () => {
+  check([
+    ['-3ˣ√8', '-2'],
+    ['2^3ˣ√8', '4'],
+    ['3ˣ√8^2', '4'],
+    ['2ˣ√16²', '16'],
+    ['2×3ˣ√8', '4'],
+    ['1⁄3ˣ√8', '0,5'],
+    // From right to left, like powers.
+    ['2ˣ√3ˣ√64', '2'],
+    ['5nCr3ˣ√8', '10'],
+  ]);
+});
+
+test('the logarithm to a base stands between base and number, with the rank of a power', () => {
+  check([
+    ['2ₐlog8', '3'],
+    ['10ₐlog1000', '3'],
+    ['2ₐlog(8)', '3'],
+    ['-2ₐlog8', '-3'],
+    ['2ₐlog8²', '6'],
+    ['2^2ₐlog8', '8'],
+    ['2×2ₐlog8', '6'],
+    ['1⁄2ₐlog8', '0,333333333333'],
+    // From right to left, like powers and roots.
+    ['2ₐlog2ₐlog16', '2'],
+    ['3ˣ√2ₐlog256', '2'],
+    // The number behind it belongs to it: no mixed number.
+    ['2ₐlog2⁄1⁄3', '0,333333333333'],
+    ['1ₐlog8', 'error:undefinedResult'],
+    ['0ₐlog8', 'error:undefinedResult'],
+    ['2ₐlog0', 'error:undefinedResult'],
+    ['2ₐlog', 'error:incomplete'],
+    ['ₐlog8', 'error:syntax'],
+  ]);
+});
+
+test('whole part, remainder, divisors and rounding', () => {
+  check([
+    ['Int(2,7)', '2'],
+    ['Int(-2,7)', '-2'],
+    // Rounding noise beside a whole number does not count.
+    ['Int(√3×√3)', '3'],
+    ['Int(3+4i)', 'error:realNumber'],
+    ['7mod3', '1'],
+    // The result has the sign of the divisor.
+    ['-7mod3', '2'],
+    ['7,5mod2', '1,5'],
+    ['7mod0', 'error:divisionByZero'],
+    ['7mod3×2', '2'],
+    ['12gcd18', '6'],
+    ['0gcd5', '5'],
+    ['4lcm6', '12'],
+    ['12,5gcd5', 'error:wholeNumber'],
+    ['3,14159rnd2', '3,14'],
+    // Half away from zero, as the number was typed.
+    ['2,675rnd2', '2,68'],
+    ['-2,675rnd2', '-2,68'],
+    ['1234rnd-2', '1200'],
+    // "rnd" rounds all that is before it, and what follows goes on with the rounded value.
+    ['1÷3rnd2', '0,33'],
+    ['2+1÷3rnd2', '2,33'],
+    ['1÷3rnd2+1', '1,33'],
+    ['1÷3rnd2×3', '0,99'],
+    // A fraction becomes a decimal number.
+    ['1⁄3rnd3', '0,333'],
+    ['√2rnd4', '1,4142'],
+    ['√2rnd13', 'error:roundPlaces'],
+    ['√2rnd0,5', 'error:roundPlaces'],
+  ]);
+});
+
+test('a single angle in degrees, radians or gon, whatever the angle mode is', () => {
+  check(
+    [
+      ['30deg', '30'],
+      ['πrad', '180'],
+      ['100gon', '90'],
+      ['sin(100gon)', '1'],
+    ],
+    { angleMode: 'DEG' },
+  );
+  check(
+    [
+      ['sin(30deg)', '0,5'],
+      ['πrad', '3,14159265359'],
+      ['cos(200gon)', '-1'],
+    ],
+    { angleMode: 'RAD' },
+  );
+  check(
+    [
+      ['90deg', '100'],
+      ['30deg', '33,3333333333'],
+      ['50gon', '50'],
+    ],
+    { angleMode: 'GON' },
+  );
+});
+
+test('random numbers come from the source of the context and repeat for a seed', () => {
+  const fixed = { random: () => 0.3749 };
+  assert.equal(result('rand', fixed), '0,374');
+  assert.equal(result('Int(rand×6)+1', fixed), '3');
+  const first = result('rand+rand×1000', { random: core.randomSource(7) });
+  const again = result('rand+rand×1000', { random: core.randomSource(7) });
+  const other = result('rand+rand×1000', { random: core.randomSource(8) });
+  assert.equal(first, again);
+  assert.notEqual(first, other);
+  // Each number is from 0 to below 1, and 1000 of them are spread over the range.
+  const random = core.randomSource(2026);
+  const numbers = Array.from({ length: 1000 }, () => random());
+  assert.equal(numbers.every((number) => number >= 0 && number < 1), true);
+  const below = numbers.filter((number) => number < 0.5).length;
+  assert.equal(below > 430 && below < 570, true, `${below} of 1000 below 0.5`);
+});
+
+test('places behind the comma, a shifted exponent of ENG and prime factors', () => {
+  const cases = [
+    [3.14159, 'normal', { places: 2 }, '3,14'],
+    [2, 'normal', { places: 2 }, '2,00'],
+    [2.675, 'normal', { places: 2 }, '2,68'],
+    [-2.675, 'normal', { places: 2 }, '-2,68'],
+    [0, 'normal', { places: 3 }, '0,000'],
+    [999.996, 'normal', { places: 2 }, '1000,00'],
+    // A number that is not 0 is never written as 0.
+    [0.004, 'normal', { places: 2 }, '4,00e-3'],
+    [1e-20, 'normal', { places: 2 }, '1,00e-20'],
+    // Not more than 12 digits.
+    [12345678.9012345, 'normal', { places: 9 }, '12345678,9012'],
+    [12345, 'sci', { places: 2 }, '1,23e4'],
+    [9996, 'sci', { places: 2 }, '1,00e4'],
+    [12345, 'eng', { places: 2 }, '12,35e3'],
+    [999996, 'eng', { places: 1 }, '1,0e6'],
+    [12345, 'eng', { shift: 1 }, '0,012345e6'],
+    [12345, 'eng', { shift: -1 }, '12345'],
+    [12345, 'eng', { shift: -2 }, '12345000e-3'],
+  ];
+  for (const [number, format, layout, expected] of cases) {
+    const label = `${number} ${format} ${JSON.stringify(layout)}`;
+    assert.equal(core.formatNumber(number, format, layout), expected, label);
+  }
+  const third = { re: 1 / 3, im: 2 / 3 };
+  assert.equal(core.format(third, { places: 2 }), '0,33+0,67i');
+  // A fraction stays a fraction.
+  const fraction = { re: 1 / 3, im: 0, exact: '1/3', fraction: true };
+  assert.equal(core.format(fraction, { places: 2 }), '1⁄3');
+  const factors = (number) => core.factorsText(core.makeValue(number));
+  assert.equal(factors(360), '2³×3²×5');
+  assert.equal(factors(97), '97');
+  assert.equal(factors(-12), '-2²×3');
+  assert.equal(factors(1024), '2¹⁰');
+  assert.equal(factors(600851475143), '71×839×1471×6857');
+  assert.equal(factors(1e12), '2¹²×5¹²');
+  for (const number of [0, 1, -1, 2.5, 1e12 + 1]) {
+    assert.equal(factors(number), null, String(number));
+  }
+  assert.equal(core.factorsText({ re: 6, im: 1 }), null);
+});
+
+test('degrees, minutes and seconds', () => {
+  check([
+    ['2°30′15″', '2°30′15″'],
+    ['2°30′', '2°30′0″'],
+    ['30′', '0°30′0″'],
+    ['15,5″', '0°0′15,5″'],
+    ['2,5°', '2°30′0″'],
+    ['-2°30′', '-2°30′0″'],
+    ['1°45′+50′', '2°35′0″'],
+    ['2°30′+1', '3°30′0″'],
+    ['2°30′×2', '5°0′0″'],
+    ['10°÷3', '3°20′0″'],
+    ['1°÷7', '0°8′34,285714286″'],
+    ['59,9999999999995″', '0°1′0″'],
+    // An angle divided by an angle, a product of two and a power are plain numbers.
+    ['5°÷2°30′', '2'],
+    ['2°×3°', '6'],
+    ['2°30′²', '6,25'],
+    // The marks only write a number, the angle mode stays: this is sin(30 rad).
+    ['sin(30°)', '-0,988031624093'],
+    // Too small and too large for this form.
+    ['1E-20°', '1e-20'],
+    ['1E9°', '1000000000'],
+    ['2°30', 'error:missingOperator'],
+    ['30′2°', 'error:missingOperator'],
+    ['π2°', 'error:missingOperator'],
+  ]);
+  check([
+    [['2', '°', '3', '0', '′', '1', '5', '″'], '2°30′15″'],
+    [['2', '°', '+', '3', '0', '′'], '2°30′0″'],
+    // Behind a value that is no typed number the marks work too.
+    [['Ans', '°'], '2°30′0″'],
+    [['Ans', '′'], '0°2′30″'],
+    [['(', '1', '+', '1', ')', '″'], '0°0′2″'],
+  ], { ans: { re: 2.5, im: 0 } });
+  const angle = core.calculate('2°30′15,5″').value;
+  assert.equal(core.format(angle, { form: 'decimal' }), '2,50430555556');
+  assert.equal(core.format(angle, { decimalMark: '.' }), '2°30′15.5″');
+  // ⇄ shows it as a decimal number and back.
+  assert.equal(core.resultForm([angle], 0), null);
+  assert.equal(core.resultForm([angle], 1), 'decimal');
+  assert.equal(core.resultForm([angle], 2), null);
+});
+
 test('roots, powers and postfix operators', () => {
   check([
     ['3ˣ√8', '2'],
@@ -277,7 +507,8 @@ test('letters are no units, other math.js features are rejected', () => {
     ['x=1', 'error:unknownSymbol'],
     ['"a"', 'error:unknownSymbol'],
     ['1 to cm', 'error:unknownSymbol'],
-    ['10mod3', 'error:unknownSymbol'],
+    // "mod" is the remainder key of the calculator, not the operator of math.js.
+    ['10mod3', '1'],
     ['import(1)', 'error:unknownSymbol'],
   ]);
 });

@@ -3,8 +3,8 @@
  * Copyright (C) 2026 Andreas Untergasser
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Task: the fraction bar, exact calculation, and when a result is shown as a
- * fraction. Run with: node --test
+ * Task: the fraction bar, mixed numbers, exact calculation, and when a result is shown as
+ * a fraction, as a mixed number or as a decimal number. Run with: node --test
  * Not here: the table of expected values (core.test.js).
  */
 'use strict';
@@ -74,11 +74,66 @@ test('without the fraction bar a result is a decimal number', () => {
 
 test('a fraction can be shown as a decimal number', () => {
   const third = valueOf('1 ⁄ 3');
-  assert.equal(core.format(third, { showFractions: false }), '0,333333333333');
+  assert.equal(core.format(third, { form: 'decimal' }), '0,333333333333');
   assert.equal(core.format(third, { decimalMark: '.' }), '1⁄3');
   // More than 12 digits are not shown as a fraction.
   assert.equal(core.format(valueOf('1 ⁄ 9 9 9 9 9 9 9 9 9 9 9 9 9')), '1e-13');
   assert.equal(core.calculate(['1', '⁄', '0']).error, 'divisionByZero');
+});
+
+// The whole part and the fraction of a mixed number are joined by a space that does not break.
+const mixed = (whole, fraction) => `${whole}\u00a0${fraction}`;
+
+test('the key a/b twice types a mixed number', () => {
+  check([
+    ['2 ⁄ 1 ⁄ 3', mixed('2', '1⁄3')],
+    ['1 ⁄ 2 ⁄ 3', mixed('1', '2⁄3')],
+    ['− 2 ⁄ 1 ⁄ 3', mixed('-2', '1⁄3')],
+    ['2 ⁄ 1 ⁄ 3 + 1 ⁄ 2', mixed('2', '5⁄6')],
+    ['5 − 2 ⁄ 1 ⁄ 3', mixed('2', '2⁄3')],
+    ['2 ⁄ 1 ⁄ 3 × 3', '7'],
+    // The bar binds weaker than a power, also in the last part.
+    ['2 ⁄ 1 ⁄ 3 ²', mixed('2', '1⁄9')],
+    // Below 1 it is a plain fraction.
+    ['0 ⁄ 1 ⁄ 3', '1⁄3'],
+    ['− 0 ⁄ 1 ⁄ 3', '-1⁄3'],
+  ]);
+  assert.equal(core.calculate('1⁄2⁄3⁄4').error, 'syntax');
+  assert.equal(core.calculate('2⁄1⁄0').error, 'divisionByZero');
+});
+
+test('only two typed whole numbers start a mixed number', () => {
+  const one = valueOf('1');
+  check([
+    ['A ⁄ 2 ⁄ 3', '1⁄6'],
+    ['( 1 ) ⁄ 2 ⁄ 3', '1⁄6'],
+    ['1 , 5 ⁄ 2 ⁄ 3', '1⁄4'],
+    ['2 ^ 2 ⁄ 1 ⁄ 3', '4⁄3'],
+    ['2 ⁄ A ⁄ 3', '2⁄3'],
+    ['A ⁄ 2 ⁄ 3 ⁄ 4', '1⁄24'],
+  ], { variables: { A: one } });
+});
+
+test('a result is a mixed number if one was typed, and ⇄ shows the other forms', () => {
+  // The result after pressing ⇄ "presses" times.
+  const shown = (value, presses) =>
+    core.format(value, { form: core.resultForm([value], presses) });
+  const forms = (value) => [0, 1, 2, 3].map((presses) => shown(value, presses));
+  const typedMixed = valueOf('2 ⁄ 1 ⁄ 3');
+  const improper = valueOf('7 ⁄ 3');
+  const third = valueOf('1 ⁄ 3');
+  const decimal = '2,33333333333';
+  assert.deepEqual(forms(typedMixed), [mixed('2', '1⁄3'), '7⁄3', decimal, mixed('2', '1⁄3')]);
+  assert.deepEqual(forms(improper), ['7⁄3', mixed('2', '1⁄3'), decimal, '7⁄3']);
+  // Below 1 and without a fraction there is nothing to switch to.
+  assert.deepEqual(forms(third), ['1⁄3', '0,333333333333', '1⁄3', '0,333333333333']);
+  assert.deepEqual(forms(valueOf('2 , 5')), ['2,5', '2,5', '2,5', '2,5']);
+  // Results that are shown together change together.
+  assert.equal(core.resultForm([third, improper], 1), 'mixed');
+  assert.equal(core.format(third, { form: 'mixed' }), '1⁄3');
+  assert.equal(core.resultForm([third, improper], 2), 'decimal');
+  // Ans and variables keep the form.
+  check([['Ans + 1', mixed('3', '1⁄3')]], { ans: typedMixed });
 });
 
 test('Ans and variables keep the fraction', () => {

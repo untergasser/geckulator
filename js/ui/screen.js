@@ -13,11 +13,11 @@
 
   const ui = globalThis.Geckulator.ui;
 
-  // Where the app is published, for the guide.
-  const WEB_ADDRESS = 'https://untergasser.github.io/geckulator/';
+  // The main address of the app, for the guide. Copies on other sites name it too.
+  const WEB_ADDRESS = 'https://www.geckulator.com/';
   // The version number of the app, shown under "Info". It is copied from package.json by
   // node tools/update-version.js and is not the VERSION of service-worker.js.
-  const APP_VERSION = '1.0.0';
+  const APP_VERSION = '1.1.0';
 
   function byId(id) {
     return document.getElementById(id);
@@ -42,6 +42,7 @@
   function setTexts() {
     const texts = ui.texts;
     document.documentElement.lang = texts.htmlLang;
+    document.title = texts.appTitle;
     byId('display').setAttribute('aria-label', texts.display.area);
     byId('cursor-left').setAttribute('aria-label', texts.display.cursorLeft);
     byId('cursor-right').setAttribute('aria-label', texts.display.cursorRight);
@@ -50,6 +51,23 @@
     byId('keys-numbers').setAttribute('aria-label', texts.display.numberKeys);
     byId('update-text').textContent = texts.update.text;
     byId('update-button').textContent = texts.update.reload;
+    byId('update-close').replaceChildren(ui.boxedCross());
+    byId('update-close').setAttribute('aria-label', texts.views.close);
+    byId('link-legal-notice').textContent = texts.legal.notice;
+    byId('link-privacy').textContent = texts.legal.privacy;
+  }
+
+  // The digits 0 to 9 as lowered signs.
+  const LOWERED_DIGITS = '₀₁₂₃₄₅₆₇₈₉';
+
+  // What the key of the number format shows: the format and, lowered, the places behind the
+  // comma that the display rounds to, e.g. "NORM₂". HEX has no such places.
+  function formatLabel(screenData) {
+    const label = ui.texts.display.formats[screenData.numberFormat];
+    if (screenData.places === null || screenData.numberFormat === 'hex') {
+      return label;
+    }
+    return `${label}${LOWERED_DIGITS[screenData.places]}`;
   }
 
   // A key of the row above the middle field.
@@ -57,7 +75,8 @@
     return byId('keys-top').querySelector(`[data-key="${id}"]`);
   }
 
-  // In a formula, "=" confirms the value of a variable; in a new formula it saves it.
+  // In a formula, "=" confirms the value of a variable, and under the results it starts the
+  // formula again; in a new formula it saves it.
   function showEqualsKey(formula, draftingFormula) {
     const button = byId('keys-numbers').querySelector('[data-key="equals"]');
     let word = null;
@@ -72,6 +91,9 @@
       label = ui.texts.keyLabels[word];
       name = ui.texts.keyNames[word];
     }
+    if (formula !== null && formula.results !== null) {
+      name = ui.texts.keyNames.again;
+    }
     button.textContent = label;
     button.classList.toggle('key-long', word !== null);
     button.setAttribute('aria-label', name);
@@ -83,6 +105,8 @@
     const button = topKey(id);
     const name = `${text}: ${ui.texts.keyNames[id]}`;
     button.textContent = text;
+    // The lowered digit of the places behind the comma, see formatLabel.
+    ui.styleMarks(button);
     button.setAttribute('aria-label', name);
     button.title = name;
   }
@@ -98,6 +122,8 @@
    */
   function createScreen({ onAction, constantGroups, constantText, formulas }) {
     let lastScreenData = null;
+    // Inside the Android app the links below the calculator are left out, see style.css.
+    document.documentElement.classList.toggle('in-app', ui.isAndroidApp());
     const keypad = byId('keypad');
     const views = {
       constants: ui.createConstantChoice({
@@ -148,8 +174,16 @@
       onStore: (name) => onAction('storeVariable', name),
     });
 
+    // The number format that is set, "normal" before the first state is shown.
+    function numberFormat() {
+      if (lastScreenData === null) {
+        return 'normal';
+      }
+      return lastScreenData.numberFormat;
+    }
+
     function isHex() {
-      return lastScreenData !== null && lastScreenData.numberFormat === 'hex';
+      return numberFormat() === 'hex';
     }
 
     // In HEX, the digit keys type hexadecimal digits.
@@ -182,6 +216,9 @@
       } else if (action[0] === 'clear' && Object.values(views).some((view) => view.isOpen())) {
         // Escape of the computer keyboard: the key AC is covered.
         closeViews();
+      } else if (action[0] === 'closeViews') {
+        // "Back" in the Android app (keyboard.js): closes a view and never reaches the key AC.
+        closeViews();
       } else {
         onAction(...actionForBase(action));
       }
@@ -189,17 +226,20 @@
 
     // A key above or below the middle field also ends STO.
     function press(key) {
-      if (ui.isLocked(key, isHex())) {
+      if (ui.isLocked(key, numberFormat())) {
         return;
       }
       pages.cancelStore();
       handle(...key.action);
     }
 
-    // Writes the keys, also after a change of the language.
+    // Writes the keys, also after a change of the language. The digits and operators below
+    // are typed slowly by some: they have no explanation, holding them only types.
     function renderKeyBlocks() {
       for (const name of ['top', 'numbers']) {
-        ui.renderKeys(byId(`keys-${name}`), ui.keys[name], ui.keyColumns[name], press);
+        const explained = name !== 'numbers';
+        const block = byId(`keys-${name}`);
+        ui.renderKeys(block, ui.keys[name], ui.keyColumns[name], press, explained);
       }
       pages.redraw();
     }
@@ -234,13 +274,13 @@
       lastScreenData = screenData;
       // Colours the variables A to D, which look like digits in HEX.
       document.querySelector('.app').classList.toggle('hex', isHex());
-      ui.showLocked(byId('keys-numbers'), isHex());
+      ui.showLocked(byId('keys-numbers'), numberFormat());
       display.render(screenData);
       showSetting('angle', screenData.angleMode);
-      showSetting('format', ui.texts.display.formats[screenData.numberFormat]);
+      showSetting('format', formatLabel(screenData));
       showSetting('complexFormat', ui.texts.settings.values[screenData.complexFormat]);
       views.constants.update(screenData.recentConstants);
-      views.history.update(screenData.history);
+      views.history.update(screenData.history, screenData.angleMode);
       views.guide.update(screenData.settings);
       pages.update(screenData);
       views.formulas.update(screenData.ownFormulas);
@@ -261,16 +301,24 @@
       groups: constantGroups,
       constantText,
       currentScreenData: () => lastScreenData,
+      onShow: () => pages.forgetSwipe(),
     });
     ui.listenKeyboard({
       isHex,
       onAction: (...action) => {
         ui.flashKey(document.body, action.join(' '));
+        if (pages.storeTyped(action)) {
+          return;
+        }
         pages.cancelStore();
         handle(...action);
       },
     });
-    ui.setupUpdates({ banner: byId('update'), button: byId('update-button') });
+    ui.setupUpdates({
+      banner: byId('update'),
+      button: byId('update-button'),
+      closeButton: byId('update-close'),
+    });
     // iPhone and iPad show the pressed state of keys only with a touch listener.
     document.addEventListener('touchstart', () => {}, { passive: true });
     // A new size may need a smaller result.

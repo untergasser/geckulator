@@ -21,6 +21,11 @@
   const { CalcError, VARIABLE_NAMES, checkRange } = core;
   // core.FUNCTIONS is a Map; from an object the functions can be called by their name.
   const FUNCTIONS = Object.fromEntries(core.FUNCTIONS);
+  // The normal distribution far from 0: from this x on a continued fraction with this many
+  // steps, which is enough for all digits.
+  const TAIL_FRACTION_FROM = 2;
+  const TAIL_FRACTION_STEPS = 200;
+  const DENSITY_END = 40;
 
   const FORMULAS = [
     {
@@ -37,8 +42,9 @@
       variables: ['a', 'b', 'c'],
       // The same as pq with p = b/a and q = c/a.
       solve: ([a, b, c], angleMode) => {
-        const p = FUNCTIONS.divide(angleMode, b, a);
-        const q = FUNCTIONS.divide(angleMode, c, a);
+        // Too large here means: no result, not "undefined".
+        const p = checkRange(FUNCTIONS.divide(angleMode, b, a));
+        const q = checkRange(FUNCTIONS.divide(angleMode, c, a));
         return solveQuadratic(angleMode, p, q);
       },
     },
@@ -55,6 +61,13 @@
       template: '{a} = √({c}² − {b}²)',
       variables: ['c', 'b'],
       results: { a: '√( {c} ² − {b} ² )' },
+    },
+    {
+      id: 'cosineRule',
+      area: 'math',
+      template: '{a} = √({b}² + {c}² − 2·{b}·{c}·cos {α})',
+      variables: ['b', 'c', 'α'],
+      results: { a: '√( {b} ² + {c} ² − 2 × {b} × {c} × cos( {α} ) )' },
     },
     {
       id: 'circle',
@@ -85,6 +98,31 @@
       results: { A: '{a} × {h} ÷ 2' },
     },
     {
+      id: 'heron',
+      area: 'math',
+      template: '{A} = √(s·(s − {a})·(s − {b})·(s − {c})), s = ({a} + {b} + {c}) ÷ 2',
+      variables: ['a', 'b', 'c'],
+      // The same without halves: 16·A² = (a+b+c)·(b+c−a)·(a+c−b)·(a+b−c).
+      results: {
+        A: '√( ( {a} + {b} + {c} ) × ( {b} + {c} − {a} ) × ( {a} + {c} − {b} ) × ' +
+          '( {a} + {b} − {c} ) ) ÷ 4',
+      },
+    },
+    {
+      id: 'toPolar',
+      area: 'math',
+      template: '{r} = √({x}² + {y}²), {φ} = arg({x} + {y}·i)',
+      variables: ['x', 'y'],
+      results: { r: 'abs( {x} + {y} × i )', φ: 'arg( {x} + {y} × i )' },
+    },
+    {
+      id: 'toRect',
+      area: 'math',
+      template: '{x} = {r}·cos {φ}, {y} = {r}·sin {φ}',
+      variables: ['r', 'φ'],
+      results: { x: '{r} × cos( {φ} )', y: '{r} × sin( {φ} )' },
+    },
+    {
       id: 'interest',
       area: 'math',
       template: '{endCapital} = {capital}·(1 + {p} ÷ 100)^{n}',
@@ -97,6 +135,29 @@
       template: '{a} → {b}, {c} → x = {b}·{c} ÷ {a}',
       variables: ['a', 'b', 'c'],
       results: { x: '{b} × {c} ÷ {a}' },
+    },
+    {
+      id: 'normal',
+      area: 'math',
+      // Φ is the standard normal distribution: P below x, Q between 0 and x.
+      template: '{P} = Φ({x}), {Q} = Φ(|{x}|) − ½',
+      variables: ['x'],
+      solve: ([x]) => normalDistribution(x),
+    },
+    {
+      id: 'stadiaHeight',
+      area: 'math',
+      // Surveying with a levelling rod: K and C are the constants of the instrument.
+      template: '{h} = ½·{K}·{l}·sin(2·{α}) + {C}·sin {α}',
+      variables: ['K', 'C', 'l', 'α'],
+      results: { h: '{K} × {l} × sin( 2 × {α} ) ÷ 2 + {C} × sin( {α} )' },
+    },
+    {
+      id: 'stadiaDistance',
+      area: 'math',
+      template: '{distance} = {K}·{l}·cos² {α} + {C}·cos {α}',
+      variables: ['K', 'C', 'l', 'α'],
+      results: { distance: '{K} × {l} × cos( {α} ) ² + {C} × cos( {α} )' },
     },
     {
       id: 'speed',
@@ -113,11 +174,25 @@
       results: { h: 'const:g × {t} ² ÷ 2', v: 'const:g × {t}' },
     },
     {
+      id: 'drop',
+      area: 'physics',
+      template: '{distance} = {v₀}·{t} + ½·g·{t}²',
+      variables: ['v₀', 't'],
+      results: { distance: '{v₀} × {t} + const:g × {t} ² ÷ 2' },
+    },
+    {
       id: 'force',
       area: 'physics',
       template: '{F} = {m}·{a}',
       variables: ['m', 'a'],
       results: { F: '{m} × {a}' },
+    },
+    {
+      id: 'centrifugal',
+      area: 'physics',
+      template: '{F} = {m}·{v}² ÷ {r}',
+      variables: ['m', 'v', 'r'],
+      results: { F: '{m} × {v} ² ÷ {r}' },
     },
     {
       id: 'kinetic',
@@ -127,6 +202,36 @@
       results: { E: '{m} × {v} ² ÷ 2' },
     },
     {
+      id: 'elastic',
+      area: 'physics',
+      template: '{E} = ½·{springConstant}·{x}²',
+      variables: ['springConstant', 'x'],
+      results: { E: '{springConstant} × {x} ² ÷ 2' },
+    },
+    {
+      id: 'pendulum',
+      area: 'physics',
+      template: '{T} = 2π·√({l} ÷ g)',
+      variables: ['l'],
+      results: { T: '2 × π × √( {l} ÷ const:g )' },
+    },
+    {
+      id: 'spring',
+      area: 'physics',
+      template: '{T} = 2π·√({m} ÷ {springConstant})',
+      variables: ['m', 'springConstant'],
+      results: { T: '2 × π × √( {m} ÷ {springConstant} )' },
+    },
+    {
+      id: 'doppler',
+      area: 'physics',
+      // c is the speed of the wave, v₁ the speed of the source and v₂ that of the observer,
+      // both counted in the direction from the source to the observer.
+      template: '{f} = {f₀}·({c} − {v₂}) ÷ ({c} − {v₁})',
+      variables: ['f₀', 'c', 'v₁', 'v₂'],
+      results: { f: '{f₀} × ( {c} − {v₂} ) ÷ ( {c} − {v₁} )' },
+    },
+    {
       id: 'ohm',
       area: 'physics',
       template: '{voltage} = {R}·{I}, {P} = {voltage}·{I}',
@@ -134,11 +239,81 @@
       results: { voltage: '{R} × {I}', P: '{R} × {I} ²' },
     },
     {
+      id: 'resistance',
+      area: 'physics',
+      template: '{R} = {ρ}·{l} ÷ {A}',
+      variables: ['ρ', 'l', 'A'],
+      results: { R: '{ρ} × {l} ÷ {A}' },
+    },
+    {
+      id: 'coulomb',
+      area: 'physics',
+      template: '{F} = {Q₁}·{Q₂} ÷ (4π·{const:eps0}·{r}²)',
+      variables: ['Q₁', 'Q₂', 'r'],
+      results: { F: '{Q₁} × {Q₂} ÷ ( 4 × π × const:eps0 × {r} ² )' },
+    },
+    {
+      id: 'magneticForce',
+      area: 'physics',
+      template: '{F} = {I}·{B}·{l}·sin {α}',
+      variables: ['I', 'B', 'l', 'α'],
+      results: { F: '{I} × {B} × {l} × sin( {α} )' },
+    },
+    {
+      id: 'rcVoltage',
+      area: 'physics',
+      // The voltage across R while C is charged through it.
+      template: '{voltageT} = {voltage0}·e^(−{t} ÷ ({R}·{C}))',
+      variables: ['voltage0', 'R', 'C', 't'],
+      results: { voltageT: '{voltage0} × ℯ^( − {t} ÷ ( {R} × {C} ) )' },
+    },
+    {
+      id: 'gain',
+      area: 'physics',
+      // In decibels.
+      template: '{G} = 20·log({voltageOut} ÷ {voltageIn})',
+      variables: ['voltageIn', 'voltageOut'],
+      results: { G: '20 × log( {voltageOut} ÷ {voltageIn} )' },
+    },
+    {
+      id: 'impedanceSeries',
+      area: 'physics',
+      template: '{Z} = √({R}² + (2π·{f}·{L} − 1 ÷ (2π·{f}·{C}))²)',
+      variables: ['R', 'f', 'L', 'C'],
+      results: {
+        Z: '√( {R} ² + ( 2 × π × {f} × {L} − 1 ÷ ( 2 × π × {f} × {C} ) ) ² )',
+      },
+    },
+    {
+      id: 'impedanceParallel',
+      area: 'physics',
+      template: '{Z} = 1 ÷ √((1 ÷ {R})² + (2π·{f}·{C} − 1 ÷ (2π·{f}·{L}))²)',
+      variables: ['R', 'f', 'L', 'C'],
+      results: {
+        Z: '1 ÷ √( ( 1 ÷ {R} ) ² + ( 2 × π × {f} × {C} − 1 ÷ ( 2 × π × {f} × {L} ) ) ² )',
+      },
+    },
+    {
+      id: 'resonance',
+      area: 'physics',
+      template: '{f} = 1 ÷ (2π·√({L}·{C}))',
+      variables: ['L', 'C'],
+      results: { f: '1 ÷ ( 2 × π × √( {L} × {C} ) )' },
+    },
+    {
       id: 'density',
       area: 'physics',
       template: '{ρ} = {m} ÷ {V}',
       variables: ['m', 'V'],
       results: { ρ: '{m} ÷ {V}' },
+    },
+    {
+      id: 'bernoulli',
+      area: 'physics',
+      // The energy of a flowing liquid per kilogram, the same all along a streamline.
+      template: '{C} = ½·{v}² + {p} ÷ {ρ} + g·{h}',
+      variables: ['v', 'p', 'ρ', 'h'],
+      results: { C: '{v} ² ÷ 2 + {p} ÷ {ρ} + const:g × {h}' },
     },
     {
       id: 'amount',
@@ -167,6 +342,13 @@
       template: '{V} = {n}·R·{T} ÷ {p}',
       variables: ['n', 'T', 'p'],
       results: { V: '{n} × const:R × {T} ÷ {p}' },
+    },
+    {
+      id: 'gasPressure',
+      area: 'chemistry',
+      template: '{p} = {n}·R·{T} ÷ {V}',
+      variables: ['n', 'T', 'V'],
+      results: { p: '{n} × const:R × {T} ÷ {V}' },
     },
     {
       id: 'ph',
@@ -224,7 +406,9 @@
   // would lose digits in −p/2 ± √((p/2)² − q), so it comes from x₁·x₂ = q instead.
   function solveQuadratic(angleMode, p, q) {
     const minusP = FUNCTIONS.negate(angleMode, p);
-    const minusHalfP = FUNCTIONS.divide(angleMode, minusP, core.makeValue(2));
+    const minusHalfP = FUNCTIONS.divide(angleMode, minusP, core.fractions.literalValue(2));
+    // With exact values the difference below is exact, so that two solutions close to each
+    // other keep their digits.
     const halfPSquared = FUNCTIONS.square(angleMode, minusHalfP);
     const root = FUNCTIONS.sqrt(angleMode, FUNCTIONS.subtract(angleMode, halfPSquared, q));
     let first = FUNCTIONS.add(angleMode, minusHalfP, root);
@@ -235,6 +419,63 @@
       second = FUNCTIONS.divide(angleMode, q, first);
     }
     return { 'x₁': first, 'x₂': second };
+  }
+
+  // The density of the standard normal distribution, e^(−x²/2) ÷ √(2π). x² is split into a
+  // part that is exact and a small rest, so that all digits stay where x² is large.
+  function normalDensity(x) {
+    // Out there it is smaller than the smallest number, and x² would become too large.
+    if (x > DENSITY_END) {
+      return 0;
+    }
+    const coarse = Math.trunc(x * 16) / 16;
+    const rest = (x - coarse) * (x + coarse);
+    return (Math.exp((-coarse * coarse) / 2) * Math.exp(-rest / 2)) / Math.sqrt(2 * Math.PI);
+  }
+
+  // The share between 0 and x, for 0 ≤ x < 2, as a sum of positive terms, so that no digits
+  // cancel: density · (x + x³/3 + x⁵/(3·5) + x⁷/(3·5·7) + …).
+  function shareFromZero(x) {
+    let term = x;
+    let sum = x;
+    for (let n = 1; term > sum * Number.EPSILON; n += 1) {
+      term *= (x * x) / (2 * n + 1);
+      sum += term;
+    }
+    return normalDensity(x) * sum;
+  }
+
+  // The share above x, for x ≥ 2, as a continued fraction that keeps the digits of a very
+  // small result: density ÷ (x + 1/(x + 2/(x + 3/(x + …)))).
+  function shareAbove(x) {
+    let fraction = x;
+    for (let n = TAIL_FRACTION_STEPS; n >= 1; n -= 1) {
+      fraction = x + n / fraction;
+    }
+    return normalDensity(x) / fraction;
+  }
+
+  // The standard normal distribution: P is the share of all values below x, Q the share
+  // between 0 and x.
+  function normalDistribution(x) {
+    if (x.im !== 0) {
+      throw new CalcError('undefinedResult');
+    }
+    const distance = Math.abs(x.re);
+    let between = 0;
+    let outside = 0;
+    if (distance < TAIL_FRACTION_FROM) {
+      between = shareFromZero(distance);
+      outside = 0.5 - between;
+    } else {
+      outside = shareAbove(distance);
+      between = 0.5 - outside;
+    }
+    let below = outside;
+    if (x.re > 0) {
+      below = 1 - outside;
+    }
+    return { P: core.makeValue(below), Q: core.makeValue(between) };
   }
 
   // Calculates a result such as "{a} × {h} ÷ 2". The formula values are passed to the

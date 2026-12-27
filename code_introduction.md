@@ -41,6 +41,7 @@ would be a dict `{"re": 3, "im": 4}`. A value that is exact also carries its fra
 | `js/core/evaluate.js` | evaluate the tree |
 | `js/core/functions.js`, `complex.js` | the math functions |
 | `js/core/fractions.js` | exact fractions |
+| `js/core/primes.js` | prime factors, and the source of the random numbers |
 | `js/core/format.js` | write a result as text |
 | `js/core/calculate.js` | runs the steps one after the other |
 | `js/core/formulas.js` | the formulas of the key **Formulas** |
@@ -62,6 +63,7 @@ would be a dict `{"re": 3, "im": 4}`. A value that is exact also carries its fra
 | `js/ui/screen.js` | puts the user interface together and picks the language |
 | `js/app.js` | connects core, state and ui |
 | `service-worker.js`, `manifest.webmanifest` | offline and installable |
+| `legal/` | legal notice and privacy policy, two pages of German text |
 | `lib/` | the library math.js by others |
 | `tests/`, `tools/` | tests and small helper programs |
 
@@ -113,15 +115,19 @@ Everything that has to stay from one click to the next is held by the **store** 
 | `units` | the input, one **unit** per key, e.g. `["2", "×", "sin(", "3", "0"]` |
 | `cursor` | how many units are left of the cursor |
 | `justEvaluated` | whether `=` was just pressed |
+| `error` | the last error, until the next change |
 | `ans` | the last result |
 | `memory`, `variables` | the memory `M` and the variables `A` to `Y` |
-| `history` | the past calculations, newest first |
+| `history` | the past calculations, newest first, each with its angle mode |
 | `settings` | angle mode, number format, display of complex numbers, language |
 | `recentConstants` | the constants used last, newest first |
-| `showDecimal` | whether a fraction result is shown as a decimal number |
+| `formPresses` | how often **⇄** was pressed: which form of the result is shown |
+| `engShift`, `showFactors` | what the keys of ENG and the key of the prime factors did to the result |
+| `calculations` | how many calculations were taken over: each one gets new random numbers |
+| `ansBefore` | what `Ans` was before the last `=`, so that the display can still show it |
 | `formula` | the values entered for a formula, or `null` |
 | `draftingFormula` | whether a new formula is being typed |
-| `formulas` | the formulas of the user, newest first |
+| `formulas` | the formulas of the user, the one used last first |
 
 `sin(` is **one** unit. That is why **DEL** deletes it at once. `js/state/input.js` holds the
 functions that change only the input, for example `insert(input, unit)`. They do not change the old
@@ -129,9 +135,11 @@ value but return a new one.
 
 All of this is saved in the browser after every change (`localStorage`), as JSON text, like
 `json.dumps` in Python, except what belongs to the current input: `units`, `cursor`,
-`justEvaluated`, `showDecimal`, `formula` and `draftingFormula`. If the storage is blocked or
-broken, Geckulator starts with the start values. The tab ⚙ can put the settings back to these
-values (`resetSettings()`), or delete everything that was saved after asking (`resetAll()`).
+`justEvaluated`, `error`, `formPresses`, `engShift`, `showFactors`, `calculations`, `ansBefore`,
+`formula` and `draftingFormula`. If the
+storage is blocked or broken, Geckulator starts with the start values. The tab ⚙ can put the
+settings back to these values (`resetSettings()`), or delete everything that was saved after
+asking (`resetAll()`).
 
 ## 5. The path of a key press
 
@@ -162,8 +170,8 @@ app.js: equals() → evaluate()           in a formula it confirms a value, sect
 └── else:  store.acceptResult(value)   Ans, history, "justEvaluated"; is saved
 ```
 
-A key that is held for half a second does not take this path, it shows its explanation
-(section 9).
+A key that is held for 0.4 seconds does not take this path, it shows its explanation
+(section 9). The digits and operators of the number block have none: held, they type.
 
 A preview with an error shows nothing. Only `=` says what is wrong. A half typed input is not an
 error.
@@ -174,8 +182,9 @@ How does the input `2√9+|3+4i|` become the number 11? In six steps, which `cal
 `js/core/calculate.js` runs one after the other.
 
 **1. Words** (`read.js`): the input is split into numbers, symbols and names. The single keys of a
-number such as `1`, `,`, `5` are joined to `1,5` on the way. In HEX the keys write the units `h0`
-to `h9` and `hA` to `hF`, which are joined to a number such as `#1F`.
+number such as `1`, `,`, `5` are joined to `1,5` on the way, and so is a number in degrees,
+minutes and seconds such as `2°30′15″`. In HEX the keys write the units `h0` to `h9` and `hA` to
+`hF`, which are joined to a number such as `#1F`.
 
 ```
 2  √  9  +  |  3  +  4  i  |
@@ -269,13 +278,13 @@ for it in `texts.js`, in the language of the user.
 `translate.js` has a function for every level. Each one first asks the next stronger one:
 
 ```
-readSum      a + b, a − b
+readSum      a + b, a − b, a rnd b
 readProduct  a × b, a ÷ b, and "2π" without a sign
-readLink     a ∠ b, a nCr b, a nPr b, a ˣ√ b
-readFraction a ⁄ b
+readLink     a ∠ b, a nCr b, a nPr b, a mod b, a gcd b, a lcm b
+readFraction a ⁄ b, and the mixed number a⁄b⁄c
 readSigned   −a
-readPower    a ^ b
-readPostfix  a², a³, a⁻¹, a!, a%
+readPower    a ^ b, a ₐ√ b, a ₐlog b
+readPostfix  a², a³, a⁻¹, a!, a%, a°
 readPrimary  numbers, names, brackets, functions, roots
 ```
 
@@ -330,14 +339,15 @@ numbers exactly. In the console:
 1.2246467991473532e-16
 ```
 
-Geckulator shows 12 digits, so you do not see the first. For the second and other rounding noise
-there are three small rules. Small numbers are never simply set to 0, because `1e-20` is a real
-number.
+Geckulator shows 12 digits, so you do not see such a last digit, and it calculates typed numbers
+also as exact fractions (see below), so `0.1+0.2` is exactly `0.3`. For the second and other
+rounding noise there are three small rules. Small numbers are never simply set to 0, because
+`1e-20` is a real number.
 
 | Rule | where | Example |
 |---|---|---|
-| If non-integer summands cancel up to the rounding error, the sum is 0 | `addReal` in `values.js` | `0.1+0.2−0.3` is 0 |
-| A tiny real or imaginary part beside a large other one becomes 0 | `removeNoise` in `values.js` | in RAD `sin(π÷2+i)` is real, without the rule `+7.2×10⁻¹⁷i` would follow |
+| If non-integer summands cancel up to the rounding error, the sum is 0 | `addReal` in `values.js` | `√2×√2−2` is 0 |
+| A tiny real or imaginary part beside a large other one becomes 0 | `removeNoise` in `values.js` | `(3+4i)÷(0.3+0.4i)` is 10, without the rule `−7.1×10⁻¹⁶i` would follow |
 | Whole quarter turns are calculated exactly | `quarterTurns` in `functions.js` | `sin(π)` is 0 |
 
 One more trap: JavaScript knows `-0`. With it `ln(−1)` would be `−iπ` instead of `iπ`, so
@@ -351,8 +361,14 @@ can carry `exact`, its fraction as text, e.g. `'1/3'`. `fractions.js` keeps it t
 signs, percent, whole powers and counting; the arithmetic is done by the class `Fraction` of
 math.js, which works like `Fraction` of Python's module `fractions`. Roots, `sin` and the other
 functions drop it. `fraction: true` marks a value that came through the key `a/b`, only such a
-value is shown as a fraction. Without it a result is the same as with decimal numbers only: if it
-differs from the fraction by more than rounding, `exact` is dropped.
+value is shown as a fraction. But every value with `exact` takes its decimal value from the
+fraction: `67.99−67.98` is exactly `0.01`, while `float` numbers alone give `0.009999999999990905`.
+
+**Other forms.** Two more marks work like `fraction`. `mixed: true` marks a value that came
+through a mixed number: the key `a/b` twice, as in `2⁄1⁄3`, gives `2 1⁄3`. `sexagesimal: true`
+marks a value typed in degrees, minutes and seconds with the key `°′″`: `1°45′+50′` gives
+`2°35′0″`. `format.js` knows all forms of a value, and the key **⇄** goes through them:
+`core.resultForm()` picks the form for the number of presses.
 
 ## 9. The user interface
 
@@ -371,16 +387,17 @@ key has a name in `texts.js`, a screen reader reads it aloud too.
 **The middle field** has five pages, one table each in `keys.js`: the start page, and one that
 comes when you drag the field to the right, the left, down or up. `pages.js` notes where the finger
 or mouse goes down; if it comes up at least 30 pixels away, the page of that direction slides in.
-After a key the start page comes back; the digits `A` to `F` of HEX stay, and **STO** waits for a
-variable key.
+After a key the start page comes back; the digits `A` to `F` of HEX and the key `°′″` stay, and
+**STO** waits for a variable key.
 
 **The display** (`display.js`) writes every unit into its own `<span>`, so a tap finds the right
 place for the cursor. It gives what stands inside brackets a colour by the depth of the brackets.
 It also writes powers of ten as ×10 with a raised exponent: the `E` of the input and the `e` of a
 result. In the result line the power of ten has a field at the right end
 with room for two exponent digits, so the digits stay in place with and without one; only a longer
-exponent pushes them to the left. A fraction result is drawn with a bar, and every number of HEX
-has a grey `0x` in front, so a number without it is decimal. **The computer keyboard**
+exponent pushes them to the left. A fraction result is drawn with a bar, a mixed number with its
+whole part before it, and every number of HEX has a grey `0x` in front, so a number without it is
+decimal. **The computer keyboard**
 (`keyboard.js`) has a small table: which key does which action. From there on everything runs as
 with a click.
 
@@ -400,10 +417,11 @@ formulas of the user, the one used last first. Behind each built-in formula, **?
 for, how it is calculated and an example; these texts are in `texts.js`.
 
 **Holding a key.** `help.js` watches every press on the page. If a key or a constant is held for
-half a second, it shows what it does: the text of `texts.js`, an example of `examples.js` and for
+0.4 seconds, it shows what it does: the text of `texts.js`, an example of `examples.js` and for
 some keys a drawing of `drawings.js`. The box fills the room above or below the key, the display
 included, and `help.js` picks the largest size of writing that fits. The click that follows is
-swallowed, so the key does not act.
+swallowed, so the key does not act. The keys of the number block and the **?** behind a formula
+are different: holding one of them does the same as a tap.
 
 **Five languages.** `texts.js` has one block per language, all with the same names, so
 `ui.texts.errors.divisionByZero` exists in each. `screen.js` picks a block: the chosen language, or
@@ -419,10 +437,11 @@ saves all files of its list `FILES`. From then on it serves them from there, wit
 
 So that nobody gets stuck on an old version, there is `VERSION` at the top, a fingerprint of all
 files. `node tools/update-version.js` computes it again. If it is different, the browser loads the
-new files in the background, and the app shows "New version available". Only after **Reload** the
-new version runs. With a double click (`file://`) there is nothing like this.
+new files in the background, and the app shows "New version available". After **Reload**, or when
+all windows of the app were closed, the new version runs. With a double click (`file://`) there is
+nothing like this.
 
-The version number under **Help → Info**, such as 1.0.0, is another one: the author chooses it in
+The version number under **Help → Info**, such as 1.1.0, is another one: the author chooses it in
 `package.json`, and the same tool copies it into `js/ui/screen.js`.
 
 ## 11. JavaScript in this program, compared with Python
@@ -466,8 +485,8 @@ And what exists only in the browser:
 node --test
 ```
 
-checks the core, the state, the rules of the structure and that every formula is explained in all
-languages, without other packages. A test looks like this, for example:
+checks the core, the state, the rules of the structure and that every formula and constant is
+explained in all languages, without other packages. A test looks like this, for example:
 
 ```js
 test('percent', () => {
@@ -487,14 +506,15 @@ new version. It runs the app in German. Run `npm install` once before.
 ## 13. Try it yourself
 
 Work with a copy of the folder. Search the text in the given file, change it, save and reload the
-page (a double click on `index.html` is enough). First think: what will happen? The inputs are typed
-on the computer keyboard, ⏎ is the Enter key. Choose **English** first (**Hilfe** or **Help**, ⚙),
-the table shows what you see then.
+page (a double click on `index.html` is enough). With a local web server the old files keep
+showing, because the service worker delivers them: use the double click for the experiments. First
+think: what will happen? The inputs are typed on the computer keyboard, ⏎ is the Enter key. Choose
+**English** first (**Hilfe** or **Help**, ⚙), the table shows what you see then.
 
 | File | Search | Change to | Try | What happens |
 |---|---|---|---|---|
 | `js/core/format.js` | `const DIGITS = 12;` | `const DIGITS = 4;` | `2/3` ⏎, `12345` ⏎ | `0.6667` and `1.235×10⁴`. When an exponent appears also depends on the number of digits. |
-| `js/core/values.js` | `const SUM_NOISE_LIMIT = 4 * Number.EPSILON;` | `const SUM_NOISE_LIMIT = 0;` | `0.1+0.2-0.3` ⏎ | `5.55111512313×10⁻¹⁷` instead of `0`. Now you see the rounding noise. |
+| `js/core/values.js` | `const SUM_NOISE_LIMIT = 4 * Number.EPSILON;` | `const SUM_NOISE_LIMIT = 0;` | `2^0.5*2^0.5-2` ⏎ | `4.4408920985×10⁻¹⁶` instead of `0`. Now you see the rounding noise of √2 × √2 (`2^0.5` is √2). |
 | `js/core/translate.js` | `if (right.percentOf !== null) {` | `if (false) {` | `200+10%` ⏎ | `200.1` instead of `220`. Without this line `%` is only "divided by 100". |
 | `js/ui/texts.js` | `decimalMark: '.',` (the first one, in `english`) | `decimalMark: ',',` | `1/4` ⏎ | `0,25`, and the key `.` now shows `,`. The mark belongs to the language. |
 | `js/core/evaluate.js` | `['ten', makeValue(10)],` | `['ten', makeValue(2)],` | `10ˣ`, `3` ⏎ | `8`, although `10^(3` is written above. Display and calculation are separate. |
@@ -509,15 +529,16 @@ that `VERSION` no longer fits, until you run `node tools/update-version.js`. The
 which tests check exactly what you changed. The experiments in `js/ui` cause none, because the tests
 with Node do not draw the user interface.
 
-### A larger project: the key `round`
+### A larger project: the key `near`
 
-A key that rounds to whole numbers needs four changes.
+A key that rounds to the nearest whole number needs four changes. (The calculator has the key
+`rnd` for rounding to a number of places; this one is only for practice.)
 
 In `js/core/functions.js` put the function before `core.FUNCTIONS = new Map(`, and in the list below
-it the entry `round,` after `cos,`:
+it the entry `nearest,` after `cos,`:
 
 ```js
-  function round(angleMode, a) {
+  function nearest(angleMode, a) {
     return makeValue(Math.round(a.re), Math.round(a.im));
   }
 ```
@@ -525,28 +546,28 @@ it the entry `round,` after `cos,`:
 In `js/core/read.js`, above `for (const name of ['ln', 'log', 'abs', 'arg']) {`, the name:
 
 ```js
-  addSymbols('function', 'round', ['round']);
+  addSymbols('function', 'nearest', ['near']);
 ```
 
-In `js/ui/keys.js` on the page `right`, below `permutations`, the key:
+In `js/ui/keys.js` on the page `left`, below `tanh`, the key:
 
 ```js
-        key('round', 1, 4, 'round', ['insert', 'round(']),
+        key('nearest', 2, 4, 'near', ['insert', 'near(']),
 ```
 
 And in `js/ui/texts.js`, under `keyNames` of every language, its name for screen readers, and under
 `help.keys` one sentence that shows while the key is held, for example
-`round: 'Rounds to a whole number.',`:
+`nearest: 'Rounds to the nearest whole number.',`:
 
 ```js
-      round: 'Runden',      // german
-      round: 'Round',       // english
-      round: 'Redondear',   // spanish
-      round: 'Arrondir',    // french
-      round: '取整',        // chinese
+      nearest: 'Auf ganze Zahl runden',    // german
+      nearest: 'Round to a whole number',  // english
+      nearest: 'Redondear a un entero',    // spanish
+      nearest: 'Arrondir à l’entier',      // french
+      nearest: '取整',                      // chinese
 ```
 
-Drag the middle field to the left, press `round` and type `2.5` ⏎: you get `3`, with `-2.5` you
+Drag the middle field to the right, press `near` and type `2.5` ⏎: you get `3`, with `-2.5` you
 get `-2`, with `2.4+3.6i` you get `2+4i`. Why does `-2.5` become `-2` and not `-3`? And how would
 you change that?
 
@@ -577,7 +598,9 @@ key is not checked yet, until it is in `KEY_CHECKS` in `tests/browser/run.js`.
 | exact | the exact fraction of a value, e.g. `'1/3'` | exakter Bruch |
 | precedence, rank | what binds stronger, how strongly a part binds | Vorrang, Rang |
 | percentOf | the part is "something %" | Prozentwert |
-| angleMode | degrees or radians, `DEG` or `RAD` | Winkelmaß |
+| angleMode | degrees, radians or gon: `DEG`, `RAD` or `GON` | Winkelmaß |
+| form | how a result is written: fraction, mixed number, degrees with minutes and seconds, decimal | Schreibweise |
+| sexagesimal | in sixtieths: degrees, minutes, seconds | Grad, Minute, Sekunde |
 | context | what the core needs besides the input: angle mode, `Ans`, variables | Kontext |
 | action | what a key does, e.g. `['insert', '7']` | Aktion |
 | view | the constants, history, formulas or guide in place of the keys | Ansicht |

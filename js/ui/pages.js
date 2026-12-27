@@ -93,13 +93,17 @@
       button.setAttribute('aria-label', `${ui.texts.keyNames[id]}: ${value.textContent}`);
     }
 
-    function inHex() {
-      return screenData !== null && screenData.numberFormat === 'hex';
+    // The number format decides which keys are locked, e.g. the digits of HEX.
+    function numberFormat() {
+      if (screenData === null) {
+        return 'normal';
+      }
+      return screenData.numberFormat;
     }
 
     // Writes the values on the variable keys and on MR.
     function showValues() {
-      ui.showLocked(field, inHex());
+      ui.showLocked(field, numberFormat());
       if (screenData === null) {
         return;
       }
@@ -137,7 +141,7 @@
 
     // A key of the middle field; STO waits here for a variable key.
     function press(key) {
-      if (ui.isLocked(key, inHex())) {
+      if (ui.isLocked(key, numberFormat())) {
         return;
       }
       if (key.action[0] === 'storeMode') {
@@ -213,6 +217,9 @@
       }
     });
     field.addEventListener('pointerdown', pointerDown);
+    // After a fast swipe Chrome waits for the end of a scroll that touch-action does not even
+    // allow, and sends no click for the next tap. Without scrolling there is nothing to wait for.
+    field.addEventListener('touchmove', (event) => event.preventDefault(), { passive: false });
     // "true": before the click reaches the key.
     field.addEventListener('click', click, true);
     field.addEventListener('contextmenu', (event) => event.preventDefault());
@@ -220,6 +227,14 @@
     window.addEventListener('pointercancel', () => {
       pressStart = null;
     });
+    // The end of a press in another window or tab does not arrive here.
+    window.addEventListener('blur', () => {
+      pressStart = null;
+    });
+    // Every new press ends the waiting for the click of the last swipe, also beside the field.
+    document.addEventListener('pointerdown', () => {
+      swallowClick = false;
+    }, true);
 
     return {
       // In the current language.
@@ -231,6 +246,20 @@
         if (page !== 'start') {
           show('start');
         }
+      },
+      // A variable typed on the computer keyboard after STO; returns true if it was taken.
+      storeTyped([name, unit]) {
+        const isVariable = keyButton(`variable${unit}`) !== null;
+        if (!storing || name !== 'insert' || !isVariable) {
+          return false;
+        }
+        onStore(unit);
+        show('start');
+        return true;
+      },
+      // The explanation of a held key is shown: moving away is no swipe any more.
+      forgetSwipe() {
+        pressStart = null;
       },
       // Any other key ends STO.
       cancelStore() {

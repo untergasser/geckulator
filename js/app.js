@@ -21,14 +21,34 @@
   // The id of the formulas that the user wrote.
   const OWN_FORMULA = 'own';
 
-  // What the core needs besides the input.
+  // The random numbers of the key "rand" start from a new seed for each calculation that is
+  // taken over. Until then they repeat, so that the preview and "=" show the same number.
+  const SEED_RANGE = 2 ** 32;
+  let randomSeed = Math.random() * SEED_RANGE;
+  let seededFor = 0;
+
+  function randomFor(calculations) {
+    if (calculations !== seededFor) {
+      seededFor = calculations;
+      randomSeed = Math.random() * SEED_RANGE;
+    }
+    return core.randomSource(randomSeed);
+  }
+
+  // What the core needs besides the input. After going back from the results of a formula, Ans
+  // still means the value from before them.
   function calculationContext() {
-    const { settings, ans, variables, memory } = store.getState();
-    return {
+    const { settings, ans, variables, memory, formula, calculations } = store.getState();
+    const context = {
       angleMode: settings.angleMode,
       ans,
       variables: { ...variables, [core.MEMORY_NAME]: memory },
+      random: randomFor(calculations),
     };
+    if (formula !== null && formula.ansBefore !== null) {
+      context.ans = formula.ansBefore;
+    }
+    return context;
   }
 
   // Keeps an error of the core in the store.
@@ -53,9 +73,16 @@
       return null;
     }
     const value = calculateInput();
-    if (value !== null) {
-      store.acceptResult(value);
+    if (value === null) {
+      return null;
     }
+    // HEX shows whole numbers only; like after every error, nothing is saved.
+    const problem = core.hexProblem(value);
+    if (store.getState().settings.numberFormat === 'hex' && problem !== null) {
+      store.showError({ code: problem });
+      return null;
+    }
+    store.acceptResult(value);
     return value;
   }
 
@@ -210,7 +237,7 @@
     }
   }
 
-  // In a formula, ◀ goes back one variable.
+  // In a formula, ◂ goes back one variable.
   function moveCursor(steps) {
     const { formula } = store.getState();
     if (formula !== null && formula.index > 0 && steps < 0) {
@@ -235,6 +262,10 @@
   // Every action of the ui, e.g. ["insert", "7"] or ["memory", "add"].
   const ACTIONS = {
     insert: store.insert,
+    sexagesimal: store.insertSexagesimal,
+    angleUnit: store.insertAngleUnit,
+    shiftEng: store.shiftEng,
+    factors: store.toggleFactors,
     delete: deleteBackward,
     deleteForward: store.deleteForward,
     clear,
@@ -244,7 +275,7 @@
     newFormula: store.startDraft,
     deleteFormula: store.deleteFormula,
     toggleSign: store.toggleSign,
-    toggleDecimal: store.toggleDecimal,
+    nextForm: store.nextForm,
     insertConstant,
     moveCursor,
     setCursor: store.setCursor,
@@ -276,9 +307,20 @@
     formulas: core.FORMULAS,
   });
 
-  // The result line of a value; HEX shows whole numbers only.
-  function valueResult(kind, value, formatOptions) {
-    const text = core.format(value, formatOptions);
+  // The result line of a value: as its prime factors if their key asked for them, else in the
+  // form that the key ⇄ has chosen and with the exponent that the keys of ENG have shifted.
+  // HEX shows whole numbers only.
+  function valueResult(kind, value, formatOptions, current) {
+    if (current.showFactors) {
+      const factors = core.factorsText(value);
+      if (factors === null) {
+        return { kind: 'error', code: 'noFactors' };
+      }
+      return { kind, text: factors };
+    }
+    const form = core.resultForm([value], current.formPresses);
+    const shown = { ...formatOptions, form, engShift: current.engShift };
+    const text = core.format(value, shown);
     if (text !== null) {
       return { kind, text };
     }
@@ -291,7 +333,6 @@
   // The result line: { kind, text }, or { kind: "error", code, detail }. The other kinds are
   // "final" after "=", "preview" while typing, "hint" in a new formula, and "empty".
   function resultData(current, formatOptions) {
-    const options = { ...formatOptions, showFractions: !current.showDecimal };
     if (current.error !== null) {
       return { kind: 'error', code: current.error.code, detail: current.error.detail };
     }
@@ -299,11 +340,11 @@
       return { kind: 'hint', text: '' };
     }
     if (current.justEvaluated) {
-      return valueResult('final', current.ans, options);
+      return valueResult('final', current.ans, formatOptions, current);
     }
     const answer = core.calculate(current.units, calculationContext());
     if (answer.ok) {
-      return valueResult('preview', answer.value, options);
+      return valueResult('preview', answer.value, formatOptions, current);
     }
     // Unfinished or wrong input shows its error only after "=".
     return { kind: 'empty', text: '' };
@@ -319,6 +360,15 @@
     return core.format(value, formatOptions) ?? core.format(value, decimalOptions);
   }
 
+  // The value that Ans stands for in the input line: after "=" still the one the line was
+  // calculated with, else the one the next calculation uses.
+  function ansOfInput(current) {
+    if (current.justEvaluated && current.ansBefore !== null) {
+      return current.ansBefore;
+    }
+    return calculationContext().ans;
+  }
+
   // The entry of a formula with the values and results as texts, or null.
   function formulaData(current, formatOptions) {
     if (current.formula === null) {
@@ -330,9 +380,11 @@
     if (id !== OWN_FORMULA) {
       ({ template, variables } = formulaById(id));
     }
-    const resultOptions = { ...formatOptions, showFractions: !current.showDecimal };
     let resultTexts = null;
     if (results !== null) {
+      // All results change their form together.
+      const form = core.resultForm(results.map((result) => result.value), current.formPresses);
+      const resultOptions = { ...formatOptions, form };
       resultTexts = results.map(({ symbol, value }) => ({
         symbol,
         text: formatted(value, resultOptions),
@@ -353,10 +405,16 @@
   function buildScreenData() {
     const current = store.getState();
     const { settings, memory } = current;
+    // "auto" shows all digits, a number rounds the display to so many places.
+    let places = null;
+    if (settings.decimals !== 'auto') {
+      places = settings.decimals;
+    }
     const formatOptions = {
       numberFormat: settings.numberFormat,
       complexFormat: settings.complexFormat,
       angleMode: settings.angleMode,
+      places,
       decimalMark: ui.texts.decimalMark,
       hexPrefix: ui.HEX_MARK,
     };
@@ -375,13 +433,21 @@
       angleMode: settings.angleMode,
       numberFormat: settings.numberFormat,
       complexFormat: settings.complexFormat,
+      // The places that the display rounds to, or null.
+      places,
       settings,
       recentConstants: current.recentConstants,
       ans: formatted(current.ans, formatOptions),
+      // Written in place of the unit "Ans" in the input line.
+      inputAns: formatted(ansOfInput(current), formatOptions),
       memorySet,
       history: current.history.map((entry) => ({
         units: entry.units,
         text: formatted(entry.value, formatOptions),
+        // Entries of older versions have none.
+        angleMode: entry.angleMode ?? null,
+        // What Ans was, if the entry uses it; null for entries without it.
+        ansText: formatted(entry.ans, formatOptions),
       })),
       variables: core.VARIABLE_NAMES.map((name) => ({
         name,

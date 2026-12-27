@@ -26,11 +26,6 @@
 
   // A variable or result in a template, "^" raises it: "{p}" or "^{n}".
   const SLOT_PATTERN = /(\^?\{[^}]+\})/;
-  // A value that needs no brackets in a formula.
-  const PLAIN_NUMBER_PATTERN = /^(\d+([.,]\d+)?|0x[0-9A-F]+)$/;
-  // In a formula of the user, a value can stand between these without brackets.
-  const OPERATORS = ['+', '−', '×', '÷', '⁄', '^', '∠', 'nCr', 'nPr', 'ˣ√', ';'];
-  const POSTFIX = ['²', '³', '⁻¹', '!', '%'];
 
   function createElement(tag, className, ...content) {
     const element = document.createElement(tag);
@@ -47,26 +42,6 @@
     return ui.texts.formulas.symbols[id] ?? id;
   }
 
-  // A value in a formula, in brackets if its place needs them or it is no plain number.
-  function valueElement(text, needsBrackets) {
-    const value = createElement('span', '');
-    ui.drawValue(value, text);
-    if (PLAIN_NUMBER_PATTERN.test(text) && !needsBrackets) {
-      return value;
-    }
-    return createElement('span', '', '(', value, ')');
-  }
-
-  // True if a value at this place would read as one with its neighbour, as in "5²5".
-  function touches(units, index) {
-    const before = units[index - 1];
-    const after = units[index + 1];
-    const freeBefore = before === undefined || before.endsWith('(') || OPERATORS.includes(before);
-    const endsAfter = after === undefined || after === ')';
-    const freeAfter = endsAfter || OPERATORS.includes(after) || POSTFIX.includes(after);
-    return !freeBefore || !freeAfter;
-  }
-
   // A variable or result of the template, or a constant such as "{const:NA}".
   function slotElement(formula, id, needsBrackets = false) {
     const constant = ui.constantOf(id);
@@ -78,7 +53,7 @@
       return createElement('span', '', symbolOf(id));
     }
     if (index < formula.index) {
-      return valueElement(formula.values[index], needsBrackets);
+      return ui.valueElement(formula.values[index], needsBrackets);
     }
     const variable = createElement('span', 'formula-variable', symbolOf(id));
     if (index === formula.index) {
@@ -95,7 +70,8 @@
       const name = formula.units[position];
       if (formula.variables.includes(name)) {
         unit.classList.remove('variable');
-        unit.replaceChildren(slotElement(formula, name, touches(formula.units, position)));
+        const needsBrackets = ui.touchesNeighbour(formula.units, position);
+        unit.replaceChildren(slotElement(formula, name, needsBrackets));
       }
     }
   }
@@ -117,7 +93,7 @@
       }
       const content = slotElement(formula, part.slice(part.indexOf('{') + 1, -1));
       if (part.startsWith('^')) {
-        return createElement('sup', '', content);
+        return createElement('sup', '', ui.createCaret(), content);
       }
       return content;
     });
@@ -175,7 +151,7 @@
 
     // Closes the list, then does the action.
     function choose(...action) {
-      view.close();
+      view.close({ chosen: true });
       onAction(...action);
     }
 
@@ -208,7 +184,8 @@
       start.append(name, formulaSymbols('span', 'formula-text', formula));
       const help = ui.createButton('entry-help', '?', () => explain(formula.id));
       help.dataset.focus = `explain-${formula.id}`;
-      help.dataset.help = 'formulaHelp';
+      // Holding it does the same as a tap, see help.js.
+      help.dataset.hold = 'tap';
       help.setAttribute('aria-label', `${ui.texts.formulas.explain}: ${title}`);
       return createElement('li', 'entry', start, help);
     }
@@ -220,7 +197,10 @@
       const text = createElement('span', 'formula-own');
       ui.drawUnits(text, formula.units);
       load.append(text);
-      const remove = ui.createButton('entry-remove', '', () => onAction('deleteFormula', index));
+      const remove = ui.createButton('entry-remove', '', () => {
+        onAction('deleteFormula', index);
+        ui.ignoreSecondClick();
+      });
       remove.setAttribute('aria-label', ui.texts.formulas.remove);
       remove.dataset.focus = `remove-own-${index}`;
       remove.append(ui.boxedCross());

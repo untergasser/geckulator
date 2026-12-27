@@ -5,13 +5,13 @@
  *
  * Task: stores all files of the app on first load and serves them from there, so
  * the app works offline. A new VERSION is loaded completely in the background and
- * takes over when the user agrees ("Reload").
+ * takes over when the user agrees ("Reload") or when all windows of the app were closed.
  * Not here: no page logic (js/ui/updates.js shows the offer to reload).
  */
 'use strict';
 
 // Must change whenever one of the files changes: node tools/update-version.js
-const VERSION = 'ab6a6c25cfd1';
+const VERSION = '0c303017c717';
 
 // All paths are relative, so the app can live in a subfolder.
 const FILES = [
@@ -26,6 +26,7 @@ const FILES = [
   'js/core/translate.js',
   'js/core/complex.js',
   'js/core/fractions.js',
+  'js/core/primes.js',
   'js/core/functions.js',
   'js/core/check.js',
   'js/core/evaluate.js',
@@ -58,6 +59,8 @@ const FILES = [
   'icons/gecko.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',
+  'legal/impressum.html',
+  'legal/privacy.html',
 ];
 
 // Other apps on the same server may use caches too, so ours have a prefix.
@@ -69,6 +72,10 @@ async function storeAllFiles() {
   const cache = await caches.open(CACHE_NAME);
   // "reload" skips the HTTP cache of the browser, so every file is really new.
   await cache.addAll(FILES.map((file) => new Request(file, { cache: 'reload' })));
+  // Another version that took over meanwhile has removed this cache: try again later.
+  if (!(await caches.has(CACHE_NAME))) {
+    throw new Error('The files were removed while loading');
+  }
 }
 
 // Removes the files of older versions.
@@ -80,14 +87,27 @@ async function deleteOldCaches() {
   }
 }
 
-// The stored file; only unknown requests go to the network.
+// True for the files of the app, with or without "?..." behind.
+function isOwnFile(request) {
+  const address = new URL(request.url);
+  address.search = '';
+  address.hash = '';
+  return FILES.some((file) => new URL(file, self.registration.scope).href === address.href);
+}
+
+// The stored file; only unknown requests go to the network. An own file that is missing,
+// because another app of this server has emptied the storage, is stored again.
 async function fromCacheFirst(request) {
   const cache = await caches.open(CACHE_NAME);
   const stored = await cache.match(request, { ignoreSearch: true });
   if (stored) {
     return stored;
   }
-  return fetch(request);
+  const response = await fetch(request);
+  if (response.ok && isOwnFile(request)) {
+    await cache.put(request, response.clone());
+  }
+  return response;
 }
 
 self.addEventListener('install', (event) => {
@@ -101,7 +121,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method === 'GET') {
-    event.respondWith(fromCacheFirst(event.request));
+    // If the storage of the browser is broken, the app still works online.
+    event.respondWith(fromCacheFirst(event.request).catch(() => fetch(event.request)));
   }
 });
 

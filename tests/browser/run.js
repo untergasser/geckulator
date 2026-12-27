@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Task: starting over file:// and http, every key, calculations with the keys and
- * the computer keyboard, fractions, formulas with their explanations and HEX, resetting,
- * screen sizes in light and dark, offline use, new versions, installing and a broken
+ * the computer keyboard, fractions and mixed numbers, degrees with minutes and seconds,
+ * the angle modes, formulas with their explanations and HEX, resetting, screen sizes in
+ * light and dark, offline use, new versions, the legal pages, installing and a broken
  * storage.
  * Run with:   npm install   and then   node tests/browser/run.js
  * Settings:   SCREENSHOTS=folder (default test-results/),
@@ -117,6 +118,13 @@ async function press(page, ...ids) {
   const places = await placesOfKeys(page);
   for (const id of ids) {
     const place = places[id];
+    const shown = await pageName(page);
+    const isOnPage = place === 'start' || SWIPES[place] !== undefined;
+    if (isOnPage && shown !== place && shown !== 'start') {
+      // Another page stayed after its key, e.g. after "°′″": drag it back first.
+      const [dx, dy] = SWIPES[shown];
+      await swipe(page, [-dx, -dy]);
+    }
     if (SWIPES[place] && (await pageName(page)) !== place) {
       await swipe(page, SWIPES[place]);
     }
@@ -180,7 +188,7 @@ test('starts over file:// without errors', async () => {
   await openGuide(page, 'tabInstall');
   assert.match(await text(page, '#guide .view-content'), /nicht installieren/);
   const link = await page.getAttribute('#guide .view-content a', 'href');
-  assert.equal(link, 'https://untergasser.github.io/geckulator/');
+  assert.equal(link, 'https://www.geckulator.com/');
   await page.screenshot({ path: `${SCREENSHOTS}/install-file.png` });
   assert.deepEqual(problems, []);
   assert.deepEqual(requests.filter((url) => !url.startsWith('file:')), []);
@@ -247,17 +255,25 @@ const KEY_CHECKS = [
   [['exp', 'digit1'], 'e^(1', '2,71828182846'],
   [['exp10', 'digit2'], '10^(2', '100'],
   [['exp2', 'digit3'], '2^(3', '8'],
-  [['log2', 'digit8'], 'log₂(8', '3'],
-  [['logBase', 'digit8', 'semicolon', 'digit2'], 'log(8;2', '3'],
+  [['log2', 'digit8'], '₂log(8', '3'],
+  [['digit2', 'logBase', 'digit8'], '2ₐlog8', '3'],
   [['digit4', 'reciprocal'], '4⁻¹', '0,25'],
   [['digit2', 'cube'], '2³', '8'],
-  [['cbrt', 'digit8'], '³√(8', '2'],
-  [['digit3', 'root', 'digit8'], '3ˣ√8', '2'],
+  [['cbrt', 'digit8'], '₃√(8', '2'],
+  [['digit3', 'root', 'digit8'], '3ₐ√8', '2'],
   [['digit5', 'factorial'], '5!', '120'],
+  // The German words for the greatest common divisor and the least common multiple.
+  [['digit1', 'digit2', 'gcd', 'digit1', 'digit8'], '12ggT18', '6'],
+  [['digit4', 'lcm', 'digit6'], '4kgV6', '12'],
+  [['int', 'digit2', 'comma', 'digit7'], 'Int(2,7', '2'],
+  [['digit7', 'remainder', 'digit3'], '7mod3', '1'],
+  [['digit1', 'divide', 'digit3', 'round', 'digit2'], '1÷3rnd2', '0,33'],
+  [['sin', 'digit3', 'digit0', 'angleUnit'], 'sin(30deg', '0,5'],
   [['digit5', 'combinations', 'digit2'], '5nCr2', '10'],
   [['digit5', 'permutations', 'digit2'], '5nPr2', '20'],
   [['digit1', 'fraction', 'digit3'], '1⁄3', '1⁄3'],
   [['digit1', 'fraction', 'digit3', 'decimal'], '1⁄3', '0,333333333333'],
+  [['digit2', 'sexagesimal', 'digit3', 'digit0', 'sexagesimal'], '2°30′', '2°30′0″'],
   [['i', 'multiply', 'i'], 'i×i', '-1'],
   [['digit5', 'polar', 'digit9', 'digit0'], '5∠90', '5i'],
   [['abs', 'digit3', 'add', 'digit4', 'i'], 'abs(3+4i', '5'],
@@ -267,7 +283,8 @@ const KEY_CHECKS = [
   [['e'], 'e', '2,71828182846'],
   [['re', 'digit3', 'add', 'digit4', 'i'], 'Re(3+4i', '3'],
   [['im', 'digit3', 'add', 'digit4', 'i'], 'Im(3+4i', '4'],
-  [['digit6', 'equals', 'ans'], 'Ans', '6'],
+  // The input line shows the value of Ans.
+  [['digit6', 'equals', 'ans'], '6', '6'],
   [['variableA'], 'A', 'Leere Variable: A'],
   [['variableB'], 'B', 'Leere Variable: B'],
   [['variableC'], 'C', 'Leere Variable: C'],
@@ -287,6 +304,8 @@ const SPECIAL_KEYS = [
   'history', 'guide', 'angle', 'format', 'memoryRecall', 'memoryStore', 'memoryAdd',
   'memorySubtract', 'memoryClear', 'complexFormat', 'store', 'clearVariables', 'equals',
   'constants', 'formulas', 'hexA', 'hexB', 'hexC', 'hexD', 'hexE', 'hexF',
+  // In their own test below.
+  'random', 'factors', 'engLeft', 'engRight',
 ];
 
 test('every key has its effect', async () => {
@@ -326,6 +345,9 @@ test('views, modes, memory and variables', async () => {
   await press(page, 'angle');
   assert.equal(await angleMode(page), 'RAD');
   assert.equal(await calculate(page, 'sin', 'pi'), '0');
+  await press(page, 'angle');
+  assert.equal(await angleMode(page), 'GON');
+  assert.equal(await calculate(page, 'sin', ...digits(100)), '1');
   await press(page, 'angle');
   assert.equal(await angleMode(page), 'DEG');
 
@@ -403,6 +425,9 @@ test('the settings tab changes the modes', async () => {
   await page.click('.choice[data-value="RAD"]');
   assert.equal(await page.getAttribute('.choice[data-value="RAD"]', 'aria-pressed'), 'true');
   assert.equal(await angleMode(page), 'RAD');
+  await page.click('.choice[data-value="GON"]');
+  assert.equal(await page.getAttribute('.choice[data-value="RAD"]', 'aria-pressed'), 'false');
+  assert.equal(await angleMode(page), 'GON');
   await page.screenshot({ path: `${SCREENSHOTS}/settings.png` });
   await context.close();
 });
@@ -446,6 +471,140 @@ test('the settings tab resets the settings or, after asking, everything', async 
   assert.match(await text(page, '#history'), /Noch nichts berechnet/);
   await page.click('#history .view-close');
   assert.equal(await calculate(page, 'variableA'), 'Leere Variable: A');
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+// Presses the mouse on an element and keeps it down.
+async function hold(page, selector, milliseconds = 600) {
+  const box = await page.locator(selector).boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(milliseconds);
+}
+
+test('held long, the number block types, other keys explain, "?" opens its formula', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  await hold(page, '[data-key="digit7"]');
+  assert.equal(await input(page), '7', 'typed while the key is still held');
+  assert.equal(await isHidden(page, '#help'), true, 'no explanation');
+  await page.mouse.up();
+  assert.equal(await input(page), '7', 'and only once');
+  for (const id of ['add', 'digit8', 'equals']) {
+    await hold(page, `[data-key="${id}"]`);
+    await page.mouse.up();
+  }
+  assert.equal(await result(page), '15');
+  // A key above the number block explains itself and does not act.
+  await press(page, 'clear');
+  await hold(page, '[data-key="sin"]');
+  assert.equal(await isHidden(page, '#help'), false);
+  assert.notEqual(await text(page, '#help .help-text'), '');
+  await page.mouse.up();
+  assert.equal(await isHidden(page, '#help'), true);
+  assert.equal(await input(page), '');
+  // The "?" behind a formula: holding it opens the explanation, like a tap.
+  await press(page, 'formulas');
+  await hold(page, '[data-focus="explain-pq"]');
+  assert.equal(await text(page, '.explanation-title'), 'pq-Formel');
+  assert.equal(await isHidden(page, '#help'), true);
+  await page.mouse.up();
+  assert.equal(await text(page, '.explanation-title'), 'pq-Formel', 'lifting does no more');
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('raised and lowered signs of keys and of the input line are written larger', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  // The class and the text of each sign, and whether it is larger than the text around it.
+  const marks = (selector) =>
+    page.$$eval(`${selector} [class^="mark-"]`, (elements) =>
+      elements.map((element) => {
+        const size = (node) => parseFloat(getComputedStyle(node).fontSize);
+        const larger = size(element) > size(element.parentElement);
+        return [element.className, element.textContent, larger];
+      }),
+    );
+  assert.deepEqual(await marks('[data-key="power"]'), [['mark-raised', 'ˣ', true]]);
+  assert.deepEqual(await marks('[data-key="square"]'), [['mark-raised', '²', true]]);
+  assert.deepEqual(await marks('[data-key="decimal"]'), [['mark-fraction', '½', true]]);
+  assert.equal(await text(page, '[data-key="decimal"]'), '½⇄0,5');
+  await swipe(page, SWIPES.left);
+  assert.deepEqual(await marks('[data-key="root"]'), [['mark-lowered', 'ₐ', true]]);
+  assert.deepEqual(await marks('[data-key="logBase"]'), [['mark-lowered', 'ₐ', true]]);
+  await swipe(page, [-SWIPES.left[0], 0]);
+  await swipe(page, SWIPES.right);
+  assert.deepEqual(await marks('[data-key="cbrt"]'), [['mark-lowered', '₃', true]]);
+  await swipe(page, [-SWIPES.right[0], 0]);
+  await swipe(page, SWIPES.complex);
+  assert.deepEqual(await marks('[data-key="log2"]'), [['mark-lowered', '₂', true]]);
+  await press(page, 'digit2', 'logBase', 'digit8', 'square');
+  assert.equal(await input(page), '2ₐlog8²');
+  const expected = [
+    ['mark-lowered', 'ₐ', true],
+    ['mark-raised', '²', true],
+  ];
+  assert.deepEqual(await marks('#input'), expected);
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('random number, prime factors, the keys of ENG and the places behind the comma', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  // The preview shows the random number that "=" takes; "=" again rolls anew.
+  await press(page, 'random');
+  const preview = await result(page);
+  assert.match(preview, /^0(,\d{1,3})?$/);
+  await press(page, 'equals');
+  assert.equal(await result(page), preview);
+  const seen = new Set([preview]);
+  for (let count = 0; count < 5; count += 1) {
+    await press(page, 'equals');
+    seen.add(await result(page));
+  }
+  assert.equal(seen.size > 1, true, 'new numbers');
+  // The key of the prime factors shows the result as their product, and as a number again.
+  await press(page, 'clear', ...digits(360), 'equals', 'factors');
+  assert.equal(await result(page), '2³×3²×5');
+  await press(page, 'factors');
+  assert.equal(await result(page), '360');
+  await press(page, 'clear', 'digit2', 'comma', 'digit5', 'equals', 'factors');
+  assert.match(await result(page), /Primfaktoren nur für ganze Zahlen/);
+  // The keys of ENG are locked in the other formats; in ENG they move the comma.
+  await press(page, 'clear', ...digits(12345), 'equals');
+  await swipe(page, SWIPES.left);
+  assert.equal(await page.getAttribute('[data-key="engLeft"]', 'aria-disabled'), 'true');
+  // A locked key is not clicked by itself: the click is forced, and nothing happens.
+  await page.click('[data-key="engLeft"]', { force: true });
+  assert.equal(await result(page), '12345');
+  await press(page, 'format', 'format');
+  assert.equal(await numberFormat(page), 'ENG');
+  assert.equal(await result(page), '12,345×10^3');
+  await press(page, 'engLeft');
+  assert.equal(await result(page), '0,012345×10^6');
+  assert.equal(await pageName(page), 'left', 'the page stays for the next press');
+  await press(page, 'engRight', 'engRight');
+  assert.equal(await result(page), '12345');
+  await press(page, 'format', 'format');
+  assert.equal(await numberFormat(page), 'NORM');
+  // The setting "places behind the comma" rounds what is shown, not what is calculated.
+  await openGuide(page, 'tabSettings');
+  await page.click('[data-focus="decimals-2"]');
+  await page.click('#guide .view-close');
+  assert.equal(await numberFormat(page), 'NORM₂');
+  const isCut = await page.locator('[data-key="format"]').evaluate(
+    (key) => key.scrollWidth > key.clientWidth,
+  );
+  assert.equal(isCut, false, 'the longer label fits its key');
+  await press(page, 'clear', 'digit1', 'divide', 'digit3', 'equals');
+  assert.equal(await result(page), '0,33');
+  await press(page, 'multiply', 'digit3', 'equals');
+  assert.equal(await input(page), '0,33×3');
+  assert.equal(await result(page), '1,00');
+  await page.screenshot({ path: `${SCREENSHOTS}/places.png` });
+  // After a reload the setting is still there.
+  await page.reload();
+  assert.equal(await numberFormat(page), 'NORM₂');
   await context.close();
   assert.deepEqual(problems, []);
 });
@@ -509,7 +668,7 @@ test('after "=", errors and the preview', async () => {
   await press(page, 'equals');
   assert.equal(await page.getAttribute('#result', 'class'), 'result final');
   await press(page, 'add', 'digit1', 'equals');
-  assert.equal(await input(page), 'Ans+1');
+  assert.equal(await input(page), '42+1');
   assert.equal(await result(page), '43');
   await press(page, 'digit9');
   assert.equal(await input(page), '9');
@@ -521,6 +680,49 @@ test('after "=", errors and the preview', async () => {
   await press(page, 'delete', 'delete', 'digit3', 'equals');
   assert.equal(await result(page), '6');
   await context.close();
+});
+
+test('the input line and the history show the value in place of Ans', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  await press(page, 'digit2', 'add', 'digit3', 'equals', 'multiply');
+  assert.equal(await input(page), '5×');
+  await press(page, 'digit2', 'equals');
+  assert.equal(await input(page), '5×2', 'the line that was calculated keeps its value');
+  assert.equal(await result(page), '10');
+  // "=" again calculates with the new Ans.
+  await press(page, 'equals');
+  assert.equal(await input(page), '10×2');
+  assert.equal(await result(page), '20');
+  // What is no plain number stands in brackets.
+  await press(page, 'clear', 'digit0', 'subtract', 'digit5', 'equals', 'square');
+  assert.equal(await input(page), '(-5)²');
+  assert.equal(await result(page), '25');
+  await press(page, 'clear', 'digit1', 'fraction', 'digit3', 'equals');
+  await press(page, 'multiply', 'digit3', 'equals');
+  assert.equal(await input(page), '(1⁄3)×3');
+  assert.equal(await result(page), '1');
+  // A number beside it must not read as one with it.
+  await press(page, 'clear', 'digit7', 'equals', 'clear', 'digit2', 'ans');
+  assert.equal(await input(page), '2(7)');
+  assert.equal(await result(page), '14');
+  // The value is written with 12 digits, but the calculation uses the exact one.
+  await press(page, 'clear', 'sqrt', 'digit2', 'equals', 'square');
+  assert.equal(await input(page), '1,41421356237²');
+  assert.equal(await result(page), '2');
+  // DEL removes the value as one sign.
+  await press(page, 'delete', 'delete');
+  assert.equal(await input(page), '');
+  // The history shows what Ans was in each calculation, also after a reload.
+  const expressions = () =>
+    page.$$eval('#history .entry-expression', (elements) =>
+      elements.map((element) => element.textContent),
+    );
+  const expected = ['√(2', '7', '(1⁄3)×3', '1⁄3', '0−5', '10×2', '5×2', '2+3'];
+  await press(page, 'history');
+  assert.deepEqual(await expressions(), expected);
+  await page.screenshot({ path: `${SCREENSHOTS}/ans-value.png` });
+  await context.close();
+  assert.deepEqual(problems, []);
 });
 
 test('table values with the computer keyboard', async () => {
@@ -664,8 +866,77 @@ test('fraction results, also as decimal numbers and with Ans', async () => {
   await press(page, 'decimal');
   assert.equal(await result(page), '5⁄6');
   await press(page, 'add', 'digit1', 'fraction', 'digit6', 'equals');
-  assert.equal(await input(page), 'Ans+1⁄6');
+  assert.equal(await input(page), '(5⁄6)+1⁄6');
   assert.equal(await result(page), '1');
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('mixed numbers: the key a/b twice, a gap in the input, ⇄ changes the form', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  const mixed = ['digit2', 'fraction', 'digit1', 'fraction', 'digit3'];
+  const sum = [...mixed, 'add', 'digit1', 'fraction', 'digit2'];
+  assert.equal(await calculate(page, ...sum), '2\u00a05⁄6');
+  // The first bar of the mixed number is written as a space.
+  assert.equal(await input(page), '2\u00a01⁄3+1⁄2');
+  assert.equal(await page.locator('#input .whole-gap').count(), 1);
+  await page.screenshot({ path: `${SCREENSHOTS}/mixed.png` });
+  await press(page, 'decimal');
+  assert.equal(await result(page), '17⁄6');
+  await press(page, 'decimal');
+  assert.equal(await result(page), '2,83333333333');
+  await press(page, 'decimal');
+  assert.equal(await result(page), '2\u00a05⁄6');
+  // Without a mixed number in the input the result is a plain fraction first.
+  assert.equal(await calculate(page, 'digit7', 'fraction', 'digit3'), '7⁄3');
+  await press(page, 'decimal');
+  assert.equal(await result(page), '2\u00a01⁄3');
+  assert.equal(await calculate(page, ...mixed, 'fraction', 'digit4'), 'Eingabefehler');
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('degrees, minutes and seconds: the key °′″, its page, the result and ⇄', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  await press(page, 'digit1', 'sexagesimal', 'digit4', 'digit5', 'sexagesimal');
+  // The page of the key stays while the number is typed.
+  assert.equal(await pageName(page), 'right');
+  // Pressed twice, the key changes ° into ′.
+  await press(page, 'add', 'digit5', 'digit0', 'sexagesimal', 'sexagesimal', 'equals');
+  assert.equal(await input(page), '1°45′+50′');
+  assert.equal(await result(page), '2°35′0″');
+  await page.screenshot({ path: `${SCREENSHOTS}/sexagesimal.png` });
+  await press(page, 'decimal');
+  assert.equal(await pageName(page), 'start');
+  assert.equal(await result(page), '2,58333333333');
+  // After "=" the key shows the result in degrees, minutes and seconds.
+  await press(page, 'clear', 'digit2', 'comma', 'digit5', 'equals', 'sexagesimal');
+  assert.equal(await input(page), '2,5°');
+  assert.equal(await result(page), '2°30′0″');
+  // The computer keyboard: ° is the key, ' and " are minutes and seconds.
+  await page.keyboard.press('Escape');
+  await page.keyboard.type('2');
+  await keydown(page, '°');
+  await page.keyboard.type('30\'15"');
+  await page.keyboard.press('Enter');
+  assert.equal(await input(page), '2°30′15″');
+  assert.equal(await result(page), '2°30′15″');
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('the history names the angle mode of a calculation if another one is set', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  await calculate(page, 'sin', ...digits(30));
+  await calculate(page, 'digit1', 'add', 'digit1');
+  await press(page, 'history');
+  assert.equal(await page.locator('.entry-angle').count(), 0);
+  await page.click('#history .view-close');
+  await press(page, 'angle', 'history');
+  // Only the calculation with an angle is marked.
+  assert.deepEqual(await page.locator('.entry-angle').allTextContents(), ['DEG']);
+  assert.equal(await page.locator('.entry-main').nth(1).textContent(), 'sin(30DEG= 0,5');
+  await page.screenshot({ path: `${SCREENSHOTS}/history-angle.png` });
   await context.close();
   assert.deepEqual(problems, []);
 });
@@ -688,7 +959,7 @@ test('a formula asks value by value and shows the results', async () => {
   await enter(page, '2');
   assert.deepEqual(await formulaShown(page), ['x² + (-3)·x + 2 = 0', 'x₁ = 2', 'x₂ = 1']);
   await page.screenshot({ path: `${SCREENSHOTS}/formula.png` });
-  // ◀ goes back to the value of q, AC leaves the formula, and Ans is the first result.
+  // ◂ goes back to the value of q, AC leaves the formula, and Ans is the first result.
   await page.click('#cursor-left');
   assert.deepEqual(await formulaShown(page), ['x² + (-3)·x + q = 0', 'q = 2', '2']);
   await press(page, 'clear');
@@ -954,6 +1225,45 @@ test('offers a new version and loads it on request', async () => {
   assert.deepEqual(problems, []);
 });
 
+test('an app that stays open looks for a new version at most once a day', async () => {
+  const ownServer = await startServer(ROOT);
+  const context = await browser.newContext({ viewport: PHONE, locale: LOCALE });
+  // Counts how often the page itself asks for a new version.
+  await context.addInitScript(() => {
+    window.updateChecks = 0;
+    const update = ServiceWorkerRegistration.prototype.update;
+    ServiceWorkerRegistration.prototype.update = function countedUpdate() {
+      window.updateChecks += 1;
+      return update.call(this);
+    };
+  });
+  const page = await context.newPage();
+  // The clock of the page is set by hand.
+  const start = new Date('2027-01-01T08:00:00');
+  const later = (hours, minutes) =>
+    new Date(start.getTime() + (hours * 60 + minutes) * 60 * 1000);
+  await page.clock.install({ time: start });
+  await page.goto(ownServer.url);
+  await waitForServiceWorker(page);
+  const checks = () => page.evaluate(() => window.updateChecks);
+  const comeBack = () =>
+    page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  // The app was in the background and its timers stood still.
+  await page.clock.setSystemTime(later(23, 59));
+  await comeBack();
+  assert.equal(await checks(), 0, 'not before a day has passed');
+  await page.clock.setSystemTime(later(24, 1));
+  await comeBack();
+  assert.equal(await checks(), 1, 'when it comes back after a day');
+  await comeBack();
+  assert.equal(await checks(), 1, 'and only once');
+  // An app that stays in front looks by its timer.
+  await page.clock.fastForward('24:00:00');
+  assert.equal(await checks(), 2, 'again a day later');
+  await context.close();
+  await ownServer.close();
+});
+
 test('starts with defaults if the storage is broken', async () => {
   const { context, page, problems } = await open(FILE_URL, {
     initScript: () => localStorage.setItem('geckulator', '{broken'),
@@ -977,6 +1287,64 @@ test('works if the storage is blocked', async () => {
   assert.equal(await calculate(page, 'digit2', 'add', 'digit3'), '5');
   await press(page, 'store', 'variableA');
   assert.equal(await calculate(page, 'variableA'), '5');
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+// --- Legal notice and privacy policy ---
+
+// The heading of each page and its file.
+const LEGAL_PAGES = [
+  ['Impressum', 'legal/impressum.html'],
+  ['Datenschutz', 'legal/privacy.html'],
+];
+
+// Text, address and target of the links that a selector finds.
+function linksOf(page, selector) {
+  return page.$$eval(selector, (links) =>
+    links.map((link) => [link.textContent, link.getAttribute('href'), link.target]),
+  );
+}
+
+test('the links to the legal pages stand below the calculator and in the guide', async () => {
+  const { context, page, problems } = await open(server.url);
+  const expected = LEGAL_PAGES.map(([name, file]) => [name, file, '_blank']);
+  assert.deepEqual(await linksOf(page, '.legal-links a'), expected);
+  const places = await page.evaluate(() => ({
+    calculatorBottom: document.querySelector('.app').getBoundingClientRect().bottom,
+    linksTop: document.querySelector('.legal-links').getBoundingClientRect().top,
+    linksBottom: document.querySelector('.legal-links').getBoundingClientRect().bottom,
+    windowHeight: window.innerHeight,
+  }));
+  assert.equal(places.linksTop >= places.calculatorBottom, true, 'below the calculator');
+  assert.equal(places.linksBottom <= places.windowHeight, true, 'seen without scrolling');
+  await openGuide(page, 'tabInfo');
+  assert.deepEqual(await linksOf(page, '#guide a[href^="legal/"]'), expected);
+  await context.close();
+  // In another language only the texts of the links change.
+  const english = await open(server.url, { locale: 'en-US' });
+  const texts = (await linksOf(english.page, '.legal-links a')).map(([name]) => name);
+  assert.deepEqual(texts, ['Legal notice', 'Privacy']);
+  await english.context.close();
+  assert.deepEqual([...problems, ...english.problems], []);
+});
+
+test('the legal pages load offline too and lead back to the calculator', async () => {
+  const ownServer = await startServer(ROOT);
+  const { context, page, problems } = await open(ownServer.url);
+  await waitForServiceWorker(page);
+  // The server is gone and the network is off.
+  await ownServer.close();
+  await context.setOffline(true);
+  for (const [name, file] of LEGAL_PAGES) {
+    await page.goto(ownServer.url + file);
+    assert.equal(await text(page, 'h1'), name);
+    const links = (await linksOf(page, 'footer a')).map(([, address]) => address);
+    assert.deepEqual(links, ['../index.html', 'impressum.html', 'privacy.html']);
+  }
+  await page.screenshot({ path: `${SCREENSHOTS}/privacy.png` });
+  await page.click('footer a');
+  await page.waitForSelector('[data-key="digit7"]');
   await context.close();
   assert.deepEqual(problems, []);
 });

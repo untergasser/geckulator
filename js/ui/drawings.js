@@ -176,7 +176,12 @@
     }
     if (keyId.startsWith('ar')) {
       const inverted = coloured('draw-first', `${name} t`);
-      return createElement('formula', 'y =', inverted, `→ t = ${keyId} y`);
+      // As in the picture: cosh t is the width x, sinh t the height y.
+      let axis = 'y';
+      if (name === 'cosh') {
+        axis = 'x';
+      }
+      return createElement('formula', `${axis} =`, inverted, `→ t = ${keyId} ${axis}`);
     }
     if (name === 'sinh') {
       return fractionFormula(coloured('draw-first', 'sinh t ='), 'eᵗ − e⁻ᵗ', '2');

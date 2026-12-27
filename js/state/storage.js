@@ -27,15 +27,18 @@
 
   // Allowed values of each setting. The first one is the default.
   const SETTINGS = {
-    angleMode: ['DEG', 'RAD'],
+    angleMode: ['DEG', 'RAD', 'GON'],
     numberFormat: ['normal', 'sci', 'eng', 'hex'],
     complexFormat: ['rect', 'polar'],
+    // Places behind the comma that the display rounds to; "auto" shows all digits.
+    decimals: ['auto', 0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
     // "auto" follows the language of the browser.
     language: ['auto', 'de', 'en', 'es', 'fr', 'zh'],
   };
 
+  // Exact like a typed 0, so that adding a fraction keeps the fraction.
   function zero() {
-    return { re: 0, im: 0 };
+    return { re: 0, im: 0, exact: '0' };
   }
 
   // The stored data can be anything, e.g. edited by hand: every field is checked.
@@ -47,7 +50,8 @@
   }
 
   /**
-   * @param {object} value { re, im }, with "exact" and "fraction" if it has them
+   * @param {object} value { re, im }, with "exact" and the marks of its form ("fraction",
+   *   "mixed", "sexagesimal") if it has them
    * @returns {object} a copy without anything else and without an invalid fraction
    */
   function copyValue(value) {
@@ -56,7 +60,14 @@
       copy.exact = value.exact;
       if (value.fraction === true) {
         copy.fraction = true;
+        // Only a fraction can be a mixed number.
+        if (value.mixed === true) {
+          copy.mixed = true;
+        }
       }
+    }
+    if (value.sexagesimal === true) {
+      copy.sexagesimal = true;
     }
     return copy;
   }
@@ -77,8 +88,21 @@
     return hasUnits(entry) && isValue(entry.value);
   }
 
+  /**
+   * @param {object} entry of the history: { units, value }, the angle mode it was
+   *   calculated with (entries of older versions have none), and what Ans was if the units
+   *   use it
+   * @returns {object} a copy without anything else
+   */
   function copyEntry(entry) {
-    return { units: [...entry.units], value: copyValue(entry.value) };
+    const copy = { units: [...entry.units], value: copyValue(entry.value) };
+    if (SETTINGS.angleMode.includes(entry.angleMode)) {
+      copy.angleMode = entry.angleMode;
+    }
+    if (isValue(entry.ans)) {
+      copy.ans = copyValue(entry.ans);
+    }
+    return copy;
   }
 
   // Unknown or missing settings get their default.
@@ -216,7 +240,9 @@
   state.MAX_RECENT_CONSTANTS = MAX_RECENT_CONSTANTS;
   state.MAX_OWN_FORMULAS = MAX_OWN_FORMULAS;
   state.SETTINGS = SETTINGS;
+  state.zero = zero;
   state.copyValue = copyValue;
+  state.copyEntry = copyEntry;
   state.browserStorage = browserStorage;
   state.loadData = loadData;
   state.saveData = saveData;

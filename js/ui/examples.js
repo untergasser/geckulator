@@ -19,25 +19,60 @@
   }
 
   // An example that depends on the angle mode.
-  function byAngle(degrees, radians) {
-    return { DEG: degrees, RAD: radians };
+  function byAngle(degrees, radians, gon) {
+    return { DEG: degrees, RAD: radians, GON: gon };
   }
 
   ui.EXAMPLES = {
     i: example('i × i', '-1'),
-    polar: byAngle(example('2 ∠ 9 0', '2i'), example('2 ∠ ( π ÷ 2 )', '2i')),
+    polar: byAngle(
+      example('2 ∠ 9 0', '2i'),
+      example('2 ∠ ( π ÷ 2 )', '2i'),
+      example('2 ∠ 1 0 0', '2i'),
+    ),
     reciprocal: example('4 ⁻¹', '0.25'),
     fraction: example('1 ⁄ 2 ÷ 3 ⁄ 4', '2⁄3'),
-    sin: byAngle(example('sin( 3 0 )', '0.5'), example('sin( π ÷ 6 )', '0.5')),
-    cos: byAngle(example('cos( 6 0 )', '0.5'), example('cos( π ÷ 3 )', '0.5')),
-    tan: byAngle(example('tan( 4 5 )', '1'), example('tan( π ÷ 4 )', '1')),
-    arcsin: byAngle(example('arcsin( 0 , 5 )', '30'), example('arcsin( 1 )', '1.57079632679')),
-    arccos: byAngle(example('arccos( 0 , 5 )', '60'), example('arccos( 0 )', '1.57079632679')),
-    arctan: byAngle(example('arctan( 1 )', '45'), example('arctan( 1 )', '0.785398163397')),
+    sexagesimal: example('1 ° 4 5 ′ + 5 0 ′', '2°35′0″'),
+    sin: byAngle(
+      example('sin( 3 0 )', '0.5'),
+      example('sin( π ÷ 6 )', '0.5'),
+      example('sin( 1 0 0 )', '1'),
+    ),
+    cos: byAngle(
+      example('cos( 6 0 )', '0.5'),
+      example('cos( π ÷ 3 )', '0.5'),
+      example('cos( 2 0 0 )', '-1'),
+    ),
+    tan: byAngle(
+      example('tan( 4 5 )', '1'),
+      example('tan( π ÷ 4 )', '1'),
+      example('tan( 5 0 )', '1'),
+    ),
+    arcsin: byAngle(
+      example('arcsin( 0 , 5 )', '30'),
+      example('arcsin( 1 )', '1.57079632679'),
+      example('arcsin( 1 )', '100'),
+    ),
+    arccos: byAngle(
+      example('arccos( 0 , 5 )', '60'),
+      example('arccos( 0 )', '1.57079632679'),
+      example('arccos( 0 )', '100'),
+    ),
+    arctan: byAngle(
+      example('arctan( 1 )', '45'),
+      example('arctan( 1 )', '0.785398163397'),
+      example('arctan( 1 )', '50'),
+    ),
     ln: example('ln( ℯ )', '1'),
     log: example('log( 1 0 0 0 )', '3'),
-    logBase: example('log( 8 ; 2 )', '3'),
-    semicolon: example('log( 8 ; 2 )', '3'),
+    logBase: example('2 ₐlog 8', '3'),
+    int: example('Int( 2 , 7 )', '2'),
+    remainder: example('7 mod 3', '1'),
+    round: example('3 , 1 4 1 5 9 rnd 2', '3.14'),
+    gcd: example('1 2 gcd 1 8', '6'),
+    lcm: example('4 lcm 6', '12'),
+    // The same in every angle mode.
+    angleUnit: example('sin( 3 0 deg )', '0.5'),
     log2: example('log₂( 8 )', '3'),
     power: example('2 ^ 1 0', '1024'),
     sqrt: example('√( 9 )', '3'),
@@ -45,12 +80,6 @@
     percent: example('2 0 0 + 1 0 %', '220'),
     open: example('2 × ( 3 + 4 )', '14'),
     close: example('2 × ( 3 + 4 )', '14'),
-    multiply: example('6 × 7', '42'),
-    divide: example('1 ÷ 8', '0.125'),
-    add: example('2 + 3 × 4', '14'),
-    subtract: example('5 − 8', '-3'),
-    comma: example('1 , 5 + 2', '3.5'),
-    exponent: example('2 E 3', '2000'),
     exp: example('ℯ^( 1 )', '2.71828182846'),
     exp10: example('⏨^( 3 )', '1000'),
     exp2: example('②^( 3 )', '8'),
@@ -61,7 +90,11 @@
     combinations: example('5 nCr 2', '10'),
     permutations: example('5 nPr 2', '20'),
     abs: example('abs( 3 + 4 i )', '5'),
-    arg: byAngle(example('arg( i )', '90'), example('arg( i )', '1.57079632679')),
+    arg: byAngle(
+      example('arg( i )', '90'),
+      example('arg( i )', '1.57079632679'),
+      example('arg( i )', '100'),
+    ),
     conj: example('conj( 3 + 4 i )', '3-4i'),
     re: example('Re( 3 + 4 i )', '3'),
     im: example('Im( 3 + 4 i )', '4'),

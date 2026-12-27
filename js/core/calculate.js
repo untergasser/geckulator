@@ -13,7 +13,8 @@
 
   const core = globalThis.Geckulator.core;
 
-  // Longer input is certainly a mistake and could overflow the recursion.
+  // Longer input is certainly a mistake. Input that is nested too deeply overflows the
+  // recursion before that; failure() reports it as too long as well.
   const MAX_WORDS = 1000;
 
   // Input -> words -> math.js notation -> checked tree.
@@ -32,6 +33,11 @@
     if (error instanceof core.CalcError) {
       return { ok: false, error: error.code, detail: error.detail };
     }
+    // Nested too deeply for the recursion: a RangeError in Chrome and Safari, an InternalError
+    // in Firefox.
+    if (error instanceof RangeError || error.name === 'InternalError') {
+      return { ok: false, error: 'tooLong' };
+    }
     // A programming error: show it in the console, but keep the calculator usable.
     console.error(error);
     return { ok: false, error: 'internal' };
@@ -44,6 +50,8 @@
    * @param {string} [context.angleMode] "DEG" or "RAD"
    * @param {{re: number, im: number}} [context.ans] the last result
    * @param {object} [context.variables] values of A, B, C, D, X, Y and M (memory)
+   * @param {function(): number} [context.random] the numbers of the key "rand", from 0 to
+   *   below 1, see core.randomSource
    * @returns {{ok: true, value: {re: number, im: number}} |
    *           {ok: false, error: string, detail: (string|undefined)}}
    */

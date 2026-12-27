@@ -27,6 +27,9 @@ Scientific calculator with complex numbers as an installable web app. Structure:
 - No blanket rounding to 0: `1e-20` stays `1e-20`.
 - Never change the test values of the specification in `tests/core.test.js` to make a test pass.
 - Copy no code from other calculators, no brands, logos or case shapes.
+- `legal/` holds the legal notice and the privacy policy: German, the binding version, only their
+  link texts are translated. `legal/privacy.html` says what the app stores and loads; adapt it
+  with every such change.
 - Push and publish nothing, the author does that.
 - `Screenshot_*.png` shows another app and is not published.
 
@@ -35,25 +38,100 @@ Scientific calculator with complex numbers as an installable web app. Structure:
 - Keys show only their main function; there is no shift key and no key opens further keys. The
   middle field has one page per swipe direction, the constants are in "cons".
 - After a key on a swiped page the start page comes back (STO waits for a variable key); "cons"
-  closes after a choice. The HEX digits stay on their page.
+  closes after a choice. The HEX digits and `°′″` stay on their page.
 - Constants, history, formulas and guide take the place of the keys; settings: tab ⚙ of the guide.
 - ✕ for closing and removing stands in a square, so that it does not read as ×.
 - What stands in brackets has a colour by its depth; the outermost level keeps the text colour.
-- The keys DEG/RAD, NORM/SCI/ENG/HEX and a+bi/r∠φ show the current setting; the display has no
-  indicator for any of them.
+- The keys DEG/RAD/GON, NORM/SCI/ENG/HEX and a+bi/r∠φ show the current setting; the display has
+  no indicator for any of them.
 - Holding a key or constant shows its explanation away from the finger, as large as fits, also over
-  the display; the key does not act. Every key and constant has one, in all five languages.
+  the display; the key does not act. Every key above the number block and every constant has one,
+  in all five languages. The keys of the number block have none: held long, they type.
+- The input line and the history write the value of `Ans` in its place, in brackets unless it is
+  a plain number. The unit stays `Ans` and calculates with the exact value.
+- Raised and lowered signs of keys and units are written larger (`ui.styleMarks`, `.mark-…` in
+  `style.css`), the raised ones on keys also a little higher. The base or index stands lowered
+  in front: `ₐ√x`, `₃√`, `ₐlog x`, `₂log x`. The key for the forms of a result is `½⇄0,5`.
 - Constants are written upright in the app's font.
 - `∠` binds stronger than `×` and `÷`.
+- `ₐ√` and `ₐlog` have the rank of `^`, all from right to left: `−3ₐ√8` is −2, `2ₐlog8²` is 6.
 - `a + b%` is the share of `a`, otherwise `%` is divided by 100.
-- A result is a fraction only if the calculation went through the key `a/b`; ⇄ shows it decimal.
-- HEX is a format for whole numbers only; other values give an error, nothing is cut off.
+- A result is a fraction only if the calculation went through the key `a/b`, a mixed number only
+  if one was typed, and in degrees with minutes and seconds only if it came through `°′″`. ⇄ goes
+  through the forms of a result, the decimal number last; all results on the screen change
+  together.
+- `a/b` twice types a mixed number: `2⁄1⁄3` is 2 1⁄3, drawn with a gap. Only two typed whole
+  numbers and a second bar start one, a fourth part is an error, and all other bars divide from
+  left to right. `translate.js` and `display.js` must agree on this.
+- `°′″` writes `°`, `′` and `″` in turn; directly behind a mark it changes that mark. The marks
+  only write a number in sixtieths, the angle mode stays. The form lasts through `+ −` and
+  through `× ÷` with a plain number.
+- A value with an exact fraction takes its decimal value from it: typed numbers with up to 15
+  digits calculate exactly through `+ − × ÷`, signs, percent, whole powers and counting
+  (`67.99−67.98` is `0.01`). The 0 of `Ans` and `M` at the start is exact too.
+- Beside a zero or pole the typed number counts, not the stored one: sin, cos, tan in DEG and ln,
+  log, arccos, arcosh, artanh beside 1 use the fraction. sin in RAD beside multiples of π keeps the
+  stored number (specification).
+- A calculated value that is ±1 apart from rounding counts as ±1 in arcsin, arccos and arcosh.
+  arctan below −i has the real part −90°, so that arctan(−z) = −arctan(z).
+- HEX is a format for whole numbers only; other values give an error, nothing is cut off and
+  nothing is saved. Only rounding noise (4 × EPSILON) counts as whole.
 - Every number of HEX has a grey `0x` in front; decimal numbers are not marked.
 - Formulas, also own ones, only calculate; they are not solved for another variable.
-- Every built-in formula has an explanation behind `?`, in all five languages.
+- Under the results of a formula an operator or ± leaves the formula and goes on with `Ans`; a
+  digit or Enter starts the formula again.
+- Every built-in formula has an explanation behind `?`, in all five languages; holding `?` does
+  the same as a tap. A formula asks for at most six values and shows at most two results.
+- The yardstick for functions is the Casio fx-50F PLUS: its 40 constants and 23 formulas are
+  covered, with values from CODATA 2022 and own names and texts.
 - Formulas have tabs by area (maths, physics, chemistry, biology, own); own ones: last used first.
 - The variables are fixed `A B C D X Y`, the memory is `M`, start values: DEG, Normal, `a+bi`.
-- The language follows the browser until one is chosen, else English.
+- Every history entry keeps its angle mode. The history shows it only at an entry with angles
+  that was calculated in another mode than the one set now.
+- The language follows the browser until one is chosen, else English; "Automatic" in the settings
+  goes back to that.
+- On the computer keyboard every dead key writes `^` and the small `x` writes `×`. In HEX only the
+  small letters `a` to `f` are digits: capital `A` to `D` stay variables, `E` is locked like EXP.
+  After STO a typed variable stores too.
+- A factor that would read as one with the number before it gets a drawn times dot (`2·10^(3)`,
+  `0x1F·A`), and `²` behind a power of ten stands apart. Both are only drawn, they are no units.
+- A pressed key changes brightness and shadow only, never its place or size: a key that shrinks
+  loses clicks at its edge. The cursor keys are `◂ ▸`, which have no emoji form.
+- The keys `aˣ`, `ₐ√x` and `ₐlog x` take `a` first, then `x`: `2^10` is 1024, `3ₐ√8` is 2,
+  `2ₐlog8` is 3. `aˣ` is on the start page too. The unit of the root is still `ˣ√`, only the
+  display writes `ₐ√`.
+- No two ways for one function, and no semicolon: a function has one value in its bracket, and
+  what needs two values is written between them, like `nCr`, `ₐ√`, `ₐlog`, `mod`, `gcd`, `lcm` and
+  `rnd`.
+- `rnd` rounds all that stands before it, half away from zero, and gives a decimal number. The
+  setting "Decimal places" rounds only what is shown, and the key NORM shows it (`NORM₂`); a
+  number that is not 0 is never shown as 0.
+- `rand` has three places, and the preview shows the number that `=` takes. The marks `deg`,
+  `rad`, `gon` of the key DRG convert a single value into the angle mode; `°′″` stay as they are.
+- The prime factors (key `p·q`) and the keys of ENG change only how the result is shown, until
+  the input changes.
+- The app is called "Geckulator - Der Rechner mit dem Gecko", translated in the other languages.
+  Its main address is https://www.geckulator.com/: every page names it as canonical, so that a
+  copy on another site counts for the main one.
+- `android/` holds the wrapper for an Android app; inside it the page shows no tab for installing,
+  no links below the calculator and registers no service worker. The app is written in Kotlin,
+  asks for no permission, keeps no copy of a web file and uses only androidx.webkit and
+  androidx.core.
+- The address of the page in the app, the messages `view-open` and `view-closed` and the Escape
+  for "back" must be the same in `js/ui` and in `MainActivity.kt`. An Escape that no key has
+  typed only closes a view.
+- The links to the legal notice and the privacy policy stand below the calculator and under
+  Help → Info and open in a new tab. The Android app shows them only in the guide, and
+  `legal/privacy.html` has a section of its own for it.
+- `legal/privacy.html` and `legal/impressum.html` name both hosts: www.geckulator.com at STRATO in
+  Germany, with the data processing agreement, and the copy at GitHub Pages. What they say about
+  STRATO is from its FAQ, read on 2026-12-27. A copy on a further host needs a section of its own.
+- The hint about a new version can be closed with ✕ until the next start. The browser looks for a
+  new version when the app is opened, an app that stays open at most once a day;
+  `legal/privacy.html` says so.
+- Decided not to do: the service worker does not compare its files with `VERSION`, and its cache
+  name has no folder (a second copy on the same origin empties the cache of the first one; it
+  refills when online).
 - "Reset completely" in the settings asks first and removes only Geckulator's own entry of
   `localStorage`.
 - English and Chinese write a decimal point, the others a comma; input accepts both, and the core
@@ -62,9 +140,32 @@ Scientific calculator with complex numbers as an installable web app. Structure:
   digits, so the digits stay in place and only a longer exponent pushes them left; the core writes
   `e`.
 
+## Open points (2026-12-27)
+
+- To check on devices, built in but not tested there. Android: pulling down beside the middle
+  field must not reload the page; a tap right after a fast swipe must count; a key held for 0.4 s
+  shows its explanation, a shorter press types; the small `a` of `ₐ√x` and `ₐlog x` can be read; no
+  tap on `0` or `=` hits the links below. iPhone: `◂ ▸` are drawn as text. Mac: `|` with
+  the option key. Firefox on Windows: Help → Install says "installed". Firefox on Windows and
+  Safari with a German keyboard: `2^10` and `2^-3`.
+- Typing fast with two thumbs may lose digits in Chrome on Android, because two fingers down at
+  once give no click. Test `78787878` on a phone first. The fix would press the key on
+  `pointerup` if two fingers were down, and drop a click that still follows.
+- Still missing compared with the fx-50F PLUS: BIN and OCT with the logic operators, statistics,
+  regression, programs.
+- The Android app is a trial build: not signed for release, not tested on a device.
+- Tests that are proposed but not written: one per fixed finding of the audit of 2026-12-26;
+  `√2×√2−2` is 0 in "rounding noise of sums" (typed numbers are exact now and do not test
+  `addReal` any more); an example with real noise such as `√2×√2` for HEX. For the Android app:
+  address, messages and Escape are the same in `MainActivity.kt` and `js/ui`; the manifest asks
+  for no permission; the copy list of `app/build.gradle.kts` covers the list of the service
+  worker; the page under the address of the app, with "back".
+
 ## After every change
 
 - `node tools/update-version.js`, then `node --test`; for changes of the user interface also
   `npm run test:browser`.
+- After a change of a file of the app, build the Android app again if it is to be tried
+  (`android/README.md`): it holds a copy of the web files from the time of its build.
 - `code_introduction.md` must match the code: if a name or value in it changes, adapt it and measure
   the affected experiments of section 13 again.

@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Task: makes a button for every key of a table, shows a key as pressed or as locked
- * in HEX or outside of it, and draws the ✕ of closing and removing and the grey "0x".
+ * in HEX or outside of it, and draws the ✕ of closing and removing, the grey "0x" and the
+ * raised and lowered signs of labels and units.
  * Not here: no calculation; what a key does is decided by the caller.
  */
 (function () {
@@ -16,6 +17,16 @@
   // Longer labels get a smaller font, very long ones an even smaller one.
   const LONGEST_NORMAL_LABEL = 4;
   const LONGEST_LONG_LABEL = 8;
+  // Signs that fonts draw small: the raised ones such as the x of "aˣ", the lowered ones
+  // such as the a of "ₐlog x" and the 3 of "₃√", and the fraction of the key "½⇄0,5".
+  // style.css writes them larger, the raised ones on keys also a little higher.
+  const MARK_CLASSES = [
+    ['mark-raised', 'ˣ²³⁻¹'],
+    ['mark-lowered', 'ₐ₀₁₂₃₄₅₆₇₈₉'],
+    ['mark-fraction', '½'],
+  ];
+  const MARK_PATTERN = /([ˣ²³⁻¹]+|[ₐ₀-₉]+|½)/;
+  const TEXT_NODE = 3;
 
   /**
    * Clicking with a mouse or finger must not move the focus, so that Enter on the
@@ -56,8 +67,48 @@
     return mark;
   }
 
-  // The button for an entry of ui.keys, see keys.js.
-  function createKey(key, onPress) {
+  // The class of a group of marks, by its first sign.
+  function markClass(marks) {
+    for (const [className, signs] of MARK_CLASSES) {
+      if (signs.includes(marks[0])) {
+        return className;
+      }
+    }
+    return '';
+  }
+
+  // The parts of a text, its raised and lowered signs in elements of their own.
+  function markNodes(text) {
+    const parts = text.split(MARK_PATTERN).filter((part) => part !== '');
+    return parts.map((part) => {
+      if (!MARK_PATTERN.test(part)) {
+        return part;
+      }
+      const mark = document.createElement('span');
+      mark.className = markClass(part);
+      mark.textContent = part;
+      return mark;
+    });
+  }
+
+  /**
+   * Puts the raised and lowered signs of an element into elements of their own, so that
+   * style.css can write them larger. The text stays the same.
+   * @param {Element} element a key or a unit of the input line
+   */
+  function styleMarks(element) {
+    for (const node of [...element.childNodes]) {
+      if (node.nodeType === TEXT_NODE) {
+        node.replaceWith(...markNodes(node.textContent));
+      } else {
+        styleMarks(node);
+      }
+    }
+  }
+
+  // The button for an entry of ui.keys, see keys.js. A key that is not explained types also
+  // when it is held long, see help.js.
+  function createKey(key, onPress, explained) {
     const label = labelOf(key);
     const button = document.createElement('button');
     button.type = 'button';
@@ -69,12 +120,17 @@
       button.classList.add('key-longest');
     }
     button.textContent = label;
+    styleMarks(button);
     if (key.prefix) {
       button.prepend(hexMark());
     }
     button.dataset.key = key.id;
-    // Held, it shows an explanation, see help.js.
-    button.dataset.help = key.id;
+    if (explained) {
+      // Held, it shows an explanation, see help.js.
+      button.dataset.help = key.id;
+    } else {
+      button.dataset.hold = 'tap';
+    }
     button.dataset.action = key.action.join(' ');
     if (key.base) {
       button.dataset.base = key.base;
@@ -94,10 +150,11 @@
    * @param {object[]} keys entries of ui.keys
    * @param {number} columns number of columns of the grid
    * @param {function(object)} onPress called with the key when it is pressed
+   * @param {boolean} [explained] false: holding a key shows no explanation, it types
    */
-  function renderKeys(container, keys, columns, onPress) {
+  function renderKeys(container, keys, columns, onPress, explained = true) {
     container.style.setProperty('--columns', String(columns));
-    container.replaceChildren(...keys.map((key) => createKey(key, onPress)));
+    container.replaceChildren(...keys.map((key) => createKey(key, onPress, explained)));
   }
 
   /**
@@ -116,21 +173,30 @@
 
   /**
    * @param {{base: (string|undefined)}} key
-   * @param {boolean} inHex true in HEX
-   * @returns {boolean} true if the key does nothing now
+   * @param {string} numberFormat "normal", "sci", "eng" or "hex"
+   * @returns {boolean} true if the key does nothing in this number format
    */
-  function isLocked(key, inHex) {
-    return (key.base === 'hex' && !inHex) || (key.base === 'decimal' && inHex);
+  function isLocked(key, numberFormat) {
+    if (key.base === 'hex') {
+      return numberFormat !== 'hex';
+    }
+    if (key.base === 'decimal') {
+      return numberFormat === 'hex';
+    }
+    if (key.base === 'eng') {
+      return numberFormat !== 'eng';
+    }
+    return false;
   }
 
   /**
    * Marks the keys that do nothing now; the CSS greys them.
    * @param {Element} container a grid of keys
-   * @param {boolean} inHex true in HEX
+   * @param {string} numberFormat "normal", "sci", "eng" or "hex"
    */
-  function showLocked(container, inHex) {
+  function showLocked(container, numberFormat) {
     for (const button of container.querySelectorAll('[data-base]')) {
-      const locked = isLocked({ base: button.dataset.base }, inHex);
+      const locked = isLocked({ base: button.dataset.base }, numberFormat);
       button.setAttribute('aria-disabled', String(locked));
     }
   }
@@ -140,6 +206,7 @@
   ui.keepFocus = keepFocus;
   ui.boxedCross = boxedCross;
   ui.hexMark = hexMark;
+  ui.styleMarks = styleMarks;
   ui.renderKeys = renderKeys;
   ui.flashKey = flashKey;
 })();

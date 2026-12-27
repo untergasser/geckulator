@@ -1,8 +1,8 @@
 # Calculation rules
 
 How Geckulator reads an input and calculates it. In the examples the angle mode is DEG (degrees),
-unless RAD is given. The examples are written with the decimal point of the English and Chinese
-interface; German, Spanish and French show a comma. Both marks can be typed.
+unless RAD or GON is given. The examples are written with the decimal point of the English and
+Chinese interface; German, Spanish and French show a comma. Both marks can be typed.
 
 ## Precedence
 
@@ -10,19 +10,21 @@ From strong to weak:
 
 | Rank | What | Note |
 |---|---|---|
-| 1 | brackets, functions, `\|x\|`, `√` `³√` | a root applies to the next number or bracket |
-| 2 | `²` `³` `⁻¹` `!` `%` | stand behind the value |
-| 3 | `^` (key `xʸ`) | from right to left |
+| 1 | brackets, functions, `\|x\|`, `√` `₃√` | a root applies to the next number or bracket |
+| 2 | `²` `³` `⁻¹` `!` `%`, and `°` `′` `″` behind a value that is no typed number | stand behind the value |
+| 3 | `^` (key `aˣ`), `ₐ√` (key `ₐ√x`), `ₐlog` (key `ₐlog x`) | from right to left |
 | 4 | sign `−` | |
-| 5 | `⁄` (key `a/b`) | from left to right |
-| 6 | `∠` `nCr` `nPr` `ˣ√` | |
+| 5 | `⁄` (key `a/b`) | from left to right; `2⁄1⁄3` is a mixed number, see below |
+| 6 | `∠` `nCr` `nPr` `mod` `gcd` `lcm` | stand between their two values |
 | 7 | `×` `÷` and times without a sign | from left to right |
-| 8 | `+` `−` | from left to right |
+| 8 | `+` `−`, and `rnd` | from left to right; `rnd` rounds all that stands before it |
 
 | Input | Mode | Result | read as |
 |---|---|---|---|
 | `−2^2` | | `-4` | −(2²) |
 | `2^3^2` | | `512` | 2^(3²) |
+| `2^1⁄2` | | `1` | (2^1)⁄2, not 2^(1⁄2) |
+| `0^0` | | `1` | set to 1 |
 | `6÷2(1+2)` | | `9` | (6÷2)×(1+2) |
 | `1÷2π` | | `1.57079632679` | (1÷2)×π |
 | `1⁄2÷3⁄4` | | `2⁄3` | (1⁄2)÷(3⁄4) |
@@ -32,7 +34,13 @@ From strong to weak:
 | `2√9` | | `6` | 2×√9 |
 | `2+3×4` | | `14` | 2+(3×4) |
 | `5nCr2×3` | | `30` | (5 nCr 2)×3 |
-| `3ˣ√8` | | `2` | cube root of 8 |
+| `3ₐ√8` | | `2` | cube root of 8 |
+| `−3ₐ√8` | | `-2` | −(3ₐ√8) |
+| `2^3ₐ√8` | | `4` | 2^(3ₐ√8) |
+| `2ₐ√16²` | | `16` | square root of 16² |
+| `2ₐlog8` | | `3` | logarithm of 8 to base 2 |
+| `−2ₐlog8` | | `-3` | −(2ₐlog8) |
+| `2ₐlog8²` | | `6` | logarithm of 8² to base 2 |
 
 `∠` binds stronger than `×` and `÷`: `5∠30×2` is (5∠30)×2. A calculated angle therefore needs
 brackets, for example `5∠(180÷6)`.
@@ -49,11 +57,16 @@ operator.
 
 - `a/b` enters a fraction bar: numerator, `a/b`, denominator. It binds stronger than `×`, `÷`,
   `∠` and `nCr`.
+- Pressed twice, `a/b` types a mixed number: `2 a/b 1 a/b 3` is 2 1⁄3, and the input shows a gap
+  in place of the first bar. This holds for two typed whole numbers and a second bar: `2⁄1⁄3` is
+  2 + 1⁄3. A sign in front belongs to all of it, `−2⁄1⁄3` is −(2 + 1⁄3). A fourth part as in
+  `1⁄2⁄3⁄4` is an error. All other bars divide from left to right: `A⁄2⁄3` is (A⁄2)⁄3.
 - A result that came through a fraction bar is shown as a fraction, exactly, also after `Ans`,
-  variables, memory and history.
+  variables, memory and history. If a mixed number was typed, the result is a mixed number.
 - `+` `−` `×` `÷`, signs, percent, powers with whole exponents and counting keep fractions.
   Roots, `sin`, `log` and constants such as `π` give decimal numbers.
-- The key `⇄0.5` shows such a result as a decimal number and back, until the input changes.
+- The key `½⇄0.5` shows such a result in its next form, until the input changes: mixed number,
+  fraction, decimal number and back to the first one. A fraction below 1 has no mixed form.
 - A fraction with more than 12 digits above or below is shown as a decimal number. Typed numbers
   with more than 15 digits, or whole numbers above 9×10¹⁵, are not taken as exact.
 
@@ -61,8 +74,38 @@ operator.
 |---|---|---|
 | `1⁄3+1⁄6` | | `1⁄2` |
 | `1⁄3+0.5` | | `5⁄6` |
+| `2⁄1⁄3+1⁄2` | | `2 5⁄6` |
+| `7⁄3` | | `7⁄3`, after `½⇄0.5` `2 1⁄3` |
+| `2⁄1⁄3²` | | `2 1⁄9` |
 | `√(1⁄4)` | | `0.5` |
 | `1⁄3∠90` | | `0.333333333333i` |
+
+## Degrees, minutes, seconds (key `°′″`)
+
+- `2°30′15″` is 2 + 30⁄60 + 15⁄3600. Each part may be missing: `30′` is 0.5. It is also the way to
+  write hours, minutes and seconds.
+- The key writes `°`, `′` and `″` in turn. Pressed again directly behind a mark, it changes that
+  mark: `30` and the key twice is `30′`. The page of the key stays until another key of the middle
+  field is pressed. On the computer keyboard `°` is this key, `'` and `"` write `′` and `″`.
+- The marks only write a number. The angle mode stays what it is: in RAD, `sin(30°)` is the sine
+  of 30 radians.
+- A result of such numbers is shown in degrees, minutes and seconds again: through `+` `−`, signs
+  and percent, and through `×` `÷` with a plain number. An angle divided by an angle, a product
+  of two angles, powers and functions give plain numbers.
+- Behind a value that is no typed number the marks work too: after `=` the key writes `Ans°` and
+  shows the result in degrees, minutes and seconds; `Ans′` takes it as minutes, `Ans″` as seconds.
+- The key `½⇄0.5` shows the decimal number and back. The seconds are rounded so that 12 digits are
+  shown in all. A value of more than 10¹² seconds, or one so small that it would read 0°0′0″, is
+  shown as a decimal number.
+
+| Input | Mode | Result |
+|---|---|---|
+| `1°45′+50′` | | `2°35′0″` |
+| `2°30′×2` | | `5°0′0″` |
+| `10°÷3` | | `3°20′0″` |
+| `1°÷7` | | `0°8′34.285714286″` |
+| `2.5°` | | `2°30′0″` |
+| `5°÷2°30′` | | `2` |
 
 ## Percent
 
@@ -81,11 +124,18 @@ Otherwise `%` simply means "divided by 100".
 
 ## Angle mode
 
-DEG and RAD apply to `sin`, `cos`, `tan`, their inverses, `∠`, `arg` and the display `r∠φ`. The
-hyperbolic functions and `e^` always calculate in radians.
+The key shows the mode and switches it: DEG (degrees, a full turn is 360), RAD (radians, 2π) and
+GON (gon, also called gradians, 400). The mode applies to `sin`, `cos`, `tan`, their inverses,
+`∠`, `arg`, the display `r∠φ` and the angles of the formulas. The hyperbolic functions and `e^`
+always calculate in radians.
 
 Whole quarter turns are exact: `sin(180)` gives 0 and not 1.22×10⁻¹⁶. Other small results stay as
-they are.
+they are. In RAD this holds up to 10⁶ quarter turns, beyond them the rounding of π shows:
+`sin(500001π)` is 3.07×10⁻¹³.
+
+The history keeps the angle mode of every calculation. An entry with `sin`, `cos`, `tan`, their
+inverses, `∠` or `arg` that was calculated in another mode than the one set now shows that mode.
+Taken back into the input, it is calculated in the mode that is set.
 
 | Input | Mode | Result |
 |---|---|---|
@@ -95,24 +145,33 @@ they are.
 | `sin(π)` | RAD | `0` |
 | `arcsin(0.5)` | | `30` |
 | `sin(1×10⁻²⁰)` | RAD | `1×10⁻²⁰` |
+| `sin(100)` | GON | `1` |
+| `arctan(1)` | GON | `50` |
 
 `tan(90)` is an error, the tangent has no value there.
+
+A single value can be given in another unit than the mode (key `DRG`, which writes `deg`, `rad`
+and `gon` in turn behind the value): the value is converted into the unit of the mode. So
+`sin(30deg)` is 0.5 in every mode, `πrad` is 180 in DEG and `90deg` is 100 in GON. Between
+degrees and gon the result stays exact. These marks are not the marks `°′″`, which only write a
+number.
 
 ## Complex numbers
 
 - Input as `a+bi` with the key `i`, or as `r∠φ` with the key `∠`. The angle φ must be real and is
   taken in the set angle mode.
-- The key `a+bi ⇄ r∠φ` switches the display. In `r∠φ`, φ is above −180° and at most 180°.
+- The key `a+bi ⇄ r∠φ` switches the display. In `r∠φ`, φ is above −180° and at most 180° (in
+  RAD π, in GON 200).
 - A result without an imaginary part is shown as a real number in both formats.
 - `|z|`, `arg`, `conj` (German: `konj`), `Re` and `Im` are on the page of the complex numbers:
   drag the middle field upwards.
 - Functions with several values (roots, logarithms, inverse functions) give the principal value.
-  Only the root keys `³√` and `ˣ√y` give the real value for real negative numbers and odd roots.
+  Only the root keys `₃√` and `ₐ√x` give the real value for real negative numbers and odd roots.
 
 | Input | Mode | Result |
 |---|---|---|
 | `√(−4)` | | `2i` |
-| `³√(−8)` | | `-2` |
+| `₃√(−8)` | | `-2` |
 | `(−8)^(1÷3)` | | `1+1.73205080757i` |
 | `(3+4i)×(1−2i)` | | `11-2i` |
 | `\|3+4i\|` | | `5` |
@@ -126,16 +185,16 @@ they are.
 - A constant goes into the input as its symbol, like `π`, and counts with all its digits.
 - Values are in SI units, except `K_w` in mol²/L² and the values for DNA and proteins in g/mol.
 - Physics and chemistry follow CODATA 2022; `au`, `ly`, `pc`, the Julian year and the nominal
-  radius and luminosity of the Sun the IAU; the masses of Sun and Earth and the radius of the Earth
-  the Particle Data Group; those of the Moon NASA. The values for DNA and proteins are round
-  averages. All values are in `js/core/constants.js`.
+  radius and luminosity of the Sun the IAU; the masses of Sun and Earth the Particle Data Group;
+  the mean radius of the Earth and the values of the Moon NASA. The values for DNA and proteins
+  are round averages. All values are in `js/core/constants.js`.
 - `ly` is the way of light in a Julian year of 365.25 days. `V_m` and `V_25` are the molar volume
   of an ideal gas at 0 °C and at 25 °C, both at the normal pressure `atm` of 101325 Pa.
 
 | Group | Constants |
 |---|---|
 | Mathematics | π, e, i, φ (golden ratio), γ (Euler–Mascheroni), ζ(3), δ (Feigenbaum) |
-| Physics | c, h, ħ, G, g, q_e, eV, m_e, m_μ, m_p, m_n, ε_0, μ_0, k_e, k_B, σ, α, a_0, R_∞, μ_B, μ_N, Φ_0, b (Wien), ℓ_P, m_P, t_P |
+| Physics | c, h, ħ, G, g, q_e, eV, m_e, m_μ, m_p, m_n, ε_0, μ_0, Z_0, k_e, k_B, σ, c_1, c_2, α, a_0, r_e, λ_C, λ_C,p, λ_C,n, R_∞, μ_B, μ_N, μ_e, μ_μ, μ_p, μ_n, γ_p, Φ_0, G_0, b (Wien), ℓ_P, m_P, t_P |
 | Chemistry | N_A, R, F, u, V_m, V_25, T_0 (0 °C), atm, cal, K_w |
 | Astronomy | au, ly, pc, a_J (Julian year), M_☉, R_☉, L_☉, M_⊕, R_⊕, M_☽, d_☽ |
 | Biology | M_bp (650 per base pair), M_nt (330 per nucleotide), M_aa (110 per amino acid) |
@@ -143,12 +202,15 @@ they are.
 ## Entering numbers
 
 - Comma and point both work; the display uses the mark of the language.
-- Several values in one bracket are separated by a semicolon (key `;`): `log(8;2)` is the logarithm
-  of 8 to the base 2.
-- `log` without a second value is the logarithm to base 10, `log₂` to base 2 and `ln` to base e.
+- The keys `aˣ`, `ₐ√x` and `ₐlog x` take `a` first, then `x`: `2^10` is 1024, `3ₐ√8` is 2 and
+  `2ₐlog8`, the logarithm of 8 to the base 2, is 3. A function has one value in its bracket; there
+  is no sign that separates several values.
+- `log` is the logarithm to base 10, the key `₂log x` the one to base 2 (`₂log(8)` is 3) and `ln`
+  the one to base e.
 - `EXP` enters a power of ten, shown as ×10 with a raised exponent: `1.5×10³` is 1500. On the
-  computer keyboard `E` does the same, and so does an `e` with digits directly after a number:
-  `2e3` is `2×10³`. The key `e` is always Euler's number, also after a number.
+  computer keyboard `E` does the same, and so does an `e` with digits directly after a number,
+  also with a sign: `2e3` is `2×10³`, `2e-3` is `2×10⁻³`. The key `e` is always Euler's number,
+  also after a number.
 - Results show a power of ten in a field of its own at the right end, so the digits stay in place
   with and without one. Only an exponent of three digits pushes them to the left.
 
@@ -158,9 +220,11 @@ The calculation uses double precision (about 15 to 16 digits), the display shows
 numbers are not simply set to 0. Only rounding noise is removed:
 
 - If the parts of a sum of non-integers cancel up to the rounding error, the result is 0:
-  `0.1+0.2−0.3` is 0.
-- If the real or the imaginary part is vanishingly small compared to the other (below 10⁻¹⁴), it
-  becomes 0, and the result is real or purely imaginary.
+  `0.1+0.2−0.3` is 0. Whole numbers are never taken as rounding noise, also above 9×10¹⁵, where
+  they are no longer exact: `1×10²³+2×10²³−3×10²³` is −33554432.
+- After `×` `÷`, powers and functions: if the real or the imaginary part is vanishingly small
+  compared to the other (below 10⁻¹⁴), it becomes 0, and the result is real or purely imaginary;
+  a sum keeps what was typed.
 
 | Input | Mode | Result |
 |---|---|---|
@@ -169,6 +233,49 @@ numbers are not simply set to 0. Only rounding noise is removed:
 | `1×10⁻²⁰` | | `1×10⁻²⁰` |
 | `1÷3` | | `0.333333333333` |
 | `170!` | | `7.25741561531×10³⁰⁶` |
+
+The key `rnd` rounds a value for the calculation, and the setting "Decimal places" rounds only
+what is shown:
+
+- `x rnd n` is `x` rounded to `n` places behind the comma (`n` from −12 to 12, a negative one
+  rounds before the comma), half away from zero: `2.675 rnd 2` is 2.68 and `−2.675 rnd 2` is
+  −2.68. A typed number is rounded as it was typed, any other value as the display shows it, with
+  12 digits. `rnd` rounds all that stands before it, and what follows goes on with the rounded
+  value: `1÷3 rnd 2` is 0.33 and `1÷3 rnd 2 × 3` is 0.99. The result is a decimal number, also
+  if `x` was a fraction.
+- With "Decimal places" set to 0 to 9 (Help → ⚙), every decimal number is shown with exactly so
+  many places, rounded half away from zero, and the key `NORM` shows the number, as in `NORM₂`.
+  The values themselves keep all digits: `1÷3` shows `0.33`, times 3 it is `1.00`. A number that
+  is not 0 is never shown as 0, it gets a power of ten instead: 0.004 with 2 places is
+  `4.00×10⁻³`. Not more than 12 digits are shown. In SCI and ENG the places are those of the
+  number before the power of ten. Fractions and degrees with minutes and seconds stay as they
+  are. "Automatic" shows all digits, as before.
+
+## Whole numbers and random numbers
+
+- `Int(x)` is the part before the comma: `Int(2.7)` is 2 and `Int(−2.7)` is −2.
+- `a mod b` is what is left when `a` is divided by `b`. The quotient is rounded down, so the
+  result has the sign of `b`: `7 mod 3` is 1, `−7 mod 3` is 2 and `7.5 mod 2` is 1.5.
+- `a gcd b` is the greatest common divisor and `a lcm b` the least common multiple of two whole
+  numbers; signs do not count. The keys show the words of the language (German `ggT`, `kgV`).
+- A calculated value that is only rounding noise away from a whole number counts as that number:
+  `Int(√3×√3)` is 3. `Int`, `mod` and `rnd` are for real numbers only.
+- The key `p·q` shows a whole result from 2 to 10¹² (or its negative) as the product of its prime
+  factors, e.g. `2³×3²×5` for 360, and the number again when pressed once more. Only the display
+  changes.
+- `rand` is a random number from 0 to 0.999 with three places. The preview already shows the
+  number that `=` takes; every further `=` gives a new one, and so does every `rand` in one
+  input.
+
+| Input | Mode | Result |
+|---|---|---|
+| `Int(−2.7)` | | `-2` |
+| `−7 mod 3` | | `2` |
+| `12 gcd 18` | | `6` |
+| `4 lcm 6` | | `12` |
+| `2.675 rnd 2` | | `2.68` |
+| `1÷3 rnd 2 + 1` | | `1.33` |
+| `1234 rnd −2` | | `1200` |
 
 ## Number formats (key `NORM` / `SCI` / `ENG` / `HEX`)
 
@@ -181,6 +288,10 @@ numbers are not simply set to 0. Only rounding noise is removed:
 
 An exponent of 0 is not written: SCI shows `5`, not `5×10⁰`.
 
+In ENG the keys `◂ENG` and `ENG▸` move the comma of the result by three places, up to four times
+to each side: `12.345×10³` becomes `0.012345×10⁶` with `◂ENG` and `12345` with `ENG▸`. In the
+other formats these keys are locked. The shift ends when the input changes.
+
 In HEX:
 
 - The digit keys and `A` to `F` (page from below; on the computer keyboard `a` to `f`) type numbers
@@ -190,12 +301,16 @@ In HEX:
   changes. Mixing both without an operator is an error.
 - A value that is no whole number shows "HEX only for whole numbers", one above 9×10¹⁵ "Too
   large for HEX"; lists show both as decimal numbers. Differences by rounding noise count as
-  whole: `0.1×30` is `3`.
+  whole: `√2×√2` is `2`.
 
 ## Memory, variables, Ans
 
-- `Ans` is the last result of `=`, at the start 0. After `=`, an operator goes on with `Ans`, a
-  digit starts a new calculation.
+- `Ans` is the last result of `=`, at the start 0. `STO`, `MS`, `M+` and `M−` finish a typed
+  calculation like `=` does. After `=`, an operator goes on with `Ans`, a digit starts a new
+  calculation.
+- The input line and the history show the value in place of `Ans`, in brackets unless it is a
+  plain number: after `0−5 =`, the key `x²` shows `(-5)²`. It is only written so; the calculation
+  uses the exact value, so `√2 =` and then `x²` gives 2.
 - Variables: `A`, `B`, `C`, `D`, `X`, `Y`. `STO` stores the result; an empty variable is an error.
 - Memory `M`: `MS` stores, `M+` and `M−` add to it or subtract from it, `MR` puts `M` into the
   input, `MC` clears it. At the start `M` is 0.
@@ -206,17 +321,21 @@ In HEX:
 
 | Tab | Formulas |
 |---|---|
-| Maths | pq, quadratic formula, Pythagoras, circle, sphere, cylinder, triangle, compound interest, rule of three |
-| Physics | speed, free fall, force, kinetic energy, Ohm's law with power, density |
-| Chemistry | amount of substance, mass to weigh, dilution, ideal gas, pH and pOH (25 °C) |
+| Maths | pq, quadratic formula, Pythagoras, law of cosines, circle, sphere, cylinder, triangle, Heron's formula, rectangular to polar coordinates and back, compound interest, rule of three, normal distribution, stadia surveying (height and distance) |
+| Physics | speed, free fall, fall with a starting speed, force, centrifugal force, kinetic energy, energy of a spring, pendulum, mass on a spring, Doppler effect, Ohm's law with power, resistance of a wire, Coulomb's law, force on a wire in a magnetic field, RC circuit, voltage gain in dB, impedance of R, L, C in series and in parallel, natural frequency of an LC circuit, density, Bernoulli's equation |
+| Chemistry | amount of substance, mass to weigh, dilution, ideal gas (volume and pressure), pH and pOH (25 °C) |
 | Biology | PCR copies, DNA copy number (650 g/mol per base pair), DNA concentration from A₂₆₀ (50 ng/µl), doubling time, Hardy-Weinberg |
 
 - A formula with units names them, e.g. the ideal gas needs `p` in Pa and `T` in K; the constants
-  `g` and `R` are built in.
+  `g`, `R` and `ε_0` are built in. An angle of a formula counts in the set angle mode.
+- The normal distribution gives, for the standard normal distribution, the share `P` of all values
+  below `x` and the share `Q` between 0 and `x`. Both keep their digits far from 0 too: for
+  `x = −8`, `P` is 6.22096057427×10⁻¹⁶.
 - The values are asked one by one; each is an input of its own and may use `Ans`, variables,
-  constants and fractions. **Enter** confirms it, `◀` goes back one value, **AC** leaves the
+  constants and fractions. **Enter** confirms it, `◂` goes back one value, **AC** leaves the
   formula. After the last value the results are shown, and `Ans` is the first one. They do not go
-  into the history.
+  into the history. **Enter** then starts the formula again. An operator leaves the formula and
+  goes on with `Ans`, like after `=`.
 - Quadratic equations show both solutions, also complex ones. A solution much smaller than the other
   one is calculated from their product, so it keeps all its digits.
 - An own formula is typed with the variables `A` `B` `C` `D` `X` `Y`; they are asked in the order of
@@ -231,10 +350,13 @@ In HEX:
 | smallest number | about 5×10⁻³²⁴, below it 0 |
 | `n!` | whole numbers from 0 to 170 |
 | `nCr`, `nPr` | whole numbers with 0 ≤ r ≤ n ≤ 10¹⁵ |
-| input with the keys | 150 characters |
+| input with the keys | 150 keys |
 | history | 50 entries |
 | own formulas | 30 |
 | fraction shown as such | 12 digits above and below the bar |
+| degrees, minutes, seconds shown as such | below 10¹² seconds, about 2.7×10⁸ degrees |
 
 Integers are exact up to about 9×10¹⁵. With very different magnitudes the small number gets
-lost: `1×10²⁰+1−1×10²⁰` is 0. That is normal floating point arithmetic.
+lost: `1×10²⁰+1−1×10²⁰` is 0. That is normal floating point arithmetic. Typed numbers with up to
+15 digits lose nothing in `+` `−` `×` `÷`, because they are also calculated as exact fractions:
+`67.99−67.98` is exactly 0.01, and `1×10¹⁵+0.3−1×10¹⁵` is 0.3.

@@ -85,6 +85,7 @@ test('the service worker knows all files of the app and their version', () => {
     'lib/math.js',
     ...filesIn('js'),
     ...filesIn('icons'),
+    ...filesIn('legal'),
   ];
   assert.deepEqual(files.filter((file) => file !== './').sort(), needed.sort());
   assert.equal(

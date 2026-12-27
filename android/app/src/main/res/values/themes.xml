@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Geckulator - Android wrapper: the light theme
+  Copyright (C) 2026 Andreas Untergasser
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  Task: the look of the window while the system is light: no action bar, the background of
+  the page behind the system bars, dark symbols in the bars. A light theme also makes the
+  WebView tell the page "prefers-color-scheme: light".
+  Not here: the dark theme (res/values-night/themes.xml), the colours of the page
+  (style.css).
+-->
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+  <!-- The light background of the page, as in style.css. -->
+  <color name="window_background">#e9efeb</color>
+
+  <style name="Theme.Geckulator" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/window_background</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <!-- Android 8.0 does not know this one; MainActivity keeps its bar black. -->
+    <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+  </style>
+
+</resources>

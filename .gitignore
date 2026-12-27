@@ -3,5 +3,11 @@ node_modules/
 Screenshot_*.png
 # Screenshots written by the browser test.
 test-results/
+# Android wrapper: what a build writes, and the path of the SDK on this computer.
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
 
 claude

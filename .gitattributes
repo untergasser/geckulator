@@ -1,0 +1,3 @@
+# VERSION in service-worker.js is a fingerprint of the files as they are: Git must not change
+# their line ends, e.g. on Windows.
+* text=auto eol=lf

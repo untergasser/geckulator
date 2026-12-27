@@ -1,0 +1,10 @@
+# Geckulator - Android wrapper: line ends in Git
+# Copyright (C) 2026 Andreas Untergasser
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Task: gradlew.bat runs on Windows and keeps its Windows line ends (CRLF); the rule of the
+# top folder would turn them into LF. The jar of the Gradle wrapper is not text.
+# Not here: all other files, they follow ../.gitattributes.
+
+*.bat text eol=crlf
+*.jar binary

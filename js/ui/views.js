@@ -43,6 +43,19 @@
   }
 
   /**
+   * After a click has changed what lies below the mouse, the second click of a double click
+   * must not press it.
+   */
+  function ignoreSecondClick() {
+    document.addEventListener('click', (event) => {
+      if (event.detail > 1) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, { capture: true, once: true });
+  }
+
+  /**
    * A button that keeps the focus where it is when clicked.
    * @param {string} className
    * @param {string} text
@@ -103,6 +116,15 @@
     return header;
   }
 
+  // Inside the Android app (folder android/) the page says whether a view is open, so that the
+  // back gesture of the system closes the view and does not leave the app. Elsewhere nobody
+  // listens.
+  function tellApp(message) {
+    if (window.geckulatorApp !== undefined) {
+      window.geckulatorApp.postMessage(message);
+    }
+  }
+
   /**
    * Creates a view. A button that should keep the keyboard focus when the view is
    * drawn again has a name in data-focus.
@@ -136,14 +158,21 @@
       if (focused) {
         focusClose();
       }
+      tellApp('view-open');
     }
 
-    function close() {
+    // After a choice the focus goes to the input line, so that Enter means "=" there; otherwise
+    // it goes back to the key that opened the view.
+    function close({ chosen = false } = {}) {
       const hadFocus = container.contains(document.activeElement);
       container.hidden = true;
       container.replaceChildren();
       keypad.hidden = false;
-      if (hadFocus) {
+      tellApp('view-closed');
+      ignoreSecondClick();
+      if (hadFocus && chosen) {
+        document.getElementById('input').focus({ preventScroll: true });
+      } else if (hadFocus) {
         openKey().focus({ preventScroll: true });
       }
     }
@@ -182,6 +211,7 @@
     return { open, close, isOpen, redraw };
   }
 
+  ui.ignoreSecondClick = ignoreSecondClick;
   ui.createButton = createButton;
   ui.createTab = createTab;
   ui.createCloseButton = createCloseButton;

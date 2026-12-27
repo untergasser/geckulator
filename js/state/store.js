@@ -12,15 +12,14 @@
   'use strict';
 
   const state = globalThis.Geckulator.state;
-  const { copyValue } = state;
-
-  function copyEntry(entry) {
-    return { units: [...entry.units], value: copyValue(entry.value) };
-  }
+  const { copyValue, copyEntry } = state;
 
   function sameEntry(first, second) {
     return JSON.stringify(first) === JSON.stringify(second);
   }
+
+  // The keys of ENG shift the exponent by at most this many steps of 3.
+  const MAX_ENG_SHIFT = 4;
 
   // The next value of a list, starting again at the beginning.
   function nextOf(list, current) {
@@ -39,8 +38,18 @@
     let data = state.loadData(storage, variableNames, constantIds);
     let input = state.input.emptyInput();
     let error = null;
-    // True shows a fraction result as a decimal number, until the input changes.
-    let showDecimal = false;
+    // How often the key ⇄ was pressed since the input changed: each press shows the result in
+    // its next form, e.g. as a fraction, a mixed number and a decimal number.
+    let formPresses = 0;
+    // How far the keys of ENG have shifted the exponent of the result, in steps of 3, and
+    // whether the result is shown as its prime factors. Both end when the input changes.
+    let engShift = 0;
+    let showFactors = false;
+    // Counts the calculations that were taken over: each one gets new random numbers.
+    let calculations = 0;
+    // What Ans was before the last "=": the input that was calculated with it still means
+    // this value, so the display can show it. Null as soon as the input changes.
+    let ansBefore = null;
     // The entry of a formula (see formula.js), or null in the normal calculator.
     let formula = null;
     // True while a new formula of the user is typed.
@@ -54,17 +63,31 @@
       }
     }
 
+    // True if nothing more can be typed.
+    function isFull() {
+      return !input.justEvaluated && input.units.length >= state.MAX_UNITS;
+    }
+
     // Changes of the input are not saved.
     function changeInput(newInput) {
       input = newInput;
+      ansBefore = null;
       error = null;
-      showDecimal = false;
+      formPresses = 0;
+      engShift = 0;
+      showFactors = false;
       notify();
     }
 
-    // If the results of a formula are shown, the next input starts it again.
-    function restartAfterResults() {
-      if (formula !== null && formula.results !== null) {
+    // If the results of a formula are shown, the next input starts it again. What goes on with
+    // Ans, like an operator, leaves the formula, so that it calculates as after "=".
+    function restartAfterResults(goesOn = false) {
+      if (formula === null || formula.results === null) {
+        return;
+      }
+      if (goesOn) {
+        formula = null;
+      } else {
         formula = state.formula.restart(formula);
       }
     }
@@ -84,7 +107,11 @@
         index: formula.index,
         values: formula.values.map(copyValue),
         results,
+        ansBefore: null,
       };
+      if (formula.ansBefore) {
+        copy.ansBefore = copyValue(formula.ansBefore);
+      }
       if (formula.units !== undefined) {
         copy.units = [...formula.units];
         copy.variables = [...formula.variables];
@@ -100,18 +127,27 @@
     }
 
     /**
-     * @returns {object} a copy of everything, e.g. { units, cursor, ans, history, settings }
+     * @returns {object} a copy of everything, e.g. { units, cursor, ans, history, settings };
+     *   ansBefore is what Ans was before the last "=", or null if the input has changed
      */
     function getState() {
       const variables = {};
       for (const [name, value] of Object.entries(data.variables)) {
         variables[name] = copyValue(value);
       }
+      let ansBeforeCopy = null;
+      if (ansBefore !== null) {
+        ansBeforeCopy = copyValue(ansBefore);
+      }
       return {
         units: [...input.units],
         cursor: input.cursor,
         justEvaluated: input.justEvaluated,
-        showDecimal,
+        formPresses,
+        engShift,
+        showFactors,
+        calculations,
+        ansBefore: ansBeforeCopy,
         formula: copyFormula(),
         draftingFormula,
         formulas: data.formulas.map((entry) => ({ units: [...entry.units] })),
@@ -132,8 +168,12 @@
 
     /** @param {string} unit what a key inserts, e.g. "7" or "sin(" */
     function insert(unit) {
-      restartAfterResults();
+      restartAfterResults(state.CONTINUES_WITH_ANS.includes(unit));
+      const full = isFull();
       changeInput(state.input.insert(input, unit));
+      if (full) {
+        showError({ code: 'tooLong' });
+      }
     }
 
     /** DEL: deletes the unit left of the cursor. */
@@ -143,6 +183,10 @@
 
     /** Deletes the unit right of the cursor. */
     function deleteForward() {
+      // The results of a formula have no cursor.
+      if (formula !== null && formula.results !== null) {
+        return;
+      }
       changeInput(state.input.deleteForward(input));
     }
 
@@ -160,10 +204,27 @@
       setCursor(input.cursor + steps);
     }
 
+    /** The key "°′″": writes the next mark of a number in degrees, minutes and seconds. */
+    function insertSexagesimal() {
+      restartAfterResults(true);
+      const changed = state.input.insertSexagesimal(input);
+      // A full input comes back as it is.
+      const wasFull = changed === input;
+      changeInput(changed);
+      if (wasFull) {
+        showError({ code: 'tooLong' });
+      }
+    }
+
     /** "±": adds or removes the sign of the value left of the cursor. */
     function toggleSign() {
-      restartAfterResults();
+      restartAfterResults(true);
+      const before = input.units.length;
+      const full = isFull();
       changeInput(state.input.toggleSign(input));
+      if (full && input.units.length === before) {
+        showError({ code: 'tooLong' });
+      }
     }
 
     /**
@@ -176,18 +237,54 @@
         return;
       }
       restartAfterResults();
+      if (isFull()) {
+        showError({ code: 'tooLong' });
+        return;
+      }
       // Without changeInput, because changeData below already tells the subscribers.
       input = state.input.insert(input, unit);
-      showDecimal = false;
+      ansBefore = null;
+      formPresses = 0;
       const others = data.recentConstants.filter((other) => other !== id);
       data.recentConstants = [id, ...others].slice(0, state.MAX_RECENT_CONSTANTS);
       changeData();
     }
 
-    /** Switches the result between a fraction and a decimal number. */
-    function toggleDecimal() {
-      showDecimal = !showDecimal;
+    /** The key ⇄: shows the result in its next form. */
+    function nextForm() {
+      formPresses += 1;
+      showFactors = false;
       notify();
+    }
+
+    /**
+     * The keys of ENG: the exponent of the result becomes 3 larger or smaller.
+     * @param {number} steps 1 or −1
+     */
+    function shiftEng(steps) {
+      const shifted = engShift + steps;
+      if (Math.abs(shifted) <= MAX_ENG_SHIFT) {
+        engShift = shifted;
+        notify();
+      }
+    }
+
+    /** The key of the prime factors: shows the result as their product, or as before. */
+    function toggleFactors() {
+      showFactors = !showFactors;
+      notify();
+    }
+
+    /** The key "DRG": the mark of an angle unit behind the value, see input.js. */
+    function insertAngleUnit() {
+      restartAfterResults(true);
+      const changed = state.input.insertAngleUnit(input);
+      // A full input comes back as it is.
+      const wasFull = changed === input;
+      changeInput(changed);
+      if (wasFull) {
+        showError({ code: 'tooLong' });
+      }
     }
 
     /** Empties the input line. */
@@ -245,6 +342,7 @@
     /** @param {object} value of what was typed for the current variable */
     function confirmValue(value) {
       formula = state.formula.confirm(formula, [...input.units], copyValue(value));
+      calculations += 1;
       changeInput(state.input.inputOf([...state.formula.unitsOf(formula)]));
     }
 
@@ -261,10 +359,13 @@
      */
     function finishFormula(value, results) {
       const complete = state.formula.confirm(formula, [...input.units], copyValue(value));
-      formula = { ...complete, results };
+      // A value typed with Ans keeps its meaning if the user goes back and corrects another one.
+      formula = { ...complete, results, ansBefore: formula.ansBefore ?? data.ans };
       data.ans = copyValue(results[0].value);
       input = state.input.markEvaluated(state.input.emptyInput());
-      showDecimal = false;
+      ansBefore = null;
+      calculations += 1;
+      formPresses = 0;
       changeData();
     }
 
@@ -281,21 +382,31 @@
      */
     function showError(newError) {
       error = newError;
+      // The input stays and is edited further, also if it was calculated before.
+      input = { ...input, justEvaluated: false };
+      ansBefore = null;
       notify();
     }
 
     /**
-     * "=": the value of the input becomes Ans and goes into the history.
+     * "=": the value of the input becomes Ans and goes into the history, with the angle mode
+     * it was calculated with and, if the input used Ans, with the value Ans had.
      * @param {{re: number, im: number}} value
      */
     function acceptResult(value) {
-      const entry = { units: [...input.units], value: copyValue(value) };
+      const calculated = { units: input.units, value, angleMode: data.settings.angleMode };
+      if (input.units.includes(state.ANS_UNIT)) {
+        calculated.ans = data.ans;
+      }
+      const entry = copyEntry(calculated);
       if (data.history.length === 0 || !sameEntry(data.history[0], entry)) {
         data.history.unshift(entry);
         data.history.length = Math.min(data.history.length, state.MAX_HISTORY);
       }
+      ansBefore = copyValue(data.ans);
       data.ans = copyValue(value);
       input = state.input.markEvaluated(input);
+      calculations += 1;
       changeData();
     }
 
@@ -326,7 +437,7 @@
 
     /** Sets the memory M to 0. */
     function clearMemory() {
-      setMemory({ re: 0, im: 0 });
+      setMemory(state.zero());
     }
 
     /** @param {number} index 0 is the newest entry */
@@ -383,12 +494,16 @@
       getState,
       subscribe,
       insert,
+      insertSexagesimal,
+      insertAngleUnit,
       deleteBackward,
       deleteForward,
       setCursor,
       moveCursor,
       toggleSign,
-      toggleDecimal,
+      nextForm,
+      shiftEng,
+      toggleFactors,
       insertConstant,
       clearInput,
       loadInput,

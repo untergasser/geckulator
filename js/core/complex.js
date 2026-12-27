@@ -21,7 +21,30 @@
 
   // The principal square root of x + iy.
   function squareRoot(x, y) {
-    return globalThis.math.sqrt(globalThis.math.complex(x, y));
+    // math.js squares the parts, which fails below 1e-154 and above 9e307.
+    const largest = Math.max(Math.abs(x), Math.abs(y));
+    let scale = 1;
+    if (largest < 1e-100) {
+      scale = 2 ** 400;
+    } else if (largest > 1e300) {
+      scale = 2 ** -20;
+    }
+    const scaled = globalThis.math.complex(x * scale * scale, y * scale * scale);
+    const root = globalThis.math.sqrt(scaled);
+    return makeValue(root.re / scale, root.im / scale);
+  }
+
+  // ln |x + iy|. Near |z| = 1, Math.log(Math.hypot(x, y)) would lose digits.
+  function lnOfModulus(x, y) {
+    const large = Math.max(Math.abs(x), Math.abs(y));
+    const small = Math.min(Math.abs(x), Math.abs(y));
+    if (large > 0.5 && large < 2) {
+      return Math.log1p((large - 1) * (large + 1) + small * small) / 2;
+    }
+    if (large > 1e300) {
+      return Math.log(Math.hypot(x / 4, y / 4)) + Math.log(4);
+    }
+    return Math.log(Math.hypot(x, y));
   }
 
   // -i f(iz). This turns arcsin into arsinh and artanh into arctan.
@@ -36,7 +59,7 @@
    * @returns {{re: number, im: number}} the natural logarithm, z must not be 0
    */
   function ln(z) {
-    return makeValue(Math.log(Math.hypot(z.re, z.im)), Math.atan2(z.im, z.re));
+    return makeValue(lnOfModulus(z.re, z.im), Math.atan2(z.im, z.re));
   }
 
   /**
@@ -44,7 +67,10 @@
    * @returns {{re: number, im: number}} the logarithm to base 10, z must not be 0
    */
   function log10(z) {
-    const re = Math.log10(Math.hypot(z.re, z.im));
+    let re = Math.log10(Math.hypot(z.re, z.im));
+    if (z.im !== 0) {
+      re = lnOfModulus(z.re, z.im) / Math.LN10;
+    }
     const im = Math.atan2(z.im, z.re) / Math.LN10;
     return makeValue(re, im);
   }
@@ -149,15 +175,23 @@
       if (x < 1) {
         return makeValue(Math.atanh(x));
       }
-      return makeValue(Math.atanh(1 / x), -HALF_PI);
+      return makeValue(Math.log1p(2 / (x - 1)) / 2, -HALF_PI);
     }
     if (x === 0) {
       return makeValue(0, Math.atan(y));
     }
     // The real part is ln(1 + 4x ÷ |1 − z|²) ÷ 4. Math.log1p(t) is ln(1 + t) and does not
     // lose the digits of a small t.
-    const squaredDistance = (1 - x) * (1 - x) + y * y;
-    const re = Math.log1p((4 * x) / squaredDistance) / 4;
+    const distance = Math.hypot(1 - x, y);
+    if (distance > 1e100) {
+      // artanh z is ±iπ/2 + 1/z here; the products below would overflow.
+      return makeValue(x / distance / distance, Math.sign(y) * HALF_PI);
+    }
+    const quotient = (4 * x) / distance / distance;
+    let re = Math.log1p(quotient) / 4;
+    if (quotient === Infinity) {
+      re = (Math.log(4 * x) - 2 * Math.log(distance)) / 4;
+    }
     const im = Math.atan2(2 * y, (1 - x) * (1 + x) - y * y) / 2;
     return makeValue(re, im);
   }
@@ -167,12 +201,13 @@
    * @returns {{re: number, im: number}} the arc tangent in radians
    */
   function arctan(z) {
-    // Above i and below -i the real part is +π/2.
+    // Above i the real part is +π/2 and below -i it is −π/2, so that arctan(−z) = −arctan(z).
     if (z.re === 0 && Math.abs(z.im) > 1) {
-      return makeValue(HALF_PI, Math.atanh(1 / z.im));
+      const sign = Math.sign(z.im);
+      return makeValue(sign * HALF_PI, (sign * Math.log1p(2 / (Math.abs(z.im) - 1))) / 2);
     }
     return turned(artanh, z);
   }
 
-  core.complex = { ln, log10, arcsin, arccos, arctan, arsinh, arcosh, artanh };
+  core.complex = { squareRoot, ln, log10, arcsin, arccos, arctan, arsinh, arcosh, artanh };
 })();

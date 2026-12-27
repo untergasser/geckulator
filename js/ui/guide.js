@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Task: the view of the key "guide" with its tabs: how to use the calculator, about
- * the app and its licence, the settings (⚙) with resetting, and installing.
+ * the app with its legal pages and licence, the settings (⚙) with resetting, and
+ * installing.
  * Not here: the texts (texts.js, license.js) and the way to install (install.js).
  */
 (function () {
@@ -22,10 +23,14 @@
   };
   // The settings besides the language, with the values of SETTINGS in js/state/storage.js.
   const SETTING_VALUES = {
-    angleMode: ['DEG', 'RAD'],
+    angleMode: ['DEG', 'RAD', 'GON'],
     numberFormat: ['normal', 'sci', 'eng', 'hex'],
+    // Places behind the comma that the display rounds to.
+    decimals: ['auto', 0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
     complexFormat: ['rect', 'polar'],
   };
+  // The legal notice and the privacy policy, also linked below the calculator.
+  const LEGAL_PAGES = { notice: 'legal/impressum.html', privacy: 'legal/privacy.html' };
   // "⚙" as a text symbol, not as a coloured picture.
   const GEAR = '⚙\uFE0E';
 
@@ -51,9 +56,9 @@
     return createElement('h3', 'guide-heading', text);
   }
 
-  // A link that opens in a new tab.
-  function link(address) {
-    const element = createElement('a', 'view-link', address);
+  // A link that opens in a new tab. Without a text it shows its address.
+  function link(address, text = address) {
+    const element = createElement('a', 'view-link', text);
     element.href = address;
     element.target = '_blank';
     element.rel = 'noopener';
@@ -88,17 +93,23 @@
       );
     }
 
-    // What the app is, its version, where it is published, and the licences.
+    // What the app is, its version, where it is published, who offers it, and the licences.
     function infoPage() {
       const texts = ui.texts.guide.info;
+      const legal = ui.texts.legal;
       const license = createElement('pre', 'license', ui.LICENSE_TEXT);
       // The legal text exists only in English.
       license.lang = 'en';
       return [
+        heading(ui.texts.appTitle),
         paragraph(texts.about),
         paragraph(`${texts.version} ${appVersion}`),
         heading(texts.web),
         link(webAddress),
+        heading(legal.title),
+        link(LEGAL_PAGES.notice, legal.notice),
+        link(LEGAL_PAGES.privacy, legal.privacy),
+        paragraph(legal.language),
         heading(texts.license),
         paragraph(texts.summary),
         paragraph(texts.math),
@@ -130,6 +141,7 @@
     function askReset() {
       askingReset = true;
       view.redraw();
+      ui.ignoreSecondClick();
       // The question is longer than the key: show both answers.
       container.querySelector('[data-focus="reset-all"]').scrollIntoView({ block: 'nearest' });
     }
@@ -173,16 +185,21 @@
       const texts = ui.texts.settings;
       const groups = Object.entries(SETTING_VALUES).map(([name, values]) =>
         settingGroup(texts[name], values.map((value) =>
-          choice(name, value, texts.values[value], settings[name] === value),
+          // A number of places is its own text.
+          choice(name, value, texts.values[value] ?? String(value), settings[name] === value),
         )),
       );
+      // "Automatic" follows the language of the browser.
+      const followsBrowser = settings.language === 'auto';
+      const automatic = choice('language', 'auto', texts.languageAuto, followsBrowser);
       // Each language is named in its own words.
       const languages = Object.entries(ui.LANGUAGES).map(([code, language]) => {
-        const button = choice('language', code, language.name, ui.language === code);
+        const button = choice('language', code, language.name, settings.language === code);
         button.lang = language.htmlLang;
         return button;
       });
-      return [...groups, settingGroup(texts.language, languages), resetGroup()];
+      const choices = [automatic, ...languages];
+      return [...groups, settingGroup(texts.language, choices), resetGroup()];
     }
 
     // What to do here to install, see install.js.
@@ -233,7 +250,9 @@
       content.setAttribute('role', 'tabpanel');
       content.setAttribute('aria-label', ui.texts.guide.tabs[tab]);
       content.dataset.tab = tab;
-      return [ui.createTabHeader(TABS.map(tabButton), view.close), content];
+      // The Android app is installed already: it has no tab for installing.
+      const tabs = TABS.filter((name) => name !== 'install' || installer.kind() !== 'app');
+      return [ui.createTabHeader(tabs.map(tabButton), view.close), content];
     }
 
     // Opens at the manual.

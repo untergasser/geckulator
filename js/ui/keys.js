@@ -15,7 +15,7 @@
  *   label   what is on the key; empty for a word, see keyLabels in texts.js
  *   action  what app.js does, with its values; screen.js does "view", pages.js "storeMode"
  *   kind    look of the key: number, operator, function, memory, accent or danger
- *   base    "hex": works only in HEX; "decimal": only outside of HEX
+ *   base    "hex": works only in HEX; "decimal": only outside of HEX; "eng": only in ENG
  *   prefix  written in grey before the label
  *   keepPage  true: the page of the middle field stays after this key
  */
@@ -34,7 +34,7 @@
   const ansKey = (row, col) => key('ans', row, col, 'Ans', ['insert', 'Ans']);
   const openBracketKey = (row, col) => key('open', row, col, '(', ['insert', '(']);
   const closeBracketKey = (row, col) => key('close', row, col, ')', ['insert', ')']);
-  const semicolonKey = (row, col) => key('semicolon', row, col, ';', ['insert', ';']);
+  const powerKey = (row, col) => key('power', row, col, 'aˣ', ['insert', '^']);
   const sqrtKey = (row, col) => key('sqrt', row, col, '√', ['insert', '√(']);
   const squareKey = (row, col) => key('square', row, col, 'x²', ['insert', '²']);
 
@@ -49,6 +49,18 @@
   function hexKey(digit, col) {
     const digitKey = key(`hex${digit}`, 3, col, digit, ['insert', `h${digit}`], 'number');
     return { ...digitKey, base: 'hex', prefix: ui.HEX_MARK, keepPage: true };
+  }
+
+  // The marks of degrees, minutes and seconds. A number such as 2°30′15″ needs the key three
+  // times, so the page stays.
+  function sexagesimalKey(row, col) {
+    return { ...key('sexagesimal', row, col, '°′″', ['sexagesimal']), keepPage: true };
+  }
+
+  // The keys that shift the exponent of a result in ENG. They are pressed several times, so
+  // the page stays.
+  function engKey(id, col, label, steps) {
+    return { ...key(id, 1, col, label, ['shiftEng', steps]), base: 'eng', keepPage: true };
   }
 
   // Keys that HEX has no use for.
@@ -72,7 +84,7 @@
     ],
 
     // The middle field, one table per page. The bottom row follows a pattern: to base
-    // 10 in the start page, to base x on the left, to base e and 3 on the right, and the
+    // 10 in the start page, to base a on the left, to base e and 3 on the right, and the
     // digits of HEX below, under the keys to base 2. The row above it holds each kind of
     // sine: sin at the start, sinh on the left, arcsin on the right, arsinh from the top.
     pages: {
@@ -80,9 +92,9 @@
       start: [
         key('reciprocal', 1, 1, '1/x', ['insert', '⁻¹']),
         key('fraction', 1, 2, 'a/b', ['insert', '⁄']),
-        // Shows a fraction result as a decimal number and back.
-        key('decimal', 1, 3, '', ['toggleDecimal']),
-        semicolonKey(1, 4),
+        // Shows a result in its next form: fraction, mixed number, decimal number.
+        key('decimal', 1, 3, '', ['nextForm']),
+        powerKey(1, 4),
         key('e', 1, 5, 'e', ['insert', 'ℯ']),
         // The list of formulas, below the key "guide".
         key('formulas', 1, 6, '', ['view', 'formulas']),
@@ -101,34 +113,50 @@
         openBracketKey(3, 5),
         closeBracketKey(3, 6),
       ],
-      // Pulled in from the left: hyperbolic functions and base x.
+      // Pulled in from the left: hyperbolic functions and the keys with an own base a.
       left: [
+        // Whole numbers and rounding. "mod" and "rnd" stand between their two values.
+        key('int', 1, 1, 'Int', ['insert', 'Int(']),
+        key('remainder', 1, 2, 'mod', ['insert', 'mod']),
+        key('round', 1, 3, 'rnd', ['insert', 'rnd']),
+        // Shows a whole result as the product of its prime factors.
+        key('factors', 1, 4, 'p·q', ['factors']),
+        // The comma of a result in ENG moves three places, to the left or to the right.
+        engKey('engLeft', 5, '◂ENG', 1),
+        engKey('engRight', 6, 'ENG▸', -1),
+
         key('sinh', 2, 1, 'sinh', ['insert', 'sinh(']),
         key('cosh', 2, 2, 'cosh', ['insert', 'cosh(']),
         key('tanh', 2, 3, 'tanh', ['insert', 'tanh(']),
         piKey(2, 5),
         ansKey(2, 6),
 
-        key('root', 3, 1, 'ˣ√y', ['insert', 'ˣ√']),
-        key('power', 3, 2, 'xʸ', ['insert', '^']),
-        key('logBase', 3, 3, 'logₓ', ['insert', 'log(']),
-        semicolonKey(3, 4),
+        key('root', 3, 1, 'ₐ√x', ['insert', 'ˣ√']),
+        powerKey(3, 2),
+        // The base stands before it: 2ₐlog8 is 3.
+        key('logBase', 3, 3, 'ₐlog\u202fx', ['insert', 'ₐlog']),
         openBracketKey(3, 5),
         closeBracketKey(3, 6),
       ],
-      // Pulled in from the right: counting, inverse functions, base e and 3.
+      // Pulled in from the right: counting, inverse functions, degrees with minutes and
+      // seconds, base e and 3.
       right: [
         key('factorial', 1, 1, 'n!', ['insert', '!']),
         key('combinations', 1, 2, 'nCr', ['insert', 'nCr']),
         key('permutations', 1, 3, 'nPr', ['insert', 'nPr']),
+        key('random', 1, 4, 'rand', ['insert', 'rand']),
+        // Greatest common divisor and least common multiple, written in each language.
+        key('gcd', 1, 5, 'gcd', ['insert', 'gcd']),
+        key('lcm', 1, 6, 'lcm', ['insert', 'lcm']),
 
         key('arcsin', 2, 1, 'arcsin', ['insert', 'arcsin(']),
         key('arccos', 2, 2, 'arccos', ['insert', 'arccos(']),
         key('arctan', 2, 3, 'arctan', ['insert', 'arctan(']),
+        sexagesimalKey(2, 4),
         piKey(2, 5),
         ansKey(2, 6),
 
-        key('cbrt', 3, 1, '³√', ['insert', '∛(']),
+        key('cbrt', 3, 1, '₃√', ['insert', '∛(']),
         key('cube', 3, 2, 'x³', ['insert', '³']),
         key('ln', 3, 3, 'ln', ['insert', 'ln(']),
         key('exp', 3, 4, 'eˣ', ['insert', 'ℯ^(']),
@@ -167,10 +195,12 @@
         key('conj', 1, 3, '', ['insert', 'conj(']),
         key('re', 1, 4, 'Re', ['insert', 'Re(']),
         key('im', 1, 5, 'Im', ['insert', 'Im(']),
+        // The unit of a single angle: deg, rad and gon in turn, so the page stays.
+        { ...key('angleUnit', 1, 6, 'DRG', ['angleUnit']), keepPage: true },
 
         key('i', 2, 1, 'i', ['insert', 'i'], 'number'),
         key('polar', 2, 2, '∠', ['insert', '∠'], 'number'),
-        key('log2', 2, 3, 'log₂', ['insert', 'log₂(']),
+        key('log2', 2, 3, '₂log\u202fx', ['insert', 'log₂(']),
         key('exp2', 2, 4, '2ˣ', ['insert', '②^(']),
         piKey(2, 5),
         ansKey(2, 6),

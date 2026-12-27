@@ -47,7 +47,8 @@ earlier files have created.
 Example: the key **7**.
 
 1. `ui/keypad.js`: the button is clicked and passes on its entry of `ui/keys.js`. For a key of the
-   middle field, `ui/pages.js` passes it on and then goes back to the start page.
+   middle field, `ui/pages.js` passes it on and then goes back to the start page (not after a key
+   with `keepPage`: the digits of HEX and `°′″`).
 2. `ui/screen.js`: `handle('insert', '7')`. Only `'view'` (cons, history, formulas, guide) stays
    in the ui, everything else goes to `onAction`. In HEX a digit becomes the unit `h7`.
 3. `app.js`: `ACTIONS.insert` is `store.insert`.
@@ -59,12 +60,15 @@ Example: the key **7**.
 6. `ui/display.js`: draw the input line with its cursor and the result again, powers of ten as
    ×10 with a raised exponent.
 
-A key that is held for half a second shows its explanation instead (`ui/help.js`), and the
-click after it is swallowed.
+A key that is held for 0.4 seconds shows its explanation instead (`ui/help.js`), and the
+click after it is swallowed. The keys of the number block and the **?** behind a formula have no
+explanation: holding one of them does the same as a tap (`data-hold="tap"`), so that slow typing
+works too.
 
 The computer keyboard (`ui/keyboard.js`) produces the same actions. On **=**, `app.js` calls the
-core in `evaluate()` and puts the result into `Ans` and the history with `store.acceptResult()`. An
-error is kept in the store, the input stays. In a formula, **=** is **Enter** and confirms a value.
+core in `evaluate()` and puts the result into `Ans` and the history with `store.acceptResult()`;
+the entry of the history also keeps the angle mode. An error is kept in the store, the input
+stays. In a formula, **=** is **Enter** and confirms a value.
 
 ## The middle field and the views
 
@@ -102,6 +106,30 @@ A value can also carry an exact fraction, `exact: '1/3'` (`fractions.js`). The o
 It gets values, never the input. `fraction: true` marks a value that came through the key `a/b` and
 is shown as a fraction.
 
+Two more marks say how a value is shown: `mixed: true` for one that came through a mixed number
+such as `2⁄1⁄3`, and `sexagesimal: true` for one typed in degrees, minutes and seconds (key
+`°′″`). `format.js` writes these forms. The key **⇄** only counts its presses in the store
+(`formPresses`); `core.resultForm()` tells `app.js` which form that means for the results on the
+screen.
+
+In place of the unit `Ans` the input line and the history write its value, in brackets unless it
+is a plain number (`ui/display.js`); the unit itself stays, so the calculation uses the exact
+value. `app.js` formats the value that the line means: after `=` still the one from before it
+(`ansBefore` of the store). A history entry keeps what `Ans` was (`ans`).
+
+The key `rand` needs random numbers, but the core stays pure: `app.js` hands it a source of them
+(`core.randomSource(seed)` in `core/primes.js`) with a seed that changes only when a calculation is
+taken over (`calculations` of the store). So the preview and `=` show the same number.
+
+Three things change only how a result is shown and end when the input changes: the form of `⇄`
+(`formPresses`), the shifted exponent of ENG (`engShift`) and the prime factors (`showFactors`).
+The setting `decimals` rounds every decimal number that is shown (`places` of `core.format()`); the
+values keep all their digits.
+
+Fonts draw raised and lowered signs small. `ui.styleMarks()` (`ui/keypad.js`) puts those of keys
+and units into elements of their own, and `style.css` writes them larger (`.mark-raised`,
+`.mark-lowered`, `.mark-fraction`); the text stays the same.
+
 ## Formulas
 
 `core/formulas.js` defines the formulas: the variables to ask, the text to show and how to calculate
@@ -129,21 +157,50 @@ the settings back to their start values, and `resetAll()` removes this one entry
 
 ## Offline and new versions
 
+The main address is https://www.geckulator.com/. Every page names it (or its own page there) in a
+`<link rel="canonical">`, and the guide shows it, so that a copy on another site sends search
+engines and users to the main one.
+
 `service-worker.js` stores all files of its list `FILES` on the first visit and then serves them
 from this cache. `VERSION` is a fingerprint of these files (`tools/update-version.js`). When it
 changes, the browser loads the new version in the background, the app shows "New version
-available", and only after **Reload** the new version takes over. There is no service worker on
-`file://`.
+available", and after **Reload**, or when all windows of the app were closed, the new version takes
+over. The browser looks for a new version whenever the app is opened; an app that stays open looks
+at most once a day (`js/ui/updates.js`). There is no service worker on `file://`.
+
+## Legal notice and privacy policy
+
+`legal/impressum.html` and `legal/privacy.html` are plain pages of text without a script. They are
+German, the legally binding version, with a short English summary; only the texts of their links
+are in `js/ui/texts.js`. The links stand below the calculator (`index.html`) and under Help → Info
+(`js/ui/guide.js`) and open in a new tab, so that a calculation is not lost. The pages use the
+class `text-page` of `style.css` and are in `FILES`, so they work offline too. `legal/privacy.html`
+says what the app stores and loads: whoever changes that must adapt the text.
 
 The version number that users see under Help → Info is another one: it is set in `package.json`,
 and the same tool copies it into `js/ui/screen.js`.
+
+## The Android app
+
+The folder `android/` holds a small wrapper, written in Kotlin: an Android app with one WebView
+that shows the files of this web app from inside its package, without any access to the network
+(`android/README.md`).
+The page knows that it runs there by its address (`ui.isAndroidApp()` in `js/ui/install.js`):
+then the guide has no tab for installing, no service worker is registered (`js/ui/updates.js`)
+and the links below the calculator are left out (class `in-app`, `style.css`). So that the back
+gesture of the system closes an open view, every view tells the app when it opens and closes
+(`tellApp()` in `js/ui/views.js`). The app then sends the key Escape; an Escape that no key has
+typed only closes a view and never deletes the input (`js/ui/keyboard.js`). The address of the
+page, the two messages and this Escape are the contract between `js/ui` and
+`android/app/src/main/kotlin/com/geckulator/app/MainActivity.kt`: change them on both sides.
 
 ## A new key
 
 1. `js/ui/keys.js`: put an entry `key(id, row, col, label, action, kind)` into a block or a page.
    A word as label (like "Help") is left empty here and put into `keyLabels[id]` of every language.
 2. `js/ui/texts.js`: add the name for screen readers under `keyNames[id]` and its explanation
-   under `help.keys[id]`, in all five languages. An example goes into `js/ui/examples.js`.
+   under `help.keys[id]`, in all five languages. An example goes into `js/ui/examples.js`. The
+   keys of the number block have no explanation: held long, they type.
 3. If the key inserts a new symbol, `js/core/read.js` must know it. If it should look different on
    screen, it goes into `SHOWN_AS` in `js/ui/display.js`, or per language into `unitNames`.
 4. If the computer keyboard should type it too: `js/ui/keyboard.js`.
@@ -151,12 +208,14 @@ and the same tool copies it into `js/ui/screen.js`.
    that a key is not checked.
 6. `node tools/update-version.js`, then `node --test`.
 
-A key that works only in HEX, or only outside of it, gets `base: 'hex'` or `base: 'decimal'`.
+A key that works only in HEX, only outside of it or only in ENG gets `base: 'hex'`,
+`base: 'decimal'` or `base: 'eng'`. A function with two values is written between them, like
+`nCr`: there is no sign that separates values in a bracket.
 
 ## A new formula
 
 1. `js/core/formulas.js`: add an entry with `id`, `area`, `template`, `variables` (at most six)
-   and `results` (or `solve`). A constant in the results is its unit, e.g. `const:g`.
+   and `results` (at most two, or `solve`). A constant in the results is its unit, e.g. `const:g`.
 2. `js/ui/texts.js`: add its name under `formulas.names[id]` and its explanation
    `[purpose, method, example]` (behind **?**) under `formulas.explanations[id]`, in all five
    languages; a symbol that differs between languages goes into `formulas.symbols`.
@@ -184,7 +243,7 @@ Example: the cotangent `cot` on the page of the inverse functions.
    ```
 
 2. `js/core/read.js`: add the name with the functions: `addSymbols('function', 'cot', ['cot']);`
-3. `js/ui/keys.js`, page `right`: `key('cot', 1, 1, 'cot', ['insert', 'cot(']),`
+3. `js/ui/keys.js`, page `right`: `key('cot', 1, 4, 'cot', ['insert', 'cot(']),`
 4. `js/ui/texts.js`: `cot: 'Cotangent',` under `keyNames`, a sentence under `help.keys`, and
    their translations in the other four languages.
 5. Add tests (`tests/core.test.js` and `KEY_CHECKS`), `node tools/update-version.js`.
@@ -200,4 +259,5 @@ Example: the cotangent `cot` on the page of the inverse functions.
 ## A new file
 
 A new file of the app needs three entries: a `<script>` in `index.html` at the right place, `FILES`
-in `service-worker.js`, and afterwards `node tools/update-version.js`.
+in `service-worker.js`, and afterwards `node tools/update-version.js`. A page of `legal/` needs only
+the last two.

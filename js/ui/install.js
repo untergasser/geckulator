@@ -5,7 +5,8 @@
  *
  * Task: knows how the app can be installed here. Chrome and Edge report when they can
  * do it (beforeinstallprompt); other browsers get a short help. Opened as a local
- * file, installing is not possible, and the help names the web address.
+ * file, installing is not possible, and the help names the web address. It also knows
+ * whether the page runs inside the Android app (folder android/), which is installed already.
  * Not here: the texts and buttons (guide.js), no service worker (updates.js).
  */
 (function () {
@@ -13,10 +14,22 @@
 
   const ui = globalThis.Geckulator.ui;
 
+  // Inside the Android app the files of the page come from this address.
+  const APP_HOST = 'appassets.androidplatform.net';
+
+  /**
+   * @returns {boolean} true if the page runs inside the Android app
+   */
+  function isAndroidApp() {
+    return window.location.hostname === APP_HOST;
+  }
+
   // True if the installed app runs in its own window.
   function isStandalone() {
     // "navigator.standalone" is used by iPhone and iPad.
+    // Firefox on Windows opens web apps as "minimal-ui".
     return window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: minimal-ui)').matches ||
       window.navigator.standalone === true;
   }
 
@@ -39,8 +52,9 @@
    * Watches whether the app can be installed.
    * @param {object} options
    * @param {function()} options.onChange called when this changes
-   * @returns {{kind: function(): string, install: function()}} kind is "installed",
-   *   "file", "prompt" (install() asks the browser), "apple" or "other"
+   * @returns {{kind: function(): string, install: function()}} kind is "app" (inside the
+   *   Android app), "installed", "file", "prompt" (install() asks the browser), "apple"
+   *   or "other"
    */
   function createInstaller({ onChange }) {
     const isFile = window.location.protocol === 'file:';
@@ -58,6 +72,9 @@
     }
 
     function kind() {
+      if (isAndroidApp()) {
+        return 'app';
+      }
       if (installed) {
         return 'installed';
       }
@@ -73,7 +90,7 @@
       return 'other';
     }
 
-    if (!isFile) {
+    if (!isFile && !isAndroidApp()) {
       addManifest();
     }
     // Chrome and Edge: the event often comes only after about 30 seconds of use.
@@ -90,5 +107,6 @@
     return { kind, install };
   }
 
+  ui.isAndroidApp = isAndroidApp;
   ui.createInstaller = createInstaller;
 })();

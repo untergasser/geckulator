@@ -11,7 +11,12 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Geckulator</title>
+    <!-- English for visitors without scripts; js/ui/screen.js writes the title of the
+         language. Copies on other sites name the main address as the canonical one. -->
+    <title>Geckulator - The calculator with the gecko</title>
+    <meta name="description"
+      content="Free scientific calculator with complex numbers, fractions and formulas.">
+    <link rel="canonical" href="https://www.geckulator.com/">
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9efeb">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1512">
     <link rel="icon" href="icons/gecko.svg" type="image/svg+xml">
@@ -26,11 +31,11 @@
           <!-- The formula whose values are entered. -->
           <span id="formula" class="formula-line"></span>
           <button type="button" id="cursor-left" class="cursor-button"
-            data-help="cursorLeft">◀</button>
+            data-help="cursorLeft">◂</button>
           <button type="button" id="cursor-right" class="cursor-button"
-            data-help="cursorRight">▶</button>
+            data-help="cursorRight">▸</button>
         </div>
-        <div id="input" class="input" role="group"></div>
+        <div id="input" class="input" role="group" tabindex="-1"></div>
         <div id="result" class="result"></div>
         <div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>
       </section>
@@ -49,12 +54,20 @@
       <div id="guide" class="view" role="group" hidden></div>
     </main>
 
+    <!-- Below the calculator: who offers the page and what happens to data. -->
+    <footer class="legal-links">
+      <a id="link-legal-notice" href="legal/impressum.html" target="_blank"
+        rel="noopener"></a>
+      <a id="link-privacy" href="legal/privacy.html" target="_blank" rel="noopener"></a>
+    </footer>
+
     <!-- The explanation of a held key. -->
     <div id="help" class="help" role="status" hidden></div>
 
     <div id="update" class="update" role="status" hidden>
       <span id="update-text"></span>
       <button type="button" id="update-button"></button>
+      <button type="button" id="update-close"></button>
     </div>
 
     <!-- Plain scripts in this order. No ES modules, so that file:// works. -->
@@ -65,6 +78,7 @@
     <script src="js/core/translate.js"></script>
     <script src="js/core/complex.js"></script>
     <script src="js/core/fractions.js"></script>
+    <script src="js/core/primes.js"></script>
     <script src="js/core/functions.js"></script>
     <script src="js/core/check.js"></script>
     <script src="js/core/evaluate.js"></script>

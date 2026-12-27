@@ -47,5 +47,5 @@ test('HEX shows whole numbers only', () => {
 
 test('decimal and hexadecimal digits do not mix', () => {
   assert.equal(core.calculate(['2', ...hexUnits('5')]).error, 'missingOperator');
-  assert.equal(core.calculate(hexUnits('F'.repeat(14))).error, 'tooLarge');
+  assert.equal(core.calculate(hexUnits('F'.repeat(14))).error, 'hexRange');
 });

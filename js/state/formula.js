@@ -28,7 +28,7 @@
    * @returns {object} the same formula without values, asking for the first variable
    */
   function restart(formula) {
-    return { ...formula, index: 0, entries: [], values: [], results: null };
+    return { ...formula, index: 0, entries: [], values: [], results: null, ansBefore: null };
   }
 
   /**

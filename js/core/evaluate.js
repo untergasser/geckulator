@@ -26,6 +26,15 @@
     NAMED_VALUES.set(constant.name, makeValue(constant.value, constant.im));
   }
 
+  // The key "rand" gives three places behind the comma, 0 to 0.999, each one exact.
+  const RANDOM_STEPS = 1000;
+
+  // The next random number of the context; without a source the numbers of JavaScript.
+  function randomValue(context) {
+    const random = context.random || Math.random;
+    return literalValue(Math.floor(random() * RANDOM_STEPS) / RANDOM_STEPS);
+  }
+
   // Constants come first, so that no variable can ever replace i or e.
   function lookUp(name, context) {
     // The 10 and 2 of the keys 10ˣ and 2ˣ are exact numbers.
@@ -33,10 +42,13 @@
       return literalValue(NAMED_VALUES.get(name).re);
     }
     if (NAMED_VALUES.has(name)) {
-      return NAMED_VALUES.get(name);
+      return copyValue(NAMED_VALUES.get(name));
     }
     if (name === 'Ans') {
-      return context.ans || makeValue(0);
+      return copyValue(context.ans || literalValue(0));
+    }
+    if (name === 'rand') {
+      return randomValue(context);
     }
     const variables = context.variables || {};
     if (!variables[name]) {
@@ -64,7 +76,8 @@
   /**
    * Calculates the value of a checked tree.
    * @param {object} node a tree from math.parse that passed checkTree
-   * @param {{angleMode: string, ans: object, variables: object}} context
+   * @param {{angleMode: string, ans: object, variables: object, random: function}} context
+   *   random gives numbers from 0 to below 1 for the key "rand"
    * @returns {{re: number, im: number}} the result
    * @throws {CalcError} e.g. "divisionByZero" or "tooLarge"
    */

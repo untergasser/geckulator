@@ -11,6 +11,7 @@
  * Fields of a language:
  *   name         the language in its own words, for the settings
  *   htmlLang     for the attribute "lang", used by screen readers and for the font
+ *   appTitle     the full name of the app, for the title of the page and the guide
  *   decimalMark  "," or "." in results, in the input line and on the key
  *   keyLabels    words on keys, by the id in keys.js
  *   unitNames    units of the input that are written differently in this language
@@ -27,6 +28,7 @@
  *   help         what a held key shows
  *   install      the tab "install" of the guide
  *   update       the banner for a new version
+ *   legal        the links to the legal notice and the privacy policy (legal/*.html)
  *   errors       by the error code of the core; "{detail}" is replaced
  */
 (function () {
@@ -44,23 +46,26 @@
   const german = {
     name: 'Deutsch',
     htmlLang: 'de',
+    appTitle: 'Geckulator - Der Rechner mit dem Gecko',
     decimalMark: ',',
     keyLabels: {
       history: 'Verlauf',
       guide: 'Hilfe',
       conj: 'konj',
-      decimal: '⇄0,5',
+      decimal: '½⇄0,5',
       formulas: 'Formeln',
       enter: 'Enter',
       ok: 'OK',
+      gcd: 'ggT',
+      lcm: 'kgV',
     },
-    unitNames: { 'conj(': 'konj(' },
+    unitNames: { 'conj(': 'konj(', 'gcd': 'ggT', 'lcm': 'kgV' },
     keyNames: {
       ...DIGIT_NAMES,
       constants: 'Konstanten',
       history: 'Verlauf',
       guide: 'Hilfe',
-      angle: 'Winkelmodus DEG oder RAD umschalten',
+      angle: 'Winkelmodus umschalten: DEG, RAD oder GON',
       format: 'Zahlenformat umschalten: normal, wissenschaftlich, technisch, hexadezimal',
       memoryRecall: 'Speicher M einfügen',
       memoryStore: 'Ergebnis in den Speicher',
@@ -75,18 +80,29 @@
       logBase: 'Logarithmus zu beliebiger Basis',
       log2: 'Logarithmus zur Basis 2',
       exp2: '2 hoch',
-      power: 'x hoch y',
+      power: 'a hoch x',
       sqrt: 'Quadratwurzel',
       square: 'Quadrat',
       percent: 'Prozent',
       open: 'Klammer auf',
       close: 'Klammer zu',
-      semicolon: 'Trennzeichen Semikolon',
       fraction: 'Bruchstrich',
-      decimal: 'Als Bruch oder Dezimalzahl anzeigen',
+      sexagesimal: 'Grad, Minuten, Sekunden',
+      random: 'Zufallszahl',
+      gcd: 'Größter gemeinsamer Teiler',
+      lcm: 'Kleinstes gemeinsames Vielfaches',
+      int: 'Ganzzahliger Teil',
+      remainder: 'Rest einer Division',
+      round: 'Runden',
+      factors: 'Primfaktoren',
+      engLeft: 'Exponent um 3 größer',
+      engRight: 'Exponent um 3 kleiner',
+      angleUnit: 'Winkeleinheit eines Werts',
+      decimal: 'Schreibweise des Ergebnisses wechseln',
       formulas: 'Formeln',
       enter: 'Wert bestätigen',
       ok: 'Formel speichern',
+      again: 'Formel neu beginnen',
       delete: 'Löschen',
       clear: 'Alles löschen',
       multiply: 'Mal',
@@ -105,7 +121,7 @@
       reciprocal: 'Kehrwert',
       cube: 'Hoch 3',
       cbrt: 'Kubikwurzel',
-      root: 'x-te Wurzel',
+      root: 'a-te Wurzel',
       factorial: 'Fakultät',
       combinations: 'Kombinationen n über r',
       permutations: 'Permutationen',
@@ -155,10 +171,10 @@
     },
     pages: {
       start: 'Grundfunktionen',
-      left: 'Hyperbelfunktionen, freie Basis',
-      right: 'Zählen, Umkehrfunktionen, Basis e und 3',
+      left: 'Hyperbelfunktionen, freie Basis, ganze Zahlen, Runden, ENG',
+      right: 'Zählen, Zufall, Teiler, Umkehrfunktionen, Grad-Minute-Sekunde, Basis e und 3',
       memory: 'Speicher und Variablen',
-      complex: 'Komplexe Zahlen, Basis 2 und HEX-Ziffern',
+      complex: 'Komplexe Zahlen, Winkeleinheit, Basis 2 und HEX-Ziffern',
     },
     views: { close: 'Schließen' },
     settings: {
@@ -178,11 +194,15 @@
       },
       angleMode: 'Winkelmodus',
       numberFormat: 'Zahlenformat',
+      decimals: 'Nachkommastellen',
       complexFormat: 'Komplexe Zahlen',
       language: 'Sprache',
+      languageAuto: 'Automatisch',
       values: {
+        auto: 'Automatisch',
         DEG: 'Grad (DEG)',
         RAD: 'Bogenmaß (RAD)',
+        GON: 'Gon (GON)',
         normal: 'Normal',
         sci: 'Wissenschaftlich',
         eng: 'Technisch',
@@ -200,7 +220,7 @@
     variables: { empty: 'leer' },
     formulas: {
       title: 'Formeln',
-      hint: 'Werte nacheinander eingeben und mit „Enter“ bestätigen. ◀ geht zurück, AC bricht ab.',
+      hint: 'Werte nacheinander eingeben und mit „Enter“ bestätigen. ◂ geht zurück, AC bricht ab.',
       names: {
         pq: 'pq-Formel',
         abc: 'Mitternachtsformel',
@@ -228,6 +248,29 @@
         dnaConc: 'DNA-Konzentration (ng/µl)',
         doubling: 'Verdopplungszeit',
         hardyWeinberg: 'Hardy-Weinberg',
+        cosineRule: 'Kosinussatz',
+        heron: 'Dreieck aus drei Seiten (Heron)',
+        toPolar: 'Rechtwinklig → polar',
+        toRect: 'Polar → rechtwinklig',
+        normal: 'Normalverteilung',
+        stadiaHeight: 'Tachymetrie: Höhe',
+        stadiaDistance: 'Tachymetrie: Entfernung',
+        drop: 'Fall mit Startgeschwindigkeit (s, m)',
+        centrifugal: 'Zentrifugalkraft',
+        elastic: 'Spannenergie einer Feder',
+        pendulum: 'Fadenpendel',
+        spring: 'Federpendel',
+        doppler: 'Doppler-Effekt',
+        resistance: 'Widerstand eines Leiters',
+        coulomb: 'Coulomb-Gesetz',
+        magneticForce: 'Kraft auf einen Leiter im Magnetfeld',
+        rcVoltage: 'RC-Glied: Spannung am Widerstand',
+        gain: 'Spannungsverstärkung (dB)',
+        impedanceSeries: 'Scheinwiderstand R, L, C in Reihe',
+        impedanceParallel: 'Scheinwiderstand R, L, C parallel',
+        resonance: 'Schwingkreis: Eigenfrequenz',
+        bernoulli: 'Bernoulli-Gleichung',
+        gasPressure: 'Ideales Gas: Druck (mol, K, m³)',
       },
       explain: 'Erklärung',
       method: 'So wird gerechnet',
@@ -286,7 +329,7 @@
           'Endkapital Kₙ, wenn das Anfangskapital K₀ n Jahre lang mit p % Zinsen im Jahr ' +
             'wächst und die Zinsen mitverzinst werden.',
           'Kₙ = K₀·(1 + p ÷ 100)ⁿ: In jedem Jahr wird das Kapital mit 1 + p ÷ 100 malgenommen.',
-          'K₀ = 1000, p = 5, n = 2: Kₙ = 1000·1,05² = 1102,5.',
+          'K₀ = 1000, p = 5 (ohne %), n = 2: Kₙ = 1000·1,05² = 1102,5.',
         ],
         ruleOfThree: [
           'Dreisatz für Größen, die im gleichen Verhältnis wachsen: Zu a gehört b. Gesucht ist ' +
@@ -370,7 +413,7 @@
             'Prozent: 100 % bedeutet Verdopplung in jedem Zyklus.',
           'N = N₀·(1 + E ÷ 100)ⁿ. Das gilt nur in der exponentiellen Phase, später wird die ' +
             'PCR langsamer.',
-          'N₀ = 100, E = 100, n = 10: N = 100·2¹⁰ = 102400.',
+          'N₀ = 100, E = 100 (ohne %), n = 10: N = 100·2¹⁰ = 102400.',
         ],
         dnaCopies: [
           'Anzahl N der DNA-Moleküle in m Nanogramm doppelsträngiger DNA mit der Länge L in ' +
@@ -403,6 +446,168 @@
           '1 von 2500 ist erkrankt, q² = 0,0004: q = 0,02 und 2pq = 0,0392, also etwa 4 % ' +
             'Träger.',
         ],
+        cosineRule: [
+          'Berechnet in einem beliebigen Dreieck die Seite a aus den Seiten b und c und dem ' +
+            'Winkel α, den die beiden einschließen. Der Winkel gilt im eingestellten Winkelmodus.',
+          'a = √(b² + c² − 2·b·c·cos α). Bei α = 90° ist cos α = 0, und es bleibt der Satz des ' +
+            'Pythagoras.',
+          'b = 5, c = 8, α = 60° (DEG): a = √(25 + 64 − 40) = √49 = 7.',
+        ],
+        heron: [
+          'Fläche A eines Dreiecks, von dem nur die drei Seiten a, b und c bekannt sind.',
+          'A = √(s·(s − a)·(s − b)·(s − c)) mit dem halben Umfang s = (a + b + c) ÷ 2. Ist eine ' +
+            'Seite länger als die beiden anderen zusammen, gibt es kein solches Dreieck, und das ' +
+            'Ergebnis ist eine imaginäre Zahl.',
+          'a = 3, b = 4, c = 5: s = 6, A = √(6·3·2·1) = √36 = 6.',
+        ],
+        toPolar: [
+          'Rechnet einen Punkt (x; y) in Polarkoordinaten um: r ist sein Abstand vom Ursprung, φ ' +
+            'der Winkel gegen die x-Achse, im eingestellten Winkelmodus.',
+          'r = √(x² + y²), und φ ist der Winkel der komplexen Zahl x + y·i (Taste arg). So ' +
+            'stimmt φ in allen vier Quadranten, anders als bei arctan(y ÷ x).',
+          'x = 3, y = 4 (DEG): r = 5 und φ ≈ 53,13°.',
+        ],
+        toRect: [
+          'Rechnet Polarkoordinaten in x und y um: r ist der Abstand vom Ursprung, φ der Winkel ' +
+            'gegen die x-Achse, im eingestellten Winkelmodus.',
+          'x = r·cos φ und y = r·sin φ.',
+          'r = 10, φ = 60° (DEG): x = 5 und y ≈ 8,66.',
+        ],
+        normal: [
+          'Standardnormalverteilung (Mittelwert 0, Standardabweichung 1). P ist der Anteil aller ' +
+            'Werte unterhalb von x, Q der Anteil zwischen 0 und x. Für andere Normalverteilungen ' +
+            'vorher x = (Wert − Mittelwert) ÷ Standardabweichung berechnen.',
+          'P = Φ(x) ist die Fläche unter der Glockenkurve links von x, Q = Φ(|x|) − ½. Der ' +
+            'Anteil oberhalb von x ist 1 − P. Gerechnet wird mit einer Reihe und weit außen mit ' +
+            'einem Kettenbruch, auf alle angezeigten Stellen genau.',
+          'x = 1: P ≈ 0,8413 und Q ≈ 0,3413. Etwa 84 % aller Werte liegen also unter Mittelwert ' +
+            '+ 1 Standardabweichung.',
+        ],
+        stadiaHeight: [
+          'Vermessung mit Tachymeter und Messlatte: Höhenunterschied h zum Lattenpunkt. l ist ' +
+            'der Lattenabschnitt zwischen den Distanzstrichen, α der Höhenwinkel der Ziellinie, ' +
+            'K und C sind die Konstanten des Geräts (meist K = 100 und C = 0).',
+          'h = ½·K·l·sin(2·α) + C·sin α. Der Winkel gilt im eingestellten Winkelmodus.',
+          'K = 100, C = 0, l = 1,5 m, α = 30° (DEG): h = 75·sin 60° ≈ 64,95 m.',
+        ],
+        stadiaDistance: [
+          'Vermessung mit Tachymeter und Messlatte: waagrechte Entfernung s zum Lattenpunkt. l ' +
+            'ist der Lattenabschnitt zwischen den Distanzstrichen, α der Höhenwinkel der ' +
+            'Ziellinie, K und C sind die Konstanten des Geräts (meist K = 100 und C = 0).',
+          's = K·l·cos² α + C·cos α. Bei waagrechter Ziellinie (α = 0) ist s = K·l + C.',
+          'K = 100, C = 0, l = 1,5 m, α = 30° (DEG): s = 150·0,75 = 112,5 m.',
+        ],
+        drop: [
+          'Senkrechter Wurf nach unten ohne Luftwiderstand: Weg s (in m) nach der Zeit t (in s), ' +
+            'wenn der Körper mit der Geschwindigkeit v₀ (in m/s) startet.',
+          's = v₀·t + g·t² ÷ 2 mit der Fallbeschleunigung g = 9,80665 m/s². Mit v₀ = 0 ist es ' +
+            'der freie Fall.',
+          'v₀ = 5, t = 2: s = 10 + 9,80665·4 ÷ 2 ≈ 29,61 m.',
+        ],
+        centrifugal: [
+          'Kraft F, die einen Körper der Masse m auf einer Kreisbahn mit dem Radius r hält, wenn ' +
+            'er die Geschwindigkeit v hat. m in kg, v in m/s und r in m geben F in Newton (N).',
+          'F = m·v² ÷ r. Doppelt so schnell bedeutet die vierfache Kraft.',
+          'Auto mit m = 1000 und v = 20 (72 km/h) in einer Kurve mit r = 50: F = 1000·400 ÷ 50 = ' +
+            '8000 N.',
+        ],
+        elastic: [
+          'Energie E, die in einer um die Strecke x gedehnten oder gestauchten Feder steckt. D ' +
+            'ist die Federkonstante in N/m; mit x in m ist E in Joule (J).',
+          'E = D·x² ÷ 2 (hookesches Gesetz).',
+          'D = 200, x = 0,1: E = 200·0,01 ÷ 2 = 1 J.',
+        ],
+        pendulum: [
+          'Schwingungsdauer T (in s) eines Fadenpendels der Länge l (in m) bei kleinen ' +
+            'Ausschlägen. Die Masse spielt keine Rolle.',
+          'T = 2π·√(l ÷ g) mit g = 9,80665 m/s².',
+          'l = 1: T ≈ 2,006 s. Ein Pendel von 1 m braucht für Hin und Zurück etwa 2 Sekunden.',
+        ],
+        spring: [
+          'Schwingungsdauer T (in s) einer Masse m (in kg) an einer Feder mit der Federkonstante ' +
+            'D (in N/m).',
+          'T = 2π·√(m ÷ D). Die vierfache Masse schwingt halb so schnell.',
+          'm = 0,5, D = 200: T = 2π·√0,0025 = 2π·0,05 ≈ 0,314 s.',
+        ],
+        doppler: [
+          'Frequenz f, die ein Beobachter hört, wenn sich die Schallquelle oder der Beobachter ' +
+            'bewegt. f₀ ist die ausgesendete Frequenz, c die Schallgeschwindigkeit (in Luft etwa ' +
+            '340 m/s), v₁ die Geschwindigkeit der Quelle, v₂ die des Beobachters.',
+          'f = f₀·(c − v₂) ÷ (c − v₁). Beide Geschwindigkeiten zählen positiv in der Richtung ' +
+            'von der Quelle zum Beobachter: Fährt die Quelle auf den Beobachter zu, ist v₁ ' +
+            'positiv; läuft er ihr entgegen, ist v₂ negativ.',
+          'f₀ = 440, c = 340, v₁ = 20, v₂ = 0: f = 440·340 ÷ 320 = 467,5 Hz, der Ton klingt ' +
+            'höher.',
+        ],
+        resistance: [
+          'Widerstand R (in Ω) eines Drahts mit der Länge l (in m), der Querschnittsfläche A (in ' +
+            'm²) und dem spezifischen Widerstand ρ (in Ω·m) seines Materials.',
+          'R = ρ·l ÷ A. Mit ρ in Ω·mm²/m und A in mm² kommt dasselbe heraus.',
+          'Kupfer, ρ = 0,017 Ω·mm²/m, l = 100 m, A = 1,5 mm²: R = 0,017·100 ÷ 1,5 ≈ 1,13 Ω.',
+        ],
+        coulomb: [
+          'Kraft F (in N) zwischen zwei Punktladungen Q₁ und Q₂ (in C) im Abstand r (in m). Ein ' +
+            'positives Ergebnis bedeutet Abstoßung, ein negatives Anziehung.',
+          'F = Q₁·Q₂ ÷ (4π·ε₀·r²) mit der elektrischen Feldkonstante ε₀ ≈ 8,854·10⁻¹² F/m.',
+          'Q₁ = 1·10⁻⁶, Q₂ = 2·10⁻⁶, r = 0,1: F ≈ 1,8 N.',
+        ],
+        magneticForce: [
+          'Kraft F (in N) auf einen Leiter der Länge l (in m), durch den der Strom I (in A) ' +
+            'fließt, im Magnetfeld B (in T). α ist der Winkel zwischen Leiter und Feld, im ' +
+            'eingestellten Winkelmodus.',
+          'F = I·B·l·sin α. Am größten ist die Kraft, wenn der Leiter quer zum Feld liegt (α = ' +
+            '90°).',
+          'I = 5, B = 0,2, l = 0,3, α = 30° (DEG): F = 5·0,2·0,3·0,5 = 0,15 N.',
+        ],
+        rcVoltage: [
+          'Ein Kondensator C (in F) wird über einen Widerstand R (in Ω) an der Spannung U₀ ' +
+            'geladen. U(t) ist die Spannung am Widerstand nach der Zeit t (in s).',
+          'U(t) = U₀·e^(−t ÷ (R·C)). Nach der Zeit R·C ist sie auf etwa 37 % gefallen. Dieselbe ' +
+            'Formel gibt die Spannung am Kondensator, wenn er sich über R entlädt.',
+          'U₀ = 12, R = 1000, C = 0,001, t = 1: R·C = 1 s, also U(t) = 12 ÷ e ≈ 4,41 V.',
+        ],
+        gain: [
+          'Verstärkung G eines Verstärkers in Dezibel (dB), aus der Eingangsspannung U₁ und der ' +
+            'Ausgangsspannung U₂.',
+          'G = 20·log(U₂ ÷ U₁) mit dem Zehnerlogarithmus. Die zehnfache Spannung sind 20 dB, ' +
+            'eine Abschwächung gibt negative Werte.',
+          'U₁ = 1, U₂ = 100: G = 20·log 100 = 40 dB.',
+        ],
+        impedanceSeries: [
+          'Scheinwiderstand Z (in Ω) einer Reihenschaltung aus Widerstand R (Ω), Spule L (H) und ' +
+            'Kondensator C (F) bei der Frequenz f (Hz).',
+          'Z = √(R² + (2π·f·L − 1 ÷ (2π·f·C))²). Bei der Eigenfrequenz heben sich Spule und ' +
+            'Kondensator auf, und es bleibt Z = R.',
+          'R = 100, f = 50, L = 0,5, C = 10·10⁻⁶: 2π·f·L ≈ 157,1 und 1 ÷ (2π·f·C) ≈ 318,3, also ' +
+            'Z ≈ 189,7 Ω.',
+        ],
+        impedanceParallel: [
+          'Scheinwiderstand Z (in Ω) einer Parallelschaltung aus Widerstand R (Ω), Spule L (H) ' +
+            'und Kondensator C (F) bei der Frequenz f (Hz).',
+          'Z = 1 ÷ √((1 ÷ R)² + (2π·f·C − 1 ÷ (2π·f·L))²). Bei der Eigenfrequenz ist Z am ' +
+            'größten und gleich R.',
+          'R = 100, f = 50, L = 0,5, C = 10·10⁻⁶: Z ≈ 95,17 Ω.',
+        ],
+        resonance: [
+          'Eigenfrequenz f (in Hz) eines Schwingkreises aus einer Spule L (in H) und einem ' +
+            'Kondensator C (in F).',
+          'f = 1 ÷ (2π·√(L·C)) (thomsonsche Schwingungsgleichung).',
+          'L = 0,1, C = 10·10⁻⁶: f ≈ 159,2 Hz.',
+        ],
+        bernoulli: [
+          'Energie C je Kilogramm einer strömenden Flüssigkeit (in J/kg). Entlang einer ' +
+            'Stromlinie bleibt sie gleich, wenn keine Reibung bremst. v ist die Geschwindigkeit ' +
+            '(m/s), p der Druck (Pa), ρ die Dichte (kg/m³) und h die Höhe (m).',
+          'C = v² ÷ 2 + p ÷ ρ + g·h mit g = 9,80665 m/s². Rechne C an zwei Stellen aus: Sind die ' +
+            'Werte gleich, passen Druck, Geschwindigkeit und Höhe zusammen.',
+          'Wasser: v = 2, p = 100000, ρ = 1000, h = 5: C = 2 + 100 + 49,03 ≈ 151,03 J/kg.',
+        ],
+        gasPressure: [
+          'Druck p (in Pa) eines idealen Gases mit der Stoffmenge n (mol), der Temperatur T (K) ' +
+            'und dem Volumen V (m³). T = °C + 273,15; 1 l = 0,001 m³.',
+          'p = n·R·T ÷ V mit der Gaskonstante R = 8,314 J/(mol·K).',
+          '2 mol bei 300 K in 50 l (V = 0,05): p = 2·8,314·300 ÷ 0,05 ≈ 99774 Pa, etwa 1 bar.',
+        ],
       },
       newFormula: 'Neue Formel',
       remove: 'Formel löschen',
@@ -415,6 +620,11 @@
         surface: 'O',
         distance: 's',
         voltage: 'U',
+        voltage0: 'U₀',
+        voltageT: 'U(t)',
+        voltageIn: 'U₁',
+        voltageOut: 'U₂',
+        springConstant: 'D',
       },
       tabs: {
         math: 'Mathe', physics: 'Physik', chemistry: 'Chemie', biology: 'Bio', own: 'Eigene',
@@ -435,17 +645,20 @@
         [
           'Korrigieren',
           'DEL löscht das Zeichen links vom Cursor, AC die ganze Eingabe. Den Cursor setzt du ' +
-            'mit ◀ und ▶ oder durch Antippen der Eingabe.',
+            'mit ◂ und ▸ oder durch Antippen der Eingabe.',
         ],
         [
           'Die Mitte verschieben',
           'Die drei Tastenreihen in der Mitte kann man austauschen: mit dem Finger wischen, am ' +
             'Computer mit gedrückter Maustaste ziehen. Die oberste Reihe bleibt.',
-          'Nach rechts wischen: sinh, cosh, tanh und Tasten mit eigener Basis (ˣ√y, xʸ, logₓ).',
-          'Nach links wischen: n!, nCr, nPr, arcsin, arccos, arctan und ³√, x³, ln, eˣ.',
+          'Nach rechts wischen: Int, mod, rnd, p·q und die Tasten für ENG, darunter sinh, cosh, ' +
+            'tanh und die Tasten mit eigener Basis a (ₐ√x, aˣ, ₐlog x).',
+          'Nach links wischen: n!, nCr, nPr, rand, ggT, kgV, darunter arcsin, arccos, arctan, ' +
+            '°′″ und ₃√, x³, ln, eˣ.',
           'Nach unten wischen: Speicher M, die Variablen und arsinh, arcosh, artanh.',
-          'Nach oben wischen: komplexe Zahlen, log₂, 2ˣ und die HEX-Ziffern A–F.',
-          'Nach einem Tastendruck kommt von selbst wieder die Grundseite.',
+          'Nach oben wischen: komplexe Zahlen, DRG, ₂log x, 2ˣ und die HEX-Ziffern A–F.',
+          'Nach einem Tastendruck kommt von selbst wieder die Grundseite. Nur bei °′″ und den ' +
+            'HEX-Ziffern bleibt die Seite stehen.',
         ],
         [
           'Klammern',
@@ -462,24 +675,39 @@
           'Brüche',
           'Tippe erst den Zähler, dann a/b, dann den Nenner: 1 a/b 2 + 1 a/b 3 ergibt 5⁄6. Der ' +
             'Bruchstrich bindet stärker als × und ÷, darum ist 1⁄2 ÷ 3⁄4 = 2⁄3.',
-          'Das Ergebnis erscheint als Bruch. ⇄0,5 zeigt es als Dezimalzahl und wieder zurück. ' +
-            'Gemischte Zahlen tippst du als Summe, zum Beispiel 2 + 1⁄3. Mit Wurzeln, sin oder π ' +
+          'Eine gemischte Zahl tippst du mit a/b zweimal: 2 a/b 1 a/b 3 ist 2 1⁄3.',
+          'Das Ergebnis erscheint als Bruch, nach einer gemischten Zahl gemischt. ½⇄0,5 schaltet ' +
+            'weiter zwischen gemischter Zahl, Bruch und Dezimalzahl. Mit Wurzeln, sin oder π ' +
             'wird das Ergebnis eine Dezimalzahl.',
         ],
         [
           'Potenzen, Wurzeln, Logarithmen',
-          'x² und x³ rechnen die Zahl davor hoch 2 oder 3. Bei xʸ tippst du erst die Basis, dann ' +
-            'die Hochzahl. Bei ˣ√y zuerst, die wievielte Wurzel du willst, dann die Zahl.',
-          'log fragt „10 hoch was?“, ln „e hoch was?“ und log₂ „2 hoch was?“. Mit logₓ wählst du ' +
-            'die Basis selbst: log(81;3) ist 4, denn 3⁴ = 81.',
+          'x² und x³ rechnen die Zahl davor hoch 2 oder 3. Bei aˣ tippst du erst die Basis, dann ' +
+            'die Hochzahl. Bei ₐ√x zuerst, die wievielte Wurzel du willst, dann die Zahl.',
+          'log fragt „10 hoch was?“, ln „e hoch was?“ und ₂log x „2 hoch was?“. Bei ₐlog x ' +
+            'wählst du die Basis selbst und tippst sie zuerst: 3 ₐlog 81 ist 4, denn 3⁴ = 81.',
         ],
         [
           'Winkelfunktionen',
-          'Oben siehst du, ob DEG (Grad, ein Kreis hat 360°) oder RAD (Bogenmaß, ein Kreis hat ' +
-            '2π) gilt. In der Schule rechnet man meist in DEG.',
+          'Oben siehst du, ob DEG (Grad, ein Kreis hat 360°), RAD (Bogenmaß, ein Kreis hat 2π) ' +
+            'oder GON (Gon, ein Kreis hat 400) gilt; die Taste schaltet weiter. In der Schule ' +
+            'rechnet man meist in DEG.',
           'sin, cos und tan geben zu einem Winkel das Seitenverhältnis im rechtwinkligen Dreieck ' +
             'an. arcsin, arccos und arctan finden umgekehrt den Winkel. Halte eine Taste ' +
             'gedrückt, dann siehst du die Zeichnung.',
+          'Die Taste DRG (Mitte nach oben wischen) schreibt deg, rad oder gon hinter einen ' +
+            'einzelnen Wert: sin(30 deg) ist in jedem Winkelmodus 0,5.',
+        ],
+        [
+          'Grad, Minuten, Sekunden',
+          'Die Taste °′″ (Mitte nach links wischen) schreibt der Reihe nach °, ′ und ″, zum ' +
+            'Beispiel 2°30′15″. Gleich noch einmal gedrückt, wechselt sie das Zeichen: Aus 30° ' +
+            'wird 30′, dann 30″.',
+          'Damit rechnest du auch Zeiten: 1°45′ + 50′ ergibt 2°35′0″, also 2 Stunden 35 Minuten. ' +
+            'Nach = zeigt die Taste ein Ergebnis in dieser Schreibweise, ½⇄0,5 wieder als ' +
+            'Dezimalzahl.',
+          'Die Zeichen schreiben nur eine Zahl: 2°30′ ist 2,5. Der Winkelmodus bleibt, wie er ' +
+            'ist.',
         ],
         [
           'Fakultät und Zählen',
@@ -487,16 +715,32 @@
             '= 13983816. nPr zählt Auswahlen, bei denen die Reihenfolge wichtig ist.',
         ],
         [
+          'Ganze Zahlen, Runden, Zufall',
+          'Int nimmt den Teil vor dem Komma. mod gibt den Rest beim Teilen: 7 mod 3 ist 1. ggT ' +
+            'und kgV stehen wie mod zwischen ihren beiden Zahlen: 12 ggT 18 ist 6, 4 kgV 6 ist ' +
+            '12.',
+          'p·q zerlegt ein ganzzahliges Ergebnis in Primfaktoren: 360 = 2³×3²×5. Noch einmal ' +
+            'gedrückt, steht wieder die Zahl da.',
+          'rnd rundet alles, was davor steht, auf die Stellenzahl dahinter: 1 ÷ 3 rnd 2 ist ' +
+            '0,33. Unter ⚙ kannst du außerdem „Nachkommastellen“ festlegen: Dann rundet nur die ' +
+            'Anzeige, gerechnet wird genau weiter, und die Taste NORM zeigt die Stellenzahl.',
+          'rand gibt eine Zufallszahl von 0 bis 0,999. Ein Würfel ist Int(rand×6)+1.',
+        ],
+        [
           'Speicher und Variablen',
           'Wische die Mitte nach unten. MS legt das Ergebnis in den Speicher M, M+ zählt dazu, ' +
             'M− zieht ab, MR holt M in die Eingabe, MC leert M.',
           'STO und dann A, B, C, D, X oder Y speichert in einer Variablen. Die Werte stehen auf ' +
             'den Tasten. Die Löschtaste „A–Y“ leert alle Variablen.',
+          'Steht noch eine Rechnung in der Eingabe, rechnen MS, M+, M− und STO sie zuerst aus, ' +
+            'wie =.',
         ],
         [
           'Verlauf',
           'Die Taste „Verlauf“ oben zeigt die letzten Rechnungen. Antippen holt eine zurück in ' +
             'die Eingabe.',
+          'Bei Rechnungen mit Winkeln steht ein kleines DEG, RAD oder GON, wenn sie in einem ' +
+            'anderen Winkelmaß gerechnet wurden, als jetzt eingestellt ist.',
         ],
         [
           'Komplexe Zahlen',
@@ -517,8 +761,11 @@
             'Physik, Chemie, Bio und deine eigenen. Wähle eine aus, dann fragt der Rechner die ' +
             'Werte nacheinander ab. Tippe jeden ein und drücke „Enter“. Statt einer Zahl geht ' +
             'auch eine Rechnung.',
-          '◀ geht einen Wert zurück, AC verlässt die Formel. Nach dem letzten Wert erscheint das ' +
-            'Ergebnis, bei der pq-Formel beide Lösungen. Ans ist danach das erste Ergebnis.',
+          'Das ? hinter einer Formel zeigt, wofür sie ist, wie gerechnet wird und ein Beispiel.',
+          '◂ geht einen Wert zurück, AC verlässt die Formel. Nach dem letzten Wert erscheint das ' +
+            'Ergebnis, bei der pq-Formel beide Lösungen. Ans ist danach das erste Ergebnis. Ein ' +
+            'Rechenzeichen rechnet dann mit Ans weiter, eine Ziffer oder „Enter“ startet die ' +
+            'Formel neu.',
           'Mit „Neue Formel“ legst du eigene an: Tippe eine Rechnung mit A, B, C, D, X oder Y ' +
             '(Mitte nach unten wischen) und drücke OK. Sie steht unter „Eigene“, die zuletzt ' +
             'benutzte zuerst, ✕ löscht sie. ' +
@@ -530,6 +777,8 @@
           'Die Taste oben (NORM, SCI, ENG oder HEX) wählt die Schreibweise: normal, SCI (eine ' +
             'Stelle vor dem Komma), ENG (Hochzahl in Dreierschritten, passend zu Kilo und Milli) ' +
             'oder HEX.',
+          'Im Format ENG verschieben ◂ENG und ENG▸ (Mitte nach rechts wischen) das Komma des ' +
+            'Ergebnisses um drei Stellen.',
         ],
         [
           'Hexadezimalzahlen',
@@ -540,14 +789,16 @@
             'dezimal. Eine getippte Zahl behält beim Umschalten ihre Basis.',
         ],
         [
-          'Erklärungen zu jeder Taste',
+          'Erklärungen zu den Tasten',
           'Halte eine Taste gedrückt: Es erscheint, was sie tut, mit Beispiel. Die Taste wird ' +
             'dabei nicht ausgelöst.',
+          'Die Ziffern und Rechenzeichen im unteren Block haben keine Erklärung: Sie tippen auch ' +
+            'bei langem Druck.',
         ],
         [
           'Tastatur',
-          'Am Computer kannst du auch tippen: Ziffern, + − * /, ^ und Klammern, p für π, Enter ' +
-            'für =, Esc für AC.',
+          'Am Computer kannst du auch tippen: Ziffern, + − * / (auch x für ×), ^ und Klammern, p ' +
+            'für π, ° wie die Taste °′″, \' und " für ′ und ″, Enter für =, Esc für AC.',
         ],
       ],
       info: {
@@ -598,15 +849,28 @@
         mn: ['Masse des Neutrons', 'Neutron'],
         eps0: ['Elektrische Feldkonstante', 'El. Feld'],
         mu0: ['Magnetische Feldkonstante', 'Mag. Feld'],
+        Z0: ['Wellenwiderstand des Vakuums', 'Wellenw.'],
         ke: ['Coulomb-Konstante', 'Coulomb'],
         k: ['Boltzmann-Konstante', 'Boltzm.'],
         sigma: ['Stefan-Boltzmann-Konstante', 'Stefan-B.'],
+        c1: ['Erste Strahlungskonstante', 'Strahl. 1'],
+        c2: ['Zweite Strahlungskonstante', 'Strahl. 2'],
         alpha: ['Feinstrukturkonstante', 'Feinstr.'],
         a0: ['Bohrscher Radius', 'Bohr'],
+        re: ['Klassischer Elektronenradius', 'Radius e'],
+        lamC: ['Compton-Wellenlänge des Elektrons', 'Compton'],
+        lamCp: ['Compton-Wellenlänge des Protons', 'Compt. p'],
+        lamCn: ['Compton-Wellenlänge des Neutrons', 'Compt. n'],
         Rinf: ['Rydberg-Konstante', 'Rydberg'],
         muB: ['Bohrsches Magneton', 'Magneton'],
         muN: ['Kernmagneton', 'Kern'],
+        mue: ['Magnetisches Moment des Elektrons', 'Moment e'],
+        mumu: ['Magnetisches Moment des Myons', 'Moment μ'],
+        mup: ['Magnetisches Moment des Protons', 'Moment p'],
+        mun: ['Magnetisches Moment des Neutrons', 'Moment n'],
+        gamp: ['Gyromagnetisches Verhältnis des Protons', 'Gyromag.'],
         Phi0: ['Magnetisches Flussquant', 'Flussq.'],
+        G0: ['Leitwertquantum', 'Leitwert'],
         wien: ['Wiensche Verschiebungskonstante', 'Wien'],
         lPl: ['Planck-Länge', 'Planck-L.'],
         mPl: ['Planck-Masse', 'Planck-M.'],
@@ -661,16 +925,33 @@
         mn: 'Masse eines ruhenden Neutrons, eines ungeladenen Teilchens im Atomkern.',
         eps0: 'Steht im Coulomb-Gesetz und verbindet Ladung und elektrisches Feld.',
         mu0: 'Verbindet einen elektrischen Strom mit dem Magnetfeld, das er erzeugt.',
+        Z0: 'Verhältnis von elektrischem zu magnetischem Feld einer Lichtwelle im Vakuum: μ₀ × c.',
         ke: 'Kraft zwischen zwei Ladungen (Coulomb-Gesetz): F = k_e q₁ q₂ ÷ r².',
         k: 'Verbindet Temperatur und Energie: Teilchen haben etwa die Energie k_B × T.',
         sigma: 'Ein heißer schwarzer Körper strahlt die Leistung σ A T⁴ ab (A: Fläche, T: ' +
           'Temperatur).',
+        c1: 'Steht im Planckschen Strahlungsgesetz für die Strahlung heißer Körper: 2π h c².',
+        c2: 'Steht im Exponenten des Planckschen Strahlungsgesetzes: h c ÷ k_B.',
         alpha: 'Stärke der elektromagnetischen Kraft, eine reine Zahl ≈ 1/137.',
         a0: 'Typischer Abstand des Elektrons vom Kern im Wasserstoffatom.',
+        re: 'So groß wäre das Elektron, wenn seine Masse nur aus seinem elektrischen Feld käme.',
+        lamC: 'Wellenlänge eines Lichtteilchens, das so viel Energie hat wie ein ruhendes ' +
+          'Elektron: h ÷ (m_e c).',
+        lamCp: 'Wellenlänge eines Lichtteilchens mit der Ruheenergie eines Protons: h ÷ (m_p c).',
+        lamCn: 'Wellenlänge eines Lichtteilchens mit der Ruheenergie eines Neutrons: h ÷ (m_n c).',
         Rinf: 'Bestimmt, welche Farben (Wellenlängen) Wasserstoff aussendet.',
         muB: 'Natürliche Einheit für den Magnetismus eines Elektrons.',
         muN: 'Natürliche Einheit für den Magnetismus von Atomkernen.',
+        mue: 'So stark ist der winzige Magnet, der ein Elektron ist. Das Minus sagt: Er zeigt ' +
+          'gegen den Drehimpuls.',
+        mumu: 'Magnetisches Moment des Myons, etwa 207-mal kleiner als das des Elektrons.',
+        mup: 'So stark ist der Magnet, der ein Proton ist. Darauf beruht die Kernspintomografie.',
+        mun: 'Auch das ungeladene Neutron ist ein kleiner Magnet, weil es aus geladenen Quarks ' +
+          'besteht.',
+        gamp: 'Wie schnell Protonen im Magnetfeld B kreiseln: Kreisfrequenz = γ_p × B. Grundlage ' +
+          'der Kernspintomografie.',
         Phi0: 'Kleinster magnetischer Fluss durch einen supraleitenden Ring: h ÷ 2e.',
+        G0: 'Leitwert des dünnsten möglichen Drahts, eines einzelnen Quantenkanals: 2e² ÷ h.',
         wien: 'λ_max = b ÷ T: Bei dieser Wellenlänge strahlt ein Körper mit der Temperatur T am ' +
           'stärksten.',
         lPl: 'Winzige Länge, unterhalb der unsere Physik nicht mehr reicht: √(ħG ÷ c³).',
@@ -708,12 +989,13 @@
       // The sides of the right triangle.
       triangle: { opposite: 'Gegenkathete', adjacent: 'Ankathete',
         hypotenuse: 'Hypotenuse' },
-      // By the id of a key; "digit" and "variable" stand for all of them.
+      // By the id of a key; "variable" and "hex" stand for all of them. The keys of the
+      // number block have none: holding them types.
       keys: {
         constants: 'Naturkonstanten und andere feste Werte, nach Gebieten sortiert. Antippen ' +
           'setzt einen in die Eingabe.',
         angle: 'Wie Winkel gemessen werden. DEG: in Grad, ein ganzer Kreis hat 360°. RAD: im ' +
-          'Bogenmaß, ein Kreis hat 2π.',
+          'Bogenmaß, ein Kreis hat 2π. GON: in Gon, ein Kreis hat 400 gon.',
         format: 'Wie Ergebnisse geschrieben werden: normal, wissenschaftlich (SCI: eine Stelle ' +
           'vor dem Komma × 10ⁿ) oder technisch (ENG: n in Dreierschritten). HEX zeigt und ' +
           'liest ganze Zahlen zur Basis 16; A bis F liegen auf der Seite von unten.',
@@ -723,13 +1005,38 @@
         guide: 'Anleitung, Infos zur App, Einstellungen und Installieren.',
         reciprocal: '1 geteilt durch die Zahl davor. Aus 4 wird ein Viertel.',
         fraction: 'Bruchstrich: erst der Zähler, dann a/b, dann der Nenner. Er bindet stärker ' +
-          'als × und ÷. Mit Wurzeln, sin und Co. wird eine Dezimalzahl daraus.',
-        decimal: 'Zeigt ein Bruch-Ergebnis als Dezimalzahl, noch einmal gedrückt wieder als ' +
-          'Bruch. Nach der nächsten Eingabe erscheinen wieder Brüche.',
+          'als × und ÷. Zweimal ergibt eine gemischte Zahl: 2 a/b 1 a/b 3 ist 2 1⁄3. Mit ' +
+          'Wurzeln, sin und Co. wird eine Dezimalzahl daraus.',
+        random: 'Eine Zufallszahl von 0 bis 0,999. Schon die Vorschau zeigt sie, = übernimmt ' +
+          'genau diese, ein weiteres = würfelt neu. Ein Würfel: Int(rand×6)+1.',
+        gcd: 'Größter gemeinsamer Teiler zweier ganzer Zahlen: die größte Zahl, durch die sich ' +
+          'beide teilen lassen. Die Taste steht zwischen den beiden Zahlen.',
+        lcm: 'Kleinstes gemeinsames Vielfaches zweier ganzer Zahlen: die kleinste Zahl, die sich ' +
+          'durch beide teilen lässt. Die Taste steht zwischen den beiden Zahlen.',
+        int: 'Der Teil vor dem Komma: Aus 2,7 wird 2, aus −2,7 wird −2.',
+        remainder: 'Der Rest beim Teilen: 7 mod 3 ist 1, denn 7 = 2×3 + 1. Die Taste steht ' +
+          'zwischen den beiden Zahlen.',
+        round: 'Rundet alles, was davor steht, auf so viele Nachkommastellen, wie danach stehen. ' +
+          'Ab 5 wird aufgerundet. Mit dem Ergebnis rechnest du gerundet weiter.',
+        factors: 'Zeigt ein ganzzahliges Ergebnis als Produkt von Primzahlen und beim nächsten ' +
+          'Druck wieder als Zahl: 360 = 2³×3²×5. Für ganze Zahlen von 2 bis 10¹².',
+        engLeft: 'Nur im Format ENG: Das Komma des Ergebnisses rückt drei Stellen nach links, ' +
+          'die Hochzahl wird um 3 größer. Aus 12,3×10³ wird 0,0123×10⁶.',
+        engRight: 'Nur im Format ENG: Das Komma des Ergebnisses rückt drei Stellen nach rechts, ' +
+          'die Hochzahl wird um 3 kleiner. Aus 12,3×10³ wird 12300.',
+        angleUnit: 'Sagt für einen einzelnen Wert, in welcher Einheit der Winkel gemeint ist, ' +
+          'egal welcher Winkelmodus gilt: deg (Grad), rad (Bogenmaß) oder gon. Noch einmal ' +
+          'gedrückt, wechselt die Einheit.',
+        sexagesimal: 'Zahlen in Grad (oder Stunden), Minuten und Sekunden: 2°30′ ist 2,5. Die ' +
+          'Taste schreibt der Reihe nach °, ′ und ″; gleich noch einmal gedrückt, wechselt sie ' +
+          'das Zeichen. Nach = zeigt sie das Ergebnis so. Der Winkelmodus bleibt, wie er ist.',
+        decimal: 'Zeigt das Ergebnis in seiner nächsten Schreibweise: Bruch, gemischte Zahl, ' +
+          'Dezimalzahl, nach °′″ auch Grad mit Minuten und Sekunden. Nach der nächsten Eingabe ' +
+          'gilt wieder die erste.',
         hex: 'Die Ziffern A bis F (10 bis 15) im Zahlenformat HEX. Außerhalb von HEX sind sie ' +
           'gesperrt, ebenso in HEX das Komma und EXP.',
         formulas: 'Formeln aus Mathe, Physik, Chemie und Bio sowie eigene: eine wählen, die ' +
-          'Werte nacheinander eingeben und mit „Enter“ bestätigen. ◀ geht zurück, AC bricht ab. ' +
+          'Werte nacheinander eingeben und mit „Enter“ bestätigen. ◂ geht zurück, AC bricht ab. ' +
           'Ans ist danach das erste Ergebnis.',
         factorial: 'n! = 1×2×…×n. So viele Reihenfolgen gibt es für n Dinge. Für ganze Zahlen ab ' +
           '0.',
@@ -738,8 +1045,6 @@
         permutations: 'Auf wie viele Arten man r von n Dingen auswählen kann, wenn die ' +
           'Reihenfolge zählt, wie bei Gold, Silber, Bronze. Eingabe: n nPr r.',
         e: 'Eulersche Zahl e ≈ 2,718. Die Basis von ln und eˣ, wichtig bei Wachstum und Zerfall.',
-        semicolon: 'Trennt zwei Werte in einer Klammer: log(8;2) ist der Logarithmus von 8 zur ' +
-          'Basis 2.',
         sin: 'Der Sinus sagt, wie lang die Gegenkathete im Vergleich zur Hypotenuse ist. Aus dem ' +
           'Winkel α wird eine Zahl von −1 bis 1.',
         cos: 'Der Kosinus sagt, wie lang die Ankathete im Vergleich zur Hypotenuse ist. Aus dem ' +
@@ -769,9 +1074,10 @@
         cosh: 'Die Breite eines Punktes auf der Hyperbel x² − y² = 1. Eine durchhängende Kette ' +
           'hat die Form von cosh.',
         tanh: 'sinh\u00a0÷\u00a0cosh. Er liegt immer zwischen −1 und 1.',
-        root: 'Welche Zahl ergibt hoch x den Wert? Erst x eingeben, dann die Taste, dann den Wert.',
-        power: 'Erst x, dann die Taste, dann y. 2⁴ bedeutet 2×2×2×2.',
-        logBase: '„b hoch was ergibt x?“ Die Basis b wählst du selbst. Eingabe: x, dann ;, dann b.',
+        root: 'Welche Zahl ergibt hoch a den Wert x? Erst a eingeben, dann die Taste, dann x.',
+        power: 'Erst a, dann die Taste, dann x. 2⁴ bedeutet 2×2×2×2.',
+        logBase: '„a hoch was ergibt x?“ Die Basis a wählst du selbst. Erst a eingeben, dann die ' +
+          'Taste, dann x.',
         arcsin: 'Rückwärts zum Sinus: aus Gegenkathete ÷ Hypotenuse (−1 bis 1) wird der Winkel ' +
           'α. Anderswo heißt das sin⁻¹.',
         arccos: 'Rückwärts zum Kosinus: aus Ankathete ÷ Hypotenuse (−1 bis 1) wird der Winkel α. ' +
@@ -805,20 +1111,7 @@
         polar: 'Polarform r∠φ: komplexe Zahl aus Länge r und Winkel φ. ∠ bindet stärker als × ' +
           'und ÷.',
         log2: '„2 hoch was ergibt x?“ Für Bits wichtig: 8 Möglichkeiten brauchen 3 Bits.',
-        exp2: '2 hoch x, die Umkehrung von log₂. Jeder Schritt verdoppelt den Wert.',
-        digit: 'Setzt die Ziffer in die Eingabe.',
-        delete: 'Löscht das Zeichen links vom Cursor. Funktionen wie „sin(“ verschwinden am Stück.',
-        clear: 'Leert die ganze Eingabe. Speicher, Variablen und Verlauf bleiben.',
-        multiply: 'Malnehmen. Vor π, Klammern, Funktionen und Konstanten darf × fehlen: 2π = 2×π.',
-        divide: 'Durch 0 kann man nicht teilen.',
-        add: 'Punkt vor Strich: × und ÷ werden zuerst gerechnet.',
-        subtract: 'Abziehen, am Anfang einer Zahl auch als Vorzeichen.',
-        sign: 'Wechselt das Vorzeichen der Zahl am Cursor: aus 5 wird −5 und umgekehrt.',
-        comma: 'Dezimalkomma. Die Eingabe nimmt auch einen Punkt an.',
-        exponent: 'Mal 10 hoch …: danach kommt die Hochzahl. 3×10⁸ tippt man als 3 EXP 8.',
-        equals: 'Rechnet die Eingabe aus. Danach beginnt eine Ziffer neu, + − × ÷ rechnen mit ' +
-          'dem Ergebnis weiter. In einer Formel heißt sie „Enter“ und bestätigt den ' +
-          'Wert.',
+        exp2: '2 hoch x, die Umkehrung von ₂log x. Jeder Schritt verdoppelt den Wert.',
         cursorLeft: 'Setzt den Cursor nach links. Man kann auch auf eine Stelle der Eingabe ' +
           'tippen.',
         cursorRight: 'Setzt den Cursor nach rechts. Man kann auch auf eine Stelle der Eingabe ' +
@@ -829,12 +1122,13 @@
         tabInfo: 'Über Geckulator: Webadresse und Lizenz.',
         tabSettings: 'Winkel, Zahlenformat, komplexe Zahlen und Sprache.',
         tabInstall: 'Damit Geckulator wie eine App startet, auch ohne Internet.',
-        tabMath: 'Formeln der Mathematik: Gleichungen, Flächen, Körper, Zinsen und Dreisatz.',
-        tabPhysics: 'Formeln der Physik: Bewegung, Kraft, Energie, Strom und Dichte.',
+        tabMath: 'Formeln der Mathematik: Gleichungen, Dreiecke, Flächen, Körper, ' +
+          'Polarkoordinaten, Zinsen, Dreisatz, Normalverteilung und Vermessung.',
+        tabPhysics: 'Formeln der Physik: Bewegung, Kraft, Energie, Schwingungen, Strom, ' +
+          'Wechselstrom, Strömung und Dichte.',
         tabChemistry: 'Formeln der Chemie: Stoffmenge, Einwaage, Verdünnung, Gase und pH.',
         tabBiology: 'Formeln der Biologie und des Labors: PCR, DNA, Wachstum und Genetik.',
         tabOwn: 'Deine eigenen Formeln, die zuletzt benutzte zuerst. Hier legst du neue an.',
-        formulaHelp: 'Erklärt die Formel und wie das Ergebnis berechnet wird.',
         explanationClose: 'Schließt die Erklärung und zeigt wieder die Formeln.',
       },
     },
@@ -853,6 +1147,12 @@
       text: 'Neue Version verfügbar',
       reload: 'Neu laden',
     },
+    legal: {
+      title: 'Rechtliches',
+      notice: 'Impressum',
+      privacy: 'Datenschutz',
+      language: 'Beide Seiten sind auf Deutsch, mit einer englischen Kurzfassung.',
+    },
     errors: {
       incomplete: 'Eingabe unvollständig',
       syntax: 'Eingabefehler',
@@ -862,7 +1162,6 @@
       badNumber: 'Zahl ist ungültig',
       exponent: 'Vor und nach ×10 gehört eine Zahl',
       unknownSymbol: 'Unbekanntes Zeichen: {detail}',
-      argumentCount: 'Falsche Anzahl Werte in der Klammer',
       divisionByZero: 'Division durch 0',
       undefinedResult: 'Nicht definiert',
       tooLarge: 'Ergebnis ist zu groß',
@@ -872,9 +1171,13 @@
       tooLong: 'Eingabe ist zu lang',
       emptyVariable: 'Leere Variable: {detail}',
       factorial: 'n! nur für ganze Zahlen ab 0',
-      combinatorics: 'nCr/nPr: nur ganze Zahlen mit 0 ≤ r ≤ n',
+      combinatorics: 'nCr/nPr: nur ganze Zahlen mit 0 ≤ r ≤ n ≤ 10¹⁵',
       angle: 'Der Winkel muss reell sein',
       tangentPole: 'tan ist hier nicht definiert',
+      realNumber: 'Nur für reelle Zahlen',
+      wholeNumber: 'Nur für ganze Zahlen',
+      roundPlaces: 'rnd: ganze Zahl von −12 bis 12',
+      noFactors: 'Primfaktoren nur für ganze Zahlen von 2 bis 10¹²',
       notAllowed: 'Nicht erlaubt',
       internal: 'Rechenfehler',
     },
@@ -883,12 +1186,13 @@
   const english = {
     name: 'English',
     htmlLang: 'en',
+    appTitle: 'Geckulator - The calculator with the gecko',
     decimalMark: '.',
     keyLabels: {
       history: 'History',
       guide: 'Help',
       conj: 'conj',
-      decimal: '⇄0.5',
+      decimal: '½⇄0.5',
       formulas: 'Formulas',
       enter: 'Enter',
       ok: 'OK',
@@ -899,7 +1203,7 @@
       constants: 'Constants',
       history: 'History',
       guide: 'Help',
-      angle: 'Switch angle mode DEG or RAD',
+      angle: 'Switch angle mode: DEG, RAD or GON',
       format: 'Switch number format: normal, scientific, engineering, hexadecimal',
       memoryRecall: 'Insert memory M',
       memoryStore: 'Store result in memory',
@@ -914,18 +1218,29 @@
       logBase: 'Logarithm to any base',
       log2: 'Base 2 logarithm',
       exp2: '2 to the power of',
-      power: 'x to the power of y',
+      power: 'a to the power of x',
       sqrt: 'Square root',
       square: 'Square',
       percent: 'Percent',
       open: 'Open bracket',
       close: 'Close bracket',
-      semicolon: 'Separator semicolon',
       fraction: 'Fraction bar',
-      decimal: 'Show as fraction or decimal number',
+      sexagesimal: 'Degrees, minutes, seconds',
+      random: 'Random number',
+      gcd: 'Greatest common divisor',
+      lcm: 'Least common multiple',
+      int: 'Whole part',
+      remainder: 'Remainder of a division',
+      round: 'Round',
+      factors: 'Prime factors',
+      engLeft: 'Exponent larger by 3',
+      engRight: 'Exponent smaller by 3',
+      angleUnit: 'Angle unit of a value',
+      decimal: 'Change the form of the result',
       formulas: 'Formulas',
       enter: 'Confirm value',
       ok: 'Save formula',
+      again: 'Start the formula again',
       delete: 'Delete',
       clear: 'Clear all',
       multiply: 'Times',
@@ -944,7 +1259,7 @@
       reciprocal: 'Reciprocal',
       cube: 'Cube',
       cbrt: 'Cube root',
-      root: 'x-th root',
+      root: 'a-th root',
       factorial: 'Factorial',
       combinations: 'Combinations n choose r',
       permutations: 'Permutations',
@@ -994,10 +1309,11 @@
     },
     pages: {
       start: 'Basic functions',
-      left: 'Hyperbolic functions, any base',
-      right: 'Counting, inverse functions, base e and 3',
+      left: 'Hyperbolic functions, any base, whole numbers, rounding, ENG',
+      right: 'Counting, random, divisors, inverse functions, degrees-minutes-seconds, base e and ' +
+        '3',
       memory: 'Memory and variables',
-      complex: 'Complex numbers, base 2 and hex digits',
+      complex: 'Complex numbers, angle unit, base 2 and hex digits',
     },
     views: { close: 'Close' },
     settings: {
@@ -1017,11 +1333,15 @@
       },
       angleMode: 'Angle mode',
       numberFormat: 'Number format',
+      decimals: 'Decimal places',
       complexFormat: 'Complex numbers',
       language: 'Language',
+      languageAuto: 'Automatic',
       values: {
+        auto: 'Automatic',
         DEG: 'Degrees (DEG)',
         RAD: 'Radians (RAD)',
+        GON: 'Gradians (GON)',
         normal: 'Normal',
         sci: 'Scientific',
         eng: 'Engineering',
@@ -1039,7 +1359,7 @@
     variables: { empty: 'empty' },
     formulas: {
       title: 'Formulas',
-      hint: 'Type the values one by one and confirm each with “Enter”. ◀ goes back, AC stops.',
+      hint: 'Type the values one by one and confirm each with “Enter”. ◂ goes back, AC stops.',
       names: {
         pq: 'pq formula',
         abc: 'Quadratic formula',
@@ -1067,6 +1387,29 @@
         dnaConc: 'DNA concentration (ng/µL)',
         doubling: 'Doubling time',
         hardyWeinberg: 'Hardy–Weinberg',
+        cosineRule: 'Law of cosines',
+        heron: 'Triangle from three sides (Heron)',
+        toPolar: 'Rectangular → polar',
+        toRect: 'Polar → rectangular',
+        normal: 'Normal distribution',
+        stadiaHeight: 'Stadia: height',
+        stadiaDistance: 'Stadia: distance',
+        drop: 'Fall with a starting speed (s, m)',
+        centrifugal: 'Centrifugal force',
+        elastic: 'Energy of a spring',
+        pendulum: 'Simple pendulum',
+        spring: 'Mass on a spring',
+        doppler: 'Doppler effect',
+        resistance: 'Resistance of a conductor',
+        coulomb: 'Coulomb’s law',
+        magneticForce: 'Force on a wire in a magnetic field',
+        rcVoltage: 'RC circuit: voltage across R',
+        gain: 'Voltage gain (dB)',
+        impedanceSeries: 'Impedance of R, L, C in series',
+        impedanceParallel: 'Impedance of R, L, C in parallel',
+        resonance: 'LC circuit: natural frequency',
+        bernoulli: 'Bernoulli’s equation',
+        gasPressure: 'Ideal gas: pressure (mol, K, m³)',
       },
       explain: 'Explanation',
       method: 'How it is calculated',
@@ -1124,7 +1467,7 @@
           'Amount A after n years, when the principal P grows by p % interest each year and ' +
             'the interest earns interest too.',
           'A = P·(1 + p ÷ 100)ⁿ: every year the money is multiplied by 1 + p ÷ 100.',
-          'P = 1000, p = 5, n = 2: A = 1000·1.05² = 1102.5.',
+          'P = 1000, p = 5 (without %), n = 2: A = 1000·1.05² = 1102.5.',
         ],
         ruleOfThree: [
           'For quantities that grow in the same ratio: b belongs to a. Wanted is x, which ' +
@@ -1205,7 +1548,7 @@
             'percent: 100 % doubles in every cycle.',
           'N = N₀·(1 + E ÷ 100)ⁿ. This holds only in the exponential phase, later the PCR ' +
             'slows down.',
-          'N₀ = 100, E = 100, n = 10: N = 100·2¹⁰ = 102400.',
+          'N₀ = 100, E = 100 (without %), n = 10: N = 100·2¹⁰ = 102400.',
         ],
         dnaCopies: [
           'Number N of DNA molecules in m nanograms of double-stranded DNA with the length L ' +
@@ -1237,6 +1580,166 @@
           '1 in 2500 is affected, q² = 0.0004: q = 0.02 and 2pq = 0.0392, so about 4 % are ' +
             'carriers.',
         ],
+        cosineRule: [
+          'Finds side a of any triangle from the sides b and c and the angle α between them. The ' +
+            'angle counts in the angle mode that is set.',
+          'a = √(b² + c² − 2·b·c·cos α). For α = 90°, cos α is 0 and the Pythagorean theorem is ' +
+            'left.',
+          'b = 5, c = 8, α = 60° (DEG): a = √(25 + 64 − 40) = √49 = 7.',
+        ],
+        heron: [
+          'Area A of a triangle of which only the three sides a, b and c are known.',
+          'A = √(s·(s − a)·(s − b)·(s − c)) with half the perimeter s = (a + b + c) ÷ 2. If one ' +
+            'side is longer than the other two together, there is no such triangle, and the ' +
+            'result is an imaginary number.',
+          'a = 3, b = 4, c = 5: s = 6, A = √(6·3·2·1) = √36 = 6.',
+        ],
+        toPolar: [
+          'Converts a point (x; y) to polar coordinates: r is its distance from the origin, φ ' +
+            'the angle from the x-axis, in the angle mode that is set.',
+          'r = √(x² + y²), and φ is the angle of the complex number x + y·i (key arg). That way ' +
+            'φ is right in all four quadrants, unlike arctan(y ÷ x).',
+          'x = 3, y = 4 (DEG): r = 5 and φ ≈ 53.13°.',
+        ],
+        toRect: [
+          'Converts polar coordinates to x and y: r is the distance from the origin, φ the angle ' +
+            'from the x-axis, in the angle mode that is set.',
+          'x = r·cos φ and y = r·sin φ.',
+          'r = 10, φ = 60° (DEG): x = 5 and y ≈ 8.66.',
+        ],
+        normal: [
+          'Standard normal distribution (mean 0, standard deviation 1). P is the share of all ' +
+            'values below x, Q the share between 0 and x. For other normal distributions first ' +
+            'calculate x = (value − mean) ÷ standard deviation.',
+          'P = Φ(x) is the area under the bell curve left of x, Q = Φ(|x|) − ½. The share above ' +
+            'x is 1 − P. It is calculated with a series, and far out with a continued fraction, ' +
+            'right in all digits shown.',
+          'x = 1: P ≈ 0.8413 and Q ≈ 0.3413. So about 84 % of all values lie below the mean + 1 ' +
+            'standard deviation.',
+        ],
+        stadiaHeight: [
+          'Surveying with a tacheometer and a levelling rod: difference in height h to the rod. ' +
+            'l is the length on the rod between the stadia lines, α the vertical angle of the ' +
+            'line of sight, K and C are the constants of the instrument (mostly K = 100 and C = ' +
+            '0).',
+          'h = ½·K·l·sin(2·α) + C·sin α. The angle counts in the angle mode that is set.',
+          'K = 100, C = 0, l = 1.5 m, α = 30° (DEG): h = 75·sin 60° ≈ 64.95 m.',
+        ],
+        stadiaDistance: [
+          'Surveying with a tacheometer and a levelling rod: horizontal distance d to the rod. l ' +
+            'is the length on the rod between the stadia lines, α the vertical angle of the line ' +
+            'of sight, K and C are the constants of the instrument (mostly K = 100 and C = 0).',
+          'd = K·l·cos² α + C·cos α. With a level line of sight (α = 0) it is d = K·l + C.',
+          'K = 100, C = 0, l = 1.5 m, α = 30° (DEG): d = 150·0.75 = 112.5 m.',
+        ],
+        drop: [
+          'Thrown straight down without air resistance: distance d (in m) after the time t (in ' +
+            's), if the body starts with the speed v₀ (in m/s).',
+          'd = v₀·t + g·t² ÷ 2 with the acceleration of gravity g = 9.80665 m/s². With v₀ = 0 it ' +
+            'is the free fall.',
+          'v₀ = 5, t = 2: d = 10 + 9.80665·4 ÷ 2 ≈ 29.61 m.',
+        ],
+        centrifugal: [
+          'Force F that keeps a body of mass m on a circle of radius r at the speed v. m in kg, ' +
+            'v in m/s and r in m give F in newtons (N).',
+          'F = m·v² ÷ r. Twice as fast means four times the force.',
+          'A car with m = 1000 and v = 20 (72 km/h) in a bend with r = 50: F = 1000·400 ÷ 50 = ' +
+            '8000 N.',
+        ],
+        elastic: [
+          'Energy E stored in a spring that is stretched or compressed by the distance x. k is ' +
+            'the spring constant in N/m; with x in m, E is in joules (J).',
+          'E = k·x² ÷ 2 (Hooke’s law).',
+          'k = 200, x = 0.1: E = 200·0.01 ÷ 2 = 1 J.',
+        ],
+        pendulum: [
+          'Period T (in s) of a simple pendulum of length l (in m) for small swings. The mass ' +
+            'does not matter.',
+          'T = 2π·√(l ÷ g) with g = 9.80665 m/s².',
+          'l = 1: T ≈ 2.006 s. A pendulum of 1 m takes about 2 seconds to swing there and back.',
+        ],
+        spring: [
+          'Period T (in s) of a mass m (in kg) on a spring with the spring constant k (in N/m).',
+          'T = 2π·√(m ÷ k). Four times the mass swings half as fast.',
+          'm = 0.5, k = 200: T = 2π·√0.0025 = 2π·0.05 ≈ 0.314 s.',
+        ],
+        doppler: [
+          'Frequency f that an observer hears when the source of the sound or the observer ' +
+            'moves. f₀ is the frequency sent out, c the speed of sound (about 340 m/s in air), ' +
+            'v₁ the speed of the source, v₂ that of the observer.',
+          'f = f₀·(c − v₂) ÷ (c − v₁). Both speeds count as positive in the direction from the ' +
+            'source to the observer: a source driving towards the observer has a positive v₁, an ' +
+            'observer walking towards it a negative v₂.',
+          'f₀ = 440, c = 340, v₁ = 20, v₂ = 0: f = 440·340 ÷ 320 = 467.5 Hz, the tone sounds ' +
+            'higher.',
+        ],
+        resistance: [
+          'Resistance R (in Ω) of a wire with the length l (in m), the cross-section A (in m²) ' +
+            'and the resistivity ρ (in Ω·m) of its material.',
+          'R = ρ·l ÷ A. With ρ in Ω·mm²/m and A in mm² the result is the same.',
+          'Copper, ρ = 0.017 Ω·mm²/m, l = 100 m, A = 1.5 mm²: R = 0.017·100 ÷ 1.5 ≈ 1.13 Ω.',
+        ],
+        coulomb: [
+          'Force F (in N) between two point charges Q₁ and Q₂ (in C) at the distance r (in m). A ' +
+            'positive result means that they repel, a negative one that they attract.',
+          'F = Q₁·Q₂ ÷ (4π·ε₀·r²) with the electric constant ε₀ ≈ 8.854·10⁻¹² F/m.',
+          'Q₁ = 1·10⁻⁶, Q₂ = 2·10⁻⁶, r = 0.1: F ≈ 1.8 N.',
+        ],
+        magneticForce: [
+          'Force F (in N) on a wire of length l (in m) that carries the current I (in A) in the ' +
+            'magnetic field B (in T). α is the angle between wire and field, in the angle mode ' +
+            'that is set.',
+          'F = I·B·l·sin α. The force is largest when the wire lies across the field (α = 90°).',
+          'I = 5, B = 0.2, l = 0.3, α = 30° (DEG): F = 5·0.2·0.3·0.5 = 0.15 N.',
+        ],
+        rcVoltage: [
+          'A capacitor C (in F) is charged through a resistor R (in Ω) from the voltage V₀. V(t) ' +
+            'is the voltage across the resistor after the time t (in s).',
+          'V(t) = V₀·e^(−t ÷ (R·C)). After the time R·C it has dropped to about 37 %. The same ' +
+            'formula gives the voltage of the capacitor while it discharges through R.',
+          'V₀ = 12, R = 1000, C = 0.001, t = 1: R·C = 1 s, so V(t) = 12 ÷ e ≈ 4.41 V.',
+        ],
+        gain: [
+          'Gain G of an amplifier in decibels (dB), from the input voltage V₁ and the output ' +
+            'voltage V₂.',
+          'G = 20·log(V₂ ÷ V₁) with the logarithm to base 10. Ten times the voltage is 20 dB, a ' +
+            'loss gives negative values.',
+          'V₁ = 1, V₂ = 100: G = 20·log 100 = 40 dB.',
+        ],
+        impedanceSeries: [
+          'Impedance Z (in Ω) of a resistor R (Ω), a coil L (H) and a capacitor C (F) in series ' +
+            'at the frequency f (Hz).',
+          'Z = √(R² + (2π·f·L − 1 ÷ (2π·f·C))²). At the natural frequency coil and capacitor ' +
+            'cancel, and Z = R is left.',
+          'R = 100, f = 50, L = 0.5, C = 10·10⁻⁶: 2π·f·L ≈ 157.1 and 1 ÷ (2π·f·C) ≈ 318.3, so Z ' +
+            '≈ 189.7 Ω.',
+        ],
+        impedanceParallel: [
+          'Impedance Z (in Ω) of a resistor R (Ω), a coil L (H) and a capacitor C (F) in ' +
+            'parallel at the frequency f (Hz).',
+          'Z = 1 ÷ √((1 ÷ R)² + (2π·f·C − 1 ÷ (2π·f·L))²). At the natural frequency Z is largest ' +
+            'and equal to R.',
+          'R = 100, f = 50, L = 0.5, C = 10·10⁻⁶: Z ≈ 95.17 Ω.',
+        ],
+        resonance: [
+          'Natural frequency f (in Hz) of a circuit of a coil L (in H) and a capacitor C (in F).',
+          'f = 1 ÷ (2π·√(L·C)) (Thomson’s formula).',
+          'L = 0.1, C = 10·10⁻⁶: f ≈ 159.2 Hz.',
+        ],
+        bernoulli: [
+          'Energy C per kilogram of a flowing liquid (in J/kg). Along a streamline it stays the ' +
+            'same if no friction slows the flow. v is the speed (m/s), p the pressure (Pa), ρ ' +
+            'the density (kg/m³) and h the height (m).',
+          'C = v² ÷ 2 + p ÷ ρ + g·h with g = 9.80665 m/s². Calculate C at two places: if the ' +
+            'values are equal, pressure, speed and height fit together.',
+          'Water: v = 2, p = 100000, ρ = 1000, h = 5: C = 2 + 100 + 49.03 ≈ 151.03 J/kg.',
+        ],
+        gasPressure: [
+          'Pressure p (in Pa) of an ideal gas with the amount n (mol), the temperature T (K) and ' +
+            'the volume V (m³). T = °C + 273.15; 1 l = 0.001 m³.',
+          'p = n·R·T ÷ V with the gas constant R = 8.314 J/(mol·K).',
+          '2 mol at 300 K in 50 l (V = 0.05): p = 2·8.314·300 ÷ 0.05 ≈ 99774 Pa, about 1 bar.',
+        ],
       },
       newFormula: 'New formula',
       remove: 'Remove formula',
@@ -1249,6 +1752,11 @@
         surface: 'S',
         distance: 'd',
         voltage: 'V',
+        voltage0: 'V₀',
+        voltageT: 'V(t)',
+        voltageIn: 'V₁',
+        voltageOut: 'V₂',
+        springConstant: 'k',
       },
       tabs: { math: 'Maths', physics: 'Physics', chemistry: 'Chem', biology: 'Bio', own: 'Own' },
     },
@@ -1266,18 +1774,21 @@
         ],
         [
           'Correcting',
-          'DEL deletes left of the cursor, AC the whole input. Move the cursor with ◀ and ▶, or ' +
+          'DEL deletes left of the cursor, AC the whole input. Move the cursor with ◂ and ▸, or ' +
             'tap the input.',
         ],
         [
           'Moving the middle rows',
           'The three rows in the middle can be exchanged: swipe with your finger, or drag with ' +
             'the mouse. The top row stays.',
-          'Swipe right: sinh, cosh, tanh and keys with your own base (ˣ√y, xʸ, logₓ).',
-          'Swipe left: n!, nCr, nPr, arcsin, arccos, arctan and ³√, x³, ln, eˣ.',
+          'Swipe right: Int, mod, rnd, p·q and the keys for ENG, below them sinh, cosh, tanh and ' +
+            'the keys with your own base a (ₐ√x, aˣ, ₐlog x).',
+          'Swipe left: n!, nCr, nPr, rand, gcd, lcm, below them arcsin, arccos, arctan, °′″ and ' +
+            '₃√, x³, ln, eˣ.',
           'Swipe down: the memory M, the variables and arsinh, arcosh, artanh.',
-          'Swipe up: complex numbers, log₂, 2ˣ and the hex digits A–F.',
-          'After a key, the start page comes back by itself.',
+          'Swipe up: complex numbers, DRG, ₂log x, 2ˣ and the hex digits A–F.',
+          'After a key, the start page comes back by itself. Only with °′″ and the hex digits ' +
+            'the page stays.',
         ],
         [
           'Brackets',
@@ -1293,23 +1804,35 @@
           'Fractions',
           'Type the numerator, then a/b, then the denominator: 1 a/b 2 + 1 a/b 3 gives 5⁄6. The ' +
             'fraction bar binds stronger than × and ÷, so 1⁄2 ÷ 3⁄4 = 2⁄3.',
-          'The result is a fraction. ⇄0.5 shows it as a decimal number and back. Type mixed ' +
-            'numbers as a sum, for example 2 + 1⁄3. With roots, sin or π the result becomes a ' +
-            'decimal number.',
+          'For a mixed number press a/b twice: 2 a/b 1 a/b 3 is 2 1⁄3.',
+          'The result is a fraction, and a mixed number if you typed one. ½⇄0.5 goes on through ' +
+            'mixed number, fraction and decimal number. With roots, sin or π the result becomes ' +
+            'a decimal number.',
         ],
         [
           'Powers, roots, logarithms',
-          'x² and x³ raise the number before them to 2 or 3. For xʸ type the base first, then ' +
-            'the exponent. For ˣ√y type first which root you want, then the number.',
-          'log asks "10 to what?", ln "e to what?" and log₂ "2 to what?". With logₓ you choose ' +
-            'the base yourself: log(81;3) is 4, because 3⁴ = 81.',
+          'x² and x³ raise the number before them to 2 or 3. For aˣ type the base first, then ' +
+            'the exponent. For ₐ√x type first which root you want, then the number.',
+          'log asks "10 to what?", ln "e to what?" and ₂log x "2 to what?". With ₐlog x you ' +
+            'choose the base yourself and type it first: 3 ₐlog 81 is 4, because 3⁴ = 81.',
         ],
         [
           'Trigonometry',
-          'At the top you see whether DEG (degrees, a circle has 360°) or RAD (radians, a circle ' +
-            'has 2π) is used. School usually uses DEG.',
+          'At the top you see whether DEG (degrees, a circle has 360°), RAD (radians, a circle ' +
+            'has 2π) or GON (gradians, a circle has 400) is used; the key goes on to the next ' +
+            'one. School usually uses DEG.',
           'sin, cos and tan give the ratio of two sides of a right triangle for an angle. ' +
             'arcsin, arccos and arctan find the angle back. Hold a key to see the drawing.',
+          'The key DRG (swipe up) writes deg, rad or gon behind a single value: sin(30 deg) is ' +
+            '0.5 in every angle mode.',
+        ],
+        [
+          'Degrees, minutes, seconds',
+          'The key °′″ (swipe left) writes °, ′ and ″ in turn, for example 2°30′15″. Pressed ' +
+            'again at once, it changes the mark: 30° becomes 30′ and then 30″.',
+          'It also calculates times: 1°45′ + 50′ is 2°35′0″, that is 2 hours 35 minutes. After = ' +
+            'the key shows a result in this form, and ½⇄0.5 as a decimal number again.',
+          'The marks only write a number: 2°30′ is 2.5. The angle mode stays as it is.',
         ],
         [
           'Factorial and counting',
@@ -1317,16 +1840,31 @@
             'nCr 6 = 13983816. nPr counts choices where the order matters.',
         ],
         [
+          'Whole numbers, rounding, random',
+          'Int takes the part before the decimal point. mod gives the remainder of a division: 7 ' +
+            'mod 3 is 1. gcd and lcm stand between their two numbers like mod: 12 gcd 18 is 6, 4 ' +
+            'lcm 6 is 12.',
+          'p·q splits a whole result into prime factors: 360 = 2³×3²×5. Pressed again, the ' +
+            'number is back.',
+          'rnd rounds all that stands before it to the number of places behind it: 1 ÷ 3 rnd 2 ' +
+            'is 0.33. Under ⚙ you can also set "Decimal places": then only the display rounds, ' +
+            'the calculation stays exact, and the key NORM shows the number of places.',
+          'rand gives a random number from 0 to 0.999. A die is Int(rand×6)+1.',
+        ],
+        [
           'Memory and variables',
           'Swipe the middle rows down. MS puts the result into the memory M, M+ adds to it, M− ' +
             'subtracts, MR puts M into the input, MC clears M.',
           'STO and then A, B, C, D, X or Y stores into a variable. The values are shown on the ' +
             'keys. The delete key "A–Y" empties all variables.',
+          'If a calculation is still in the input, MS, M+, M− and STO calculate it first, like =.',
         ],
         [
           'History',
           'The key "History" at the top shows your last calculations. Tap one to get it back ' +
             'into the input.',
+          'A small DEG, RAD or GON marks a calculation with angles that was made in another ' +
+            'angle mode than the one set now.',
         ],
         [
           'Complex numbers',
@@ -1344,8 +1882,10 @@
           'The key "Formulas" below "Help" shows formulas in tabs: Maths, Physics, Chem, Bio ' +
             'and your own. Choose one and the calculator asks for the values one by one. Type ' +
             'each and press "Enter". A value may also be a calculation.',
-          '◀ goes back one value, AC leaves the formula. After the last value you see the ' +
-            'result, with the pq formula both solutions. Ans is then the first one.',
+          'The ? behind a formula shows what it is for, how it is calculated and an example.',
+          '◂ goes back one value, AC leaves the formula. After the last value you see the ' +
+            'result, with the pq formula both solutions. Ans is then the first one. An operator ' +
+            'then goes on with Ans, a digit or "Enter" starts the formula again.',
           'With "New formula" you make your own: type a calculation with A, B, C, D, X or Y ' +
             '(swipe the middle rows down) and press OK. It is under "Own", the one used last ' +
             'first, ✕ removes it. The ' +
@@ -1357,6 +1897,8 @@
           'The key at the top (NORM, SCI, ENG or HEX) chooses how numbers are written: normal, ' +
             'SCI (one digit before the point), ENG (exponent in steps of three, as in kilo and ' +
             'milli) or HEX.',
+          'In the format ENG, ◂ENG and ENG▸ (swipe right) move the decimal point of the result ' +
+            'by three places.',
         ],
         [
           'Hexadecimal numbers',
@@ -1366,13 +1908,15 @@
             'decimal. A typed number keeps its base when the format changes.',
         ],
         [
-          'Explanations for every key',
+          'Explanations for the keys',
           'Hold a key: you see what it does, with an example. The key does not act then.',
+          'The digits and operators of the lower block have no explanation: they type also when ' +
+            'pressed long.',
         ],
         [
           'Keyboard',
-          'On a computer you can also type: digits, + − * /, ^ and brackets, p for π, Enter for ' +
-            '=, Esc for AC.',
+          'On a computer you can also type: digits, + − * / (also x for ×), ^ and brackets, p ' +
+            'for π, ° like the key °′″, \' and " for ′ and ″, Enter for =, Esc for AC.',
         ],
       ],
       info: {
@@ -1421,15 +1965,28 @@
         mn: ['Neutron mass', 'Neutron'],
         eps0: ['Vacuum electric permittivity', 'Electric'],
         mu0: ['Vacuum magnetic permeability', 'Magnetic'],
+        Z0: ['Characteristic impedance of vacuum', 'Impedance'],
         ke: ['Coulomb constant', 'Coulomb'],
         k: ['Boltzmann constant', 'Boltzm.'],
         sigma: ['Stefan–Boltzmann constant', 'Stefan-B.'],
+        c1: ['First radiation constant', 'Radiat. 1'],
+        c2: ['Second radiation constant', 'Radiat. 2'],
         alpha: ['Fine-structure constant', 'Fine str.'],
         a0: ['Bohr radius', 'Bohr'],
+        re: ['Classical electron radius', 'Radius e'],
+        lamC: ['Compton wavelength of the electron', 'Compton'],
+        lamCp: ['Compton wavelength of the proton', 'Compt. p'],
+        lamCn: ['Compton wavelength of the neutron', 'Compt. n'],
         Rinf: ['Rydberg constant', 'Rydberg'],
         muB: ['Bohr magneton', 'Magneton'],
         muN: ['Nuclear magneton', 'Nuclear'],
+        mue: ['Electron magnetic moment', 'Moment e'],
+        mumu: ['Muon magnetic moment', 'Moment μ'],
+        mup: ['Proton magnetic moment', 'Moment p'],
+        mun: ['Neutron magnetic moment', 'Moment n'],
+        gamp: ['Proton gyromagnetic ratio', 'Gyromag.'],
         Phi0: ['Magnetic flux quantum', 'Flux q.'],
+        G0: ['Conductance quantum', 'Conduct.'],
         wien: ['Wien displacement constant', 'Wien'],
         lPl: ['Planck length', 'Planck l.'],
         mPl: ['Planck mass', 'Planck m.'],
@@ -1482,15 +2039,31 @@
         mn: 'Rest mass of a neutron, an uncharged particle of the nucleus.',
         eps0: 'In Coulomb\'s law it links charge and electric field.',
         mu0: 'Links an electric current with the magnetic field it makes.',
+        Z0: 'Ratio of the electric to the magnetic field of a light wave in a vacuum: μ₀ × c.',
         ke: 'Force between two charges (Coulomb\'s law): F = k_e q₁ q₂ ÷ r².',
         k: 'Links temperature and energy: particles have about the energy k_B × T.',
         sigma: 'A hot black body radiates the power σ A T⁴ (A: area, T: temperature).',
+        c1: 'Part of Planck’s law for the radiation of hot bodies: 2π h c².',
+        c2: 'Stands in the exponent of Planck’s law of radiation: h c ÷ k_B.',
         alpha: 'Strength of the electromagnetic force, a pure number ≈ 1/137.',
         a0: 'Typical distance of the electron from the nucleus in a hydrogen atom.',
+        re: 'The size an electron would have if all its mass came from its electric field.',
+        lamC: 'Wavelength of a light particle with as much energy as an electron at rest: h ÷ ' +
+          '(m_e c).',
+        lamCp: 'Wavelength of a light particle with the rest energy of a proton: h ÷ (m_p c).',
+        lamCn: 'Wavelength of a light particle with the rest energy of a neutron: h ÷ (m_n c).',
         Rinf: 'Decides which colours (wavelengths) hydrogen gives off.',
         muB: 'Natural unit for the magnetism of an electron.',
         muN: 'Natural unit for the magnetism of atomic nuclei.',
+        mue: 'Strength of the tiny magnet that an electron is. The minus says: it points against ' +
+          'the spin.',
+        mumu: 'Magnetic moment of the muon, about 207 times smaller than that of the electron.',
+        mup: 'Strength of the magnet that a proton is. Magnetic resonance imaging relies on it.',
+        mun: 'The uncharged neutron is a small magnet too, because it is made of charged quarks.',
+        gamp: 'How fast protons precess in a magnetic field B: angular frequency = γ_p × B. The ' +
+          'basis of magnetic resonance imaging.',
         Phi0: 'Smallest magnetic flux through a superconducting ring: h ÷ 2e.',
+        G0: 'Conductance of the thinnest possible wire, a single quantum channel: 2e² ÷ h.',
         wien: 'λ_max = b ÷ T: a body at temperature T radiates most at this wavelength.',
         lPl: 'Tiny length below which our physics no longer works: √(ħG ÷ c³).',
         mPl: 'Mass scale where quantum effects and gravity both matter: √(ħc ÷ G).',
@@ -1527,12 +2100,13 @@
       // The sides of the right triangle.
       triangle: { opposite: 'opposite', adjacent: 'adjacent',
         hypotenuse: 'hypotenuse' },
-      // By the id of a key; "digit" and "variable" stand for all of them.
+      // By the id of a key; "variable" and "hex" stand for all of them. The keys of the
+      // number block have none: holding them types.
       keys: {
         constants: 'Constants of nature and other fixed values, sorted by field. Tap one to ' +
           'insert it.',
         angle: 'How angles are measured. DEG: degrees, a full turn is 360°. RAD: radians, a full ' +
-          'turn is 2π.',
+          'turn is 2π. GON: gradians (gon), a full turn is 400.',
         format: 'How results are written: normal, scientific (SCI: one digit before the point × ' +
           '10ⁿ) or engineering (ENG: n in steps of three). HEX shows and reads whole ' +
           'numbers in base 16; A to F are on the page from below.',
@@ -1542,13 +2116,37 @@
         guide: 'Help, about the app, settings and installing.',
         reciprocal: '1 divided by the number before it. 4 becomes a quarter.',
         fraction: 'Fraction bar: numerator, then a/b, then denominator. It binds stronger than ' +
-          '× and ÷. With roots, sin and the like the result is a decimal number.',
-        decimal: 'Shows a fraction result as a decimal number, pressed again as a fraction. ' +
-          'After the next input fractions are shown again.',
+          '× and ÷. Twice gives a mixed number: 2 a/b 1 a/b 3 is 2 1⁄3. With roots, sin and the ' +
+          'like the result is a decimal number.',
+        random: 'A random number from 0 to 0.999. The preview already shows it, = takes exactly ' +
+          'this one, another = rolls again. A die: Int(rand×6)+1.',
+        gcd: 'Greatest common divisor of two whole numbers: the largest number that divides ' +
+          'both. The key stands between the two numbers.',
+        lcm: 'Least common multiple of two whole numbers: the smallest number that both divide. ' +
+          'The key stands between the two numbers.',
+        int: 'The part before the decimal point: 2.7 gives 2, −2.7 gives −2.',
+        remainder: 'What is left after dividing: 7 mod 3 is 1, because 7 = 2×3 + 1. The key ' +
+          'stands between the two numbers.',
+        round: 'Rounds all that stands before it to as many decimal places as stand after it. ' +
+          'From 5 on it rounds up. You go on calculating with the rounded result.',
+        factors: 'Shows a whole result as a product of primes, and as a number again when ' +
+          'pressed once more: 360 = 2³×3²×5. For whole numbers from 2 to 10¹².',
+        engLeft: 'In the format ENG only: the decimal point of the result moves three places to ' +
+          'the left and the exponent grows by 3. 12.3×10³ becomes 0.0123×10⁶.',
+        engRight: 'In the format ENG only: the decimal point of the result moves three places to ' +
+          'the right and the exponent shrinks by 3. 12.3×10³ becomes 12300.',
+        angleUnit: 'Says for a single value in which unit the angle is meant, whatever the angle ' +
+          'mode is: deg (degrees), rad (radians) or gon. Pressed again, it changes the unit.',
+        sexagesimal: 'Numbers in degrees (or hours), minutes and seconds: 2°30′ is 2.5. The key ' +
+          'writes °, ′ and ″ in turn; pressed again at once, it changes the mark. After = it ' +
+          'shows the result this way. The angle mode stays as it is.',
+        decimal: 'Shows the result in its next form: fraction, mixed number, decimal number, and ' +
+          'after °′″ also degrees with minutes and seconds. After the next input the first ' +
+          'form is back.',
         hex: 'The digits A to F (10 to 15) of the number format HEX. Outside of HEX they are ' +
           'locked, as are the comma and EXP in HEX.',
         formulas: 'Formulas of maths, physics, chemistry and biology, and your own: choose one, ' +
-          'type the values one by one and confirm each with “Enter”. ◀ goes back, AC stops. Ans ' +
+          'type the values one by one and confirm each with “Enter”. ◂ goes back, AC stops. Ans ' +
           'is then the first result.',
         factorial: 'n! = 1×2×…×n, the number of orders of n things. For whole numbers from 0.',
         combinations: 'In how many ways you can choose r of n things when the order does not ' +
@@ -1556,7 +2154,6 @@
         permutations: 'In how many ways you can choose r of n things when the order matters, ' +
           'like gold, silver, bronze. Type n nPr r.',
         e: 'Euler\'s number e ≈ 2.718, the base of ln and eˣ, important for growth and decay.',
-        semicolon: 'Separates two values in a bracket: log(8;2) is the logarithm of 8 to base 2.',
         sin: 'The sine tells how long the opposite side is compared with the hypotenuse. An ' +
           'angle α gives a number from −1 to 1.',
         cos: 'The cosine tells how long the adjacent side is compared with the hypotenuse. An ' +
@@ -1586,10 +2183,9 @@
         cosh: 'The width of a point on the hyperbola x² − y² = 1. A hanging chain has the shape ' +
           'of cosh.',
         tanh: 'sinh\u00a0÷\u00a0cosh. It is always between −1 and 1.',
-        root: 'Which number to the power of x gives the value? Type x first, then the key, then ' +
-          'the value.',
-        power: 'First x, then the key, then y. 2⁴ means 2×2×2×2.',
-        logBase: '"b to what gives x?" You choose the base b. Type x, then ;, then b.',
+        root: 'Which number to the power of a gives x? Type a first, then the key, then x.',
+        power: 'First a, then the key, then x. 2⁴ means 2×2×2×2.',
+        logBase: '"a to what gives x?" You choose the base a. Type a first, then the key, then x.',
         arcsin: 'Sine backwards: opposite ÷ hypotenuse (−1 to 1) gives the angle α. Also written ' +
           'sin⁻¹.',
         arccos: 'Cosine backwards: adjacent ÷ hypotenuse (−1 to 1) gives the angle α. Also ' +
@@ -1623,20 +2219,7 @@
         polar: 'Polar form r∠φ: a complex number from length r and angle φ. ∠ binds stronger ' +
           'than × and ÷.',
         log2: '"2 to what gives x?" Useful for bits: 8 choices need 3 bits.',
-        exp2: '2 to the power of x, the inverse of log₂. Each step doubles the value.',
-        digit: 'Puts the digit into the input.',
-        delete: 'Deletes left of the cursor. Functions like "sin(" go as one.',
-        clear: 'Empties the whole input. Memory, variables and history stay.',
-        multiply: 'Multiply. Before π, brackets, functions and constants × may be left out: 2π = ' +
-          '2×π.',
-        divide: 'You cannot divide by 0.',
-        add: '× and ÷ are calculated first.',
-        subtract: 'Take away, at the start of a number also its sign.',
-        sign: 'Changes the sign of the number at the cursor: 5 becomes −5 and back.',
-        comma: 'Decimal point. The input also accepts a comma.',
-        exponent: 'Times 10 to the power of …: the exponent comes next. Type 3×10⁸ as 3 EXP 8.',
-        equals: 'Calculates the input. Then a digit starts anew, + − × ÷ go on with the ' +
-          'result. In a formula it reads “Enter” and confirms the value.',
+        exp2: '2 to the power of x, the inverse of ₂log x. Each step doubles the value.',
         cursorLeft: 'Moves the cursor left. You can also tap a place in the input.',
         cursorRight: 'Moves the cursor right. You can also tap a place in the input.',
         constantsClose: 'Closes the constants without inserting one.',
@@ -1645,13 +2228,14 @@
         tabInfo: 'About Geckulator: web address and licence.',
         tabSettings: 'Angles, number format, complex numbers and language.',
         tabInstall: 'So that Geckulator starts like an app, also without internet.',
-        tabMath: 'Maths formulas: equations, areas, solids, interest and the rule of three.',
-        tabPhysics: 'Physics formulas: motion, force, energy, electricity and density.',
+        tabMath: 'Maths formulas: equations, triangles, areas, solids, polar coordinates, ' +
+          'interest, the rule of three, the normal distribution and surveying.',
+        tabPhysics: 'Physics formulas: motion, force, energy, oscillations, electricity, ' +
+          'alternating current, flow and density.',
         tabChemistry: 'Chemistry formulas: amount of substance, weighing out, dilution, gases ' +
           'and pH.',
         tabBiology: 'Biology and lab formulas: PCR, DNA, growth and genetics.',
         tabOwn: 'Your own formulas, the one used last first. Here you make new ones.',
-        formulaHelp: 'Explains the formula and how the result is calculated.',
         explanationClose: 'Closes the explanation and shows the formulas again.',
       },
     },
@@ -1669,6 +2253,12 @@
       text: 'New version available',
       reload: 'Reload',
     },
+    legal: {
+      title: 'Legal',
+      notice: 'Legal notice',
+      privacy: 'Privacy',
+      language: 'Both pages are in German, with a short summary in English.',
+    },
     errors: {
       incomplete: 'Incomplete input',
       syntax: 'Input error',
@@ -1678,7 +2268,6 @@
       badNumber: 'Invalid number',
       exponent: '×10 needs a number before and after it',
       unknownSymbol: 'Unknown symbol: {detail}',
-      argumentCount: 'Wrong number of values in the brackets',
       divisionByZero: 'Division by 0',
       undefinedResult: 'Undefined',
       tooLarge: 'Result is too large',
@@ -1688,9 +2277,13 @@
       tooLong: 'Input is too long',
       emptyVariable: 'Empty variable: {detail}',
       factorial: 'n! only for whole numbers from 0',
-      combinatorics: 'nCr/nPr: only whole numbers with 0 ≤ r ≤ n',
+      combinatorics: 'nCr/nPr: only whole numbers with 0 ≤ r ≤ n ≤ 10¹⁵',
       angle: 'The angle must be real',
       tangentPole: 'tan is not defined here',
+      realNumber: 'Only for real numbers',
+      wholeNumber: 'Only for whole numbers',
+      roundPlaces: 'rnd: a whole number from −12 to 12',
+      noFactors: 'Prime factors only for whole numbers from 2 to 10¹²',
       notAllowed: 'Not allowed',
       internal: 'Calculation error',
     },
@@ -1699,23 +2292,26 @@
   const spanish = {
     name: 'Español',
     htmlLang: 'es',
+    appTitle: 'Geckulator - La calculadora con el geco',
     decimalMark: ',',
     keyLabels: {
       history: 'Historial',
       guide: 'Ayuda',
       conj: 'conj',
-      decimal: '⇄0,5',
+      decimal: '½⇄0,5',
       formulas: 'Fórmulas',
       enter: 'Intro',
       ok: 'OK',
+      gcd: 'mcd',
+      lcm: 'mcm',
     },
-    unitNames: {},
+    unitNames: { 'gcd': 'mcd', 'lcm': 'mcm' },
     keyNames: {
       ...DIGIT_NAMES,
       constants: 'Constantes',
       history: 'Historial',
       guide: 'Ayuda',
-      angle: 'Cambiar el modo de ángulo DEG o RAD',
+      angle: 'Cambiar el modo de ángulo: DEG, RAD o GON',
       format: 'Cambiar el formato de número: normal, científico, ingeniería, hexadecimal',
       memoryRecall: 'Insertar la memoria M',
       memoryStore: 'Guardar el resultado en la memoria',
@@ -1730,18 +2326,29 @@
       logBase: 'Logaritmo en cualquier base',
       log2: 'Logaritmo en base 2',
       exp2: '2 elevado a',
-      power: 'x elevado a y',
+      power: 'a elevado a x',
       sqrt: 'Raíz cuadrada',
       square: 'Al cuadrado',
       percent: 'Por ciento',
       open: 'Abrir paréntesis',
       close: 'Cerrar paréntesis',
-      semicolon: 'Separador punto y coma',
       fraction: 'Raya de fracción',
-      decimal: 'Mostrar como fracción o decimal',
+      sexagesimal: 'Grados, minutos, segundos',
+      random: 'Número aleatorio',
+      gcd: 'Máximo común divisor',
+      lcm: 'Mínimo común múltiplo',
+      int: 'Parte entera',
+      remainder: 'Resto de una división',
+      round: 'Redondear',
+      factors: 'Factores primos',
+      engLeft: 'Exponente 3 mayor',
+      engRight: 'Exponente 3 menor',
+      angleUnit: 'Unidad de ángulo de un valor',
+      decimal: 'Cambiar la forma del resultado',
       formulas: 'Fórmulas',
       enter: 'Confirmar valor',
       ok: 'Guardar fórmula',
+      again: 'Empezar la fórmula de nuevo',
       delete: 'Borrar',
       clear: 'Borrar todo',
       multiply: 'Por',
@@ -1760,7 +2367,7 @@
       reciprocal: 'Inverso',
       cube: 'Al cubo',
       cbrt: 'Raíz cúbica',
-      root: 'Raíz de índice x',
+      root: 'Raíz de índice a',
       factorial: 'Factorial',
       combinations: 'Combinaciones de n en r',
       permutations: 'Permutaciones',
@@ -1810,10 +2417,10 @@
     },
     pages: {
       start: 'Funciones básicas',
-      left: 'Funciones hiperbólicas, base libre',
-      right: 'Conteo, funciones inversas, base e y 3',
+      left: 'Funciones hiperbólicas, base libre, enteros, redondeo, ENG',
+      right: 'Conteo, azar, divisores, funciones inversas, grados-minutos-segundos, base e y 3',
       memory: 'Memoria y variables',
-      complex: 'Números complejos, base 2 y cifras hex',
+      complex: 'Números complejos, unidad de ángulo, base 2 y cifras hex',
     },
     views: { close: 'Cerrar' },
     settings: {
@@ -1833,11 +2440,15 @@
       },
       angleMode: 'Modo de ángulo',
       numberFormat: 'Formato de número',
+      decimals: 'Decimales',
       complexFormat: 'Números complejos',
       language: 'Idioma',
+      languageAuto: 'Automático',
       values: {
+        auto: 'Automático',
         DEG: 'Grados (DEG)',
         RAD: 'Radianes (RAD)',
+        GON: 'Gradianes (GON)',
         normal: 'Normal',
         sci: 'Científico',
         eng: 'Ingeniería',
@@ -1855,7 +2466,7 @@
     variables: { empty: 'vacía' },
     formulas: {
       title: 'Fórmulas',
-      hint: 'Escribe los valores uno a uno y confirma cada uno con «Intro». ◀ vuelve atrás, AC ' +
+      hint: 'Escribe los valores uno a uno y confirma cada uno con «Intro». ◂ vuelve atrás, AC ' +
         'cancela.',
       names: {
         pq: 'Fórmula pq',
@@ -1884,6 +2495,29 @@
         dnaConc: 'Concentración de ADN (ng/µL)',
         doubling: 'Tiempo de duplicación',
         hardyWeinberg: 'Hardy-Weinberg',
+        cosineRule: 'Teorema del coseno',
+        heron: 'Triángulo con tres lados (Herón)',
+        toPolar: 'Rectangulares → polares',
+        toRect: 'Polares → rectangulares',
+        normal: 'Distribución normal',
+        stadiaHeight: 'Taquimetría: desnivel',
+        stadiaDistance: 'Taquimetría: distancia',
+        drop: 'Caída con velocidad inicial (s, m)',
+        centrifugal: 'Fuerza centrífuga',
+        elastic: 'Energía de un muelle',
+        pendulum: 'Péndulo simple',
+        spring: 'Masa en un muelle',
+        doppler: 'Efecto Doppler',
+        resistance: 'Resistencia de un conductor',
+        coulomb: 'Ley de Coulomb',
+        magneticForce: 'Fuerza sobre un conductor en un campo magnético',
+        rcVoltage: 'Circuito RC: tensión en R',
+        gain: 'Ganancia de tensión (dB)',
+        impedanceSeries: 'Impedancia de R, L, C en serie',
+        impedanceParallel: 'Impedancia de R, L, C en paralelo',
+        resonance: 'Circuito LC: frecuencia propia',
+        bernoulli: 'Ecuación de Bernoulli',
+        gasPressure: 'Gas ideal: presión (mol, K, m³)',
       },
       explain: 'Explicación',
       method: 'Cómo se calcula',
@@ -1941,7 +2575,7 @@
           'Capital final Cₙ cuando el capital inicial C₀ crece n años con un interés del p % ' +
             'anual y los intereses también dan interés.',
           'Cₙ = C₀·(1 + p ÷ 100)ⁿ: cada año el capital se multiplica por 1 + p ÷ 100.',
-          'C₀ = 1000, p = 5, n = 2: Cₙ = 1000·1,05² = 1102,5.',
+          'C₀ = 1000, p = 5 (sin %), n = 2: Cₙ = 1000·1,05² = 1102,5.',
         ],
         ruleOfThree: [
           'Regla de tres para magnitudes proporcionales: con a va b, y se busca x, que va con ' +
@@ -2027,7 +2661,7 @@
           'Copias N tras n ciclos de PCR, a partir de N₀ copias. E es la eficiencia en tanto ' +
             'por ciento: con 100 % se duplican en cada ciclo.',
           'N = N₀·(1 + E ÷ 100)ⁿ. Solo vale en la fase exponencial, después la PCR se frena.',
-          'N₀ = 100, E = 100, n = 10: N = 100·2¹⁰ = 102400.',
+          'N₀ = 100, E = 100 (sin %), n = 10: N = 100·2¹⁰ = 102400.',
         ],
         dnaCopies: [
           'Número N de moléculas de ADN en m nanogramos de ADN de doble cadena con la longitud ' +
@@ -2061,6 +2695,166 @@
           '1 de cada 2500 está afectado, q² = 0,0004: q = 0,02 y 2pq = 0,0392, es decir, un 4 ' +
             '% son portadores.',
         ],
+        cosineRule: [
+          'Calcula el lado a de un triángulo cualquiera a partir de los lados b y c y del ángulo ' +
+            'α que forman. El ángulo va en el modo de ángulo elegido.',
+          'a = √(b² + c² − 2·b·c·cos α). Con α = 90°, cos α es 0 y queda el teorema de Pitágoras.',
+          'b = 5, c = 8, α = 60° (DEG): a = √(25 + 64 − 40) = √49 = 7.',
+        ],
+        heron: [
+          'Área A de un triángulo del que solo se conocen los tres lados a, b y c.',
+          'A = √(s·(s − a)·(s − b)·(s − c)) con el semiperímetro s = (a + b + c) ÷ 2. Si un lado ' +
+            'es más largo que los otros dos juntos, ese triángulo no existe y el resultado es un ' +
+            'número imaginario.',
+          'a = 3, b = 4, c = 5: s = 6, A = √(6·3·2·1) = √36 = 6.',
+        ],
+        toPolar: [
+          'Convierte un punto (x; y) a coordenadas polares: r es su distancia al origen y φ el ' +
+            'ángulo con el eje x, en el modo de ángulo elegido.',
+          'r = √(x² + y²), y φ es el ángulo del número complejo x + y·i (tecla arg). Así φ es ' +
+            'correcto en los cuatro cuadrantes, a diferencia de arctan(y ÷ x).',
+          'x = 3, y = 4 (DEG): r = 5 y φ ≈ 53,13°.',
+        ],
+        toRect: [
+          'Convierte coordenadas polares en x e y: r es la distancia al origen y φ el ángulo con ' +
+            'el eje x, en el modo de ángulo elegido.',
+          'x = r·cos φ e y = r·sin φ.',
+          'r = 10, φ = 60° (DEG): x = 5 e y ≈ 8,66.',
+        ],
+        normal: [
+          'Distribución normal estándar (media 0, desviación típica 1). P es la parte de todos ' +
+            'los valores por debajo de x, Q la parte entre 0 y x. Para otras distribuciones ' +
+            'normales calcula antes x = (valor − media) ÷ desviación típica.',
+          'P = Φ(x) es el área bajo la campana a la izquierda de x, Q = Φ(|x|) − ½. La parte por ' +
+            'encima de x es 1 − P. Se calcula con una serie y, muy lejos, con una fracción ' +
+            'continua; todas las cifras mostradas son exactas.',
+          'x = 1: P ≈ 0,8413 y Q ≈ 0,3413. Es decir, cerca del 84 % de los valores queda por ' +
+            'debajo de la media + 1 desviación típica.',
+        ],
+        stadiaHeight: [
+          'Topografía con taquímetro y mira: desnivel h hasta la mira. l es el tramo de mira ' +
+            'entre los hilos estadimétricos, α el ángulo vertical de la visual, K y C son las ' +
+            'constantes del aparato (casi siempre K = 100 y C = 0).',
+          'h = ½·K·l·sin(2·α) + C·sin α. El ángulo va en el modo de ángulo elegido.',
+          'K = 100, C = 0, l = 1,5 m, α = 30° (DEG): h = 75·sin 60° ≈ 64,95 m.',
+        ],
+        stadiaDistance: [
+          'Topografía con taquímetro y mira: distancia horizontal d hasta la mira. l es el tramo ' +
+            'de mira entre los hilos estadimétricos, α el ángulo vertical de la visual, K y C ' +
+            'son las constantes del aparato (casi siempre K = 100 y C = 0).',
+          'd = K·l·cos² α + C·cos α. Con la visual horizontal (α = 0) queda d = K·l + C.',
+          'K = 100, C = 0, l = 1,5 m, α = 30° (DEG): d = 150·0,75 = 112,5 m.',
+        ],
+        drop: [
+          'Lanzamiento vertical hacia abajo sin rozamiento del aire: distancia d (en m) tras el ' +
+            'tiempo t (en s), si el cuerpo parte con la velocidad v₀ (en m/s).',
+          'd = v₀·t + g·t² ÷ 2 con la aceleración de la gravedad g = 9,80665 m/s². Con v₀ = 0 es ' +
+            'la caída libre.',
+          'v₀ = 5, t = 2: d = 10 + 9,80665·4 ÷ 2 ≈ 29,61 m.',
+        ],
+        centrifugal: [
+          'Fuerza F que mantiene un cuerpo de masa m en una circunferencia de radio r cuando va ' +
+            'a la velocidad v. Con m en kg, v en m/s y r en m, F sale en newtons (N).',
+          'F = m·v² ÷ r. El doble de velocidad supone cuatro veces la fuerza.',
+          'Un coche con m = 1000 y v = 20 (72 km/h) en una curva de r = 50: F = 1000·400 ÷ 50 = ' +
+            '8000 N.',
+        ],
+        elastic: [
+          'Energía E almacenada en un muelle estirado o comprimido la distancia x. k es la ' +
+            'constante del muelle en N/m; con x en m, E sale en julios (J).',
+          'E = k·x² ÷ 2 (ley de Hooke).',
+          'k = 200, x = 0,1: E = 200·0,01 ÷ 2 = 1 J.',
+        ],
+        pendulum: [
+          'Periodo T (en s) de un péndulo simple de longitud l (en m) para oscilaciones ' +
+            'pequeñas. La masa no influye.',
+          'T = 2π·√(l ÷ g) con g = 9,80665 m/s².',
+          'l = 1: T ≈ 2,006 s. Un péndulo de 1 m tarda unos 2 segundos en ir y volver.',
+        ],
+        spring: [
+          'Periodo T (en s) de una masa m (en kg) colgada de un muelle de constante k (en N/m).',
+          'T = 2π·√(m ÷ k). Con cuatro veces la masa oscila la mitad de rápido.',
+          'm = 0,5, k = 200: T = 2π·√0,0025 = 2π·0,05 ≈ 0,314 s.',
+        ],
+        doppler: [
+          'Frecuencia f que oye un observador cuando se mueve la fuente del sonido o el ' +
+            'observador. f₀ es la frecuencia emitida, c la velocidad del sonido (unos 340 m/s en ' +
+            'el aire), v₁ la velocidad de la fuente y v₂ la del observador.',
+          'f = f₀·(c − v₂) ÷ (c − v₁). Las dos velocidades son positivas en el sentido de la ' +
+            'fuente al observador: si la fuente se acerca al observador, v₁ es positiva; si él ' +
+            'va hacia ella, v₂ es negativa.',
+          'f₀ = 440, c = 340, v₁ = 20, v₂ = 0: f = 440·340 ÷ 320 = 467,5 Hz, el tono suena más ' +
+            'agudo.',
+        ],
+        resistance: [
+          'Resistencia R (en Ω) de un hilo de longitud l (en m), sección A (en m²) y ' +
+            'resistividad ρ (en Ω·m) del material.',
+          'R = ρ·l ÷ A. Con ρ en Ω·mm²/m y A en mm² sale lo mismo.',
+          'Cobre, ρ = 0,017 Ω·mm²/m, l = 100 m, A = 1,5 mm²: R = 0,017·100 ÷ 1,5 ≈ 1,13 Ω.',
+        ],
+        coulomb: [
+          'Fuerza F (en N) entre dos cargas puntuales Q₁ y Q₂ (en C) a la distancia r (en m). Un ' +
+            'resultado positivo significa repulsión; uno negativo, atracción.',
+          'F = Q₁·Q₂ ÷ (4π·ε₀·r²) con la constante eléctrica ε₀ ≈ 8,854·10⁻¹² F/m.',
+          'Q₁ = 1·10⁻⁶, Q₂ = 2·10⁻⁶, r = 0,1: F ≈ 1,8 N.',
+        ],
+        magneticForce: [
+          'Fuerza F (en N) sobre un conductor de longitud l (en m) por el que pasa la corriente ' +
+            'I (en A) en el campo magnético B (en T). α es el ángulo entre el conductor y el ' +
+            'campo, en el modo de ángulo elegido.',
+          'F = I·B·l·sin α. La fuerza es máxima cuando el conductor es perpendicular al campo (α ' +
+            '= 90°).',
+          'I = 5, B = 0,2, l = 0,3, α = 30° (DEG): F = 5·0,2·0,3·0,5 = 0,15 N.',
+        ],
+        rcVoltage: [
+          'Un condensador C (en F) se carga a través de una resistencia R (en Ω) con la tensión ' +
+            'V₀. V(t) es la tensión en la resistencia tras el tiempo t (en s).',
+          'V(t) = V₀·e^(−t ÷ (R·C)). Pasado el tiempo R·C ha bajado a cerca del 37 %. La misma ' +
+            'fórmula da la tensión del condensador cuando se descarga a través de R.',
+          'V₀ = 12, R = 1000, C = 0,001, t = 1: R·C = 1 s, así que V(t) = 12 ÷ e ≈ 4,41 V.',
+        ],
+        gain: [
+          'Ganancia G de un amplificador en decibelios (dB), a partir de la tensión de entrada ' +
+            'V₁ y la de salida V₂.',
+          'G = 20·log(V₂ ÷ V₁) con el logaritmo en base 10. Diez veces la tensión son 20 dB; una ' +
+            'atenuación da valores negativos.',
+          'V₁ = 1, V₂ = 100: G = 20·log 100 = 40 dB.',
+        ],
+        impedanceSeries: [
+          'Impedancia Z (en Ω) de una resistencia R (Ω), una bobina L (H) y un condensador C (F) ' +
+            'en serie a la frecuencia f (Hz).',
+          'Z = √(R² + (2π·f·L − 1 ÷ (2π·f·C))²). En la frecuencia propia, bobina y condensador ' +
+            'se anulan y queda Z = R.',
+          'R = 100, f = 50, L = 0,5, C = 10·10⁻⁶: 2π·f·L ≈ 157,1 y 1 ÷ (2π·f·C) ≈ 318,3, luego Z ' +
+            '≈ 189,7 Ω.',
+        ],
+        impedanceParallel: [
+          'Impedancia Z (en Ω) de una resistencia R (Ω), una bobina L (H) y un condensador C (F) ' +
+            'en paralelo a la frecuencia f (Hz).',
+          'Z = 1 ÷ √((1 ÷ R)² + (2π·f·C − 1 ÷ (2π·f·L))²). En la frecuencia propia Z es máxima e ' +
+            'igual a R.',
+          'R = 100, f = 50, L = 0,5, C = 10·10⁻⁶: Z ≈ 95,17 Ω.',
+        ],
+        resonance: [
+          'Frecuencia propia f (en Hz) de un circuito formado por una bobina L (en H) y un ' +
+            'condensador C (en F).',
+          'f = 1 ÷ (2π·√(L·C)) (fórmula de Thomson).',
+          'L = 0,1, C = 10·10⁻⁶: f ≈ 159,2 Hz.',
+        ],
+        bernoulli: [
+          'Energía C por kilogramo de un líquido que fluye (en J/kg). A lo largo de una línea de ' +
+            'corriente no cambia si no hay rozamiento. v es la velocidad (m/s), p la presión ' +
+            '(Pa), ρ la densidad (kg/m³) y h la altura (m).',
+          'C = v² ÷ 2 + p ÷ ρ + g·h con g = 9,80665 m/s². Calcula C en dos puntos: si los ' +
+            'valores coinciden, presión, velocidad y altura encajan.',
+          'Agua: v = 2, p = 100000, ρ = 1000, h = 5: C = 2 + 100 + 49,03 ≈ 151,03 J/kg.',
+        ],
+        gasPressure: [
+          'Presión p (en Pa) de un gas ideal con la cantidad n (mol), la temperatura T (K) y el ' +
+            'volumen V (m³). T = °C + 273,15; 1 l = 0,001 m³.',
+          'p = n·R·T ÷ V con la constante de los gases R = 8,314 J/(mol·K).',
+          '2 mol a 300 K en 50 l (V = 0,05): p = 2·8,314·300 ÷ 0,05 ≈ 99774 Pa, cerca de 1 bar.',
+        ],
       },
       newFormula: 'Fórmula nueva',
       remove: 'Borrar fórmula',
@@ -2073,6 +2867,11 @@
         surface: 'S',
         distance: 'd',
         voltage: 'V',
+        voltage0: 'V₀',
+        voltageT: 'V(t)',
+        voltageIn: 'V₁',
+        voltageOut: 'V₂',
+        springConstant: 'k',
       },
       tabs: {
         math: 'Mates', physics: 'Física', chemistry: 'Quím.', biology: 'Bio', own: 'Propias',
@@ -2092,18 +2891,21 @@
         ],
         [
           'Corregir',
-          'DEL borra a la izquierda del cursor, AC toda la entrada. Mueve el cursor con ◀ y ▶, o ' +
+          'DEL borra a la izquierda del cursor, AC toda la entrada. Mueve el cursor con ◂ y ▸, o ' +
             'tocando la entrada.',
         ],
         [
           'Mover las filas del centro',
           'Las tres filas del centro se pueden cambiar: desliza el dedo o arrastra con el ratón. ' +
             'La fila de arriba se queda.',
-          'Desliza hacia la derecha: sinh, cosh, tanh y teclas con tu propia base (ˣ√y, xʸ, logₓ).',
-          'Desliza hacia la izquierda: n!, nCr, nPr, arcsin, arccos, arctan y ³√, x³, ln, eˣ.',
+          'Desliza hacia la derecha: Int, mod, rnd, p·q y las teclas de ENG; debajo sinh, cosh, ' +
+            'tanh y las teclas con tu propia base a (ₐ√x, aˣ, ₐlog x).',
+          'Desliza hacia la izquierda: n!, nCr, nPr, rand, mcd, mcm; debajo arcsin, arccos, ' +
+            'arctan, °′″ y ₃√, x³, ln, eˣ.',
           'Desliza hacia abajo: la memoria M, las variables y arsinh, arcosh, artanh.',
-          'Desliza hacia arriba: números complejos, log₂, 2ˣ y las cifras hex A–F.',
-          'Después de una tecla vuelve sola la página inicial.',
+          'Desliza hacia arriba: números complejos, DRG, ₂log x, 2ˣ y las cifras hex A–F.',
+          'Después de una tecla vuelve sola la página inicial. Solo con °′″ y las cifras hex se ' +
+            'queda la página.',
         ],
         [
           'Paréntesis',
@@ -2119,24 +2921,39 @@
           'Fracciones',
           'Escribe el numerador, luego a/b y luego el denominador: 1 a/b 2 + 1 a/b 3 da 5⁄6. La ' +
             'raya de fracción une más que × y ÷, por eso 1⁄2 ÷ 3⁄4 = 2⁄3.',
-          'El resultado es una fracción. ⇄0,5 lo muestra como decimal y al revés. Los números ' +
-            'mixtos se escriben como suma, por ejemplo 2 + 1⁄3. Con raíces, sin o π el resultado ' +
-            'es un número decimal.',
+          'Un número mixto se escribe con a/b dos veces: 2 a/b 1 a/b 3 es 2 1⁄3.',
+          'El resultado es una fracción, y un número mixto si escribiste uno. ½⇄0,5 pasa por ' +
+            'número mixto, fracción y decimal. Con raíces, sin o π el resultado es un número ' +
+            'decimal.',
         ],
         [
           'Potencias, raíces, logaritmos',
-          'x² y x³ elevan el número anterior a 2 o a 3. En xʸ escribe primero la base y luego el ' +
-            'exponente. En ˣ√y primero qué raíz quieres y luego el número.',
-          'log pregunta «¿10 elevado a qué?», ln «¿e elevado a qué?» y log₂ «¿2 elevado a qué?». ' +
-            'Con logₓ eliges la base: log(81;3) es 4, porque 3⁴ = 81.',
+          'x² y x³ elevan el número anterior a 2 o a 3. En aˣ escribe primero la base y luego el ' +
+            'exponente. En ₐ√x primero qué raíz quieres y luego el número.',
+          'log pregunta «¿10 elevado a qué?», ln «¿e elevado a qué?» y ₂log x «¿2 elevado a ' +
+            'qué?». Con ₐlog x eliges la base y la escribes primero: 3 ₐlog 81 es 4, porque ' +
+            '3⁴ = 81.',
         ],
         [
           'Trigonometría',
-          'Arriba ves si se usa DEG (grados, un giro son 360°) o RAD (radianes, un giro son 2π). ' +
-            'En el colegio se suele usar DEG.',
+          'Arriba ves si se usa DEG (grados, un giro son 360°), RAD (radianes, un giro son 2π) o ' +
+            'GON (gradianes, un giro son 400); la tecla pasa al siguiente. En el colegio se ' +
+            'suele usar DEG.',
           'sin, cos y tan dan para un ángulo la razón entre dos lados de un triángulo ' +
             'rectángulo. arcsin, arccos y arctan encuentran el ángulo. Mantén una tecla para ver ' +
             'el dibujo.',
+          'La tecla DRG (desliza hacia arriba) escribe deg, rad o gon detrás de un solo valor: ' +
+            'sin(30 deg) es 0,5 en cualquier modo de ángulo.',
+        ],
+        [
+          'Grados, minutos, segundos',
+          'La tecla °′″ (desliza hacia la izquierda) escribe por orden °, ′ y ″, por ejemplo ' +
+            '2°30′15″. Si la pulsas otra vez enseguida, cambia el símbolo: 30° pasa a 30′ y ' +
+            'luego a 30″.',
+          'Así también calculas tiempos: 1°45′ + 50′ da 2°35′0″, es decir, 2 horas y 35 minutos. ' +
+            'Después de =, la tecla muestra un resultado de esta forma, y ½⇄0,5 otra vez como ' +
+            'decimal.',
+          'Los símbolos solo escriben un número: 2°30′ es 2,5. El modo de ángulo no cambia.',
         ],
         [
           'Factorial y contar',
@@ -2144,16 +2961,31 @@
             'lotería: 49 nCr 6 = 13983816. nPr cuenta selecciones en las que el orden importa.',
         ],
         [
+          'Enteros, redondeo, azar',
+          'Int toma la parte antes de la coma. mod da el resto de una división: 7 mod 3 es 1. ' +
+            'mcd y mcm van entre sus dos números, como mod: 12 mcd 18 es 6, 4 mcm 6 es 12.',
+          'p·q descompone un resultado entero en factores primos: 360 = 2³×3²×5. Al pulsar otra ' +
+            'vez vuelve el número.',
+          'rnd redondea todo lo que está delante al número de decimales que va detrás: 1 ÷ 3 rnd ' +
+            '2 es 0,33. En ⚙ puedes fijar además «Decimales»: entonces solo redondea la ' +
+            'pantalla, el cálculo sigue siendo exacto y la tecla NORM muestra el número de ' +
+            'decimales.',
+          'rand da un número aleatorio de 0 a 0,999. Un dado es Int(rand×6)+1.',
+        ],
+        [
           'Memoria y variables',
           'Desliza las filas del centro hacia abajo. MS guarda el resultado en la memoria M, M+ ' +
             'suma, M− resta, MR pone M en la entrada, MC vacía M.',
           'STO y luego A, B, C, D, X o Y guarda en una variable. Las teclas muestran los ' +
             'valores. La tecla «A–Y» vacía todas las variables.',
+          'Si todavía hay un cálculo en la entrada, MS, M+, M− y STO lo calculan primero, como =.',
         ],
         [
           'Historial',
           'La tecla «Historial» de arriba muestra los últimos cálculos. Toca uno para volver a ' +
             'ponerlo en la entrada.',
+          'Un pequeño DEG, RAD o GON marca un cálculo con ángulos hecho en otro modo de ángulo ' +
+            'que el actual.',
         ],
         [
           'Números complejos',
@@ -2173,8 +3005,11 @@
           'La tecla «Fórmulas», debajo de «Ayuda», muestra fórmulas en pestañas: Mates, ' +
             'Física, Quím., Bio y las tuyas. Elige una y la calculadora pide los valores uno a ' +
             'uno. Escribe cada uno y pulsa «Intro». Un valor también puede ser un cálculo.',
-          '◀ vuelve un valor atrás, AC sale de la fórmula. Tras el último valor aparece el ' +
-            'resultado, con la fórmula pq las dos soluciones. Después, Ans es la primera.',
+          'El ? detrás de una fórmula muestra para qué sirve, cómo se calcula y un ejemplo.',
+          '◂ vuelve un valor atrás, AC sale de la fórmula. Tras el último valor aparece el ' +
+            'resultado, con la fórmula pq las dos soluciones. Después, Ans es la primera. Un ' +
+            'signo de operación sigue entonces con Ans; una cifra o «Intro» empieza la fórmula ' +
+            'de nuevo.',
           'Con «Fórmula nueva» creas las tuyas: escribe un cálculo con A, B, C, D, X o Y ' +
             '(desliza las filas del centro hacia abajo) y pulsa OK. Está en «Propias», la ' +
             'última usada primero, y ✕ la borra. La calculadora solo pone los valores, no ' +
@@ -2185,6 +3020,8 @@
           'EXP significa «por 10 elevado a»: 3 EXP 8 es 3×10⁸.',
           'La tecla de arriba (NORM, SCI, ENG o HEX) elige la escritura: normal, SCI (una cifra ' +
             'antes de la coma), ENG (exponente de tres en tres, como kilo y mili) o HEX.',
+          'En el formato ENG, ◂ENG y ENG▸ (desliza hacia la derecha) mueven la coma del ' +
+            'resultado tres lugares.',
         ],
         [
           'Números hexadecimales',
@@ -2195,13 +3032,16 @@
             'un número es decimal. Un número escrito conserva su base al cambiar de formato.',
         ],
         [
-          'Explicación de cada tecla',
+          'Explicación de las teclas',
           'Mantén una tecla: verás qué hace, con un ejemplo. La tecla no actúa mientras tanto.',
+          'Las cifras y los signos de operación del bloque inferior no tienen explicación: ' +
+            'escriben también con una pulsación larga.',
         ],
         [
           'Teclado',
-          'En el ordenador también puedes escribir: cifras, + − * /, ^ y paréntesis, p para π, ' +
-            'Intro para =, Esc para AC.',
+          'En el ordenador también puedes escribir: cifras, + − * / (también x para ×), ^ y ' +
+            'paréntesis, p para π, ° como la tecla °′″, \' y " para ′ y ″, Intro para =, Esc ' +
+            'para AC.',
         ],
       ],
       info: {
@@ -2252,15 +3092,28 @@
         mn: ['Masa del neutrón', 'Neutrón'],
         eps0: ['Permitividad del vacío', 'Eléctrica'],
         mu0: ['Permeabilidad del vacío', 'Magnética'],
+        Z0: ['Impedancia característica del vacío', 'Impedanc.'],
         ke: ['Constante de Coulomb', 'Coulomb'],
         k: ['Constante de Boltzmann', 'Boltzm.'],
         sigma: ['Constante de Stefan-Boltzmann', 'Stefan-B.'],
+        c1: ['Primera constante de radiación', 'Radiac. 1'],
+        c2: ['Segunda constante de radiación', 'Radiac. 2'],
         alpha: ['Constante de estructura fina', 'E. fina'],
         a0: ['Radio de Bohr', 'Bohr'],
+        re: ['Radio clásico del electrón', 'Radio e'],
+        lamC: ['Longitud de onda de Compton del electrón', 'Compton'],
+        lamCp: ['Longitud de onda de Compton del protón', 'Compt. p'],
+        lamCn: ['Longitud de onda de Compton del neutrón', 'Compt. n'],
         Rinf: ['Constante de Rydberg', 'Rydberg'],
         muB: ['Magnetón de Bohr', 'Magnetón'],
         muN: ['Magnetón nuclear', 'Nuclear'],
+        mue: ['Momento magnético del electrón', 'Momento e'],
+        mumu: ['Momento magnético del muón', 'Momento μ'],
+        mup: ['Momento magnético del protón', 'Momento p'],
+        mun: ['Momento magnético del neutrón', 'Momento n'],
+        gamp: ['Razón giromagnética del protón', 'Giromag.'],
         Phi0: ['Cuanto de flujo magnético', 'Flujo'],
+        G0: ['Cuanto de conductancia', 'Conduct.'],
         wien: ['Constante de desplazamiento de Wien', 'Wien'],
         lPl: ['Longitud de Planck', 'Planck l.'],
         mPl: ['Masa de Planck', 'Planck m.'],
@@ -2314,15 +3167,35 @@
         mn: 'Masa de un neutrón en reposo, partícula sin carga del núcleo.',
         eps0: 'En la ley de Coulomb une la carga con el campo eléctrico.',
         mu0: 'Une una corriente eléctrica con el campo magnético que crea.',
+        Z0: 'Cociente entre el campo eléctrico y el magnético de una onda de luz en el vacío: μ₀ ' +
+          '× c.',
         ke: 'Fuerza entre dos cargas (ley de Coulomb): F = k_e q₁ q₂ ÷ r².',
         k: 'Une temperatura y energía: las partículas tienen más o menos la energía k_B × T.',
         sigma: 'Un cuerpo negro caliente irradia la potencia σ A T⁴ (A: área, T: temperatura).',
+        c1: 'Aparece en la ley de Planck para la radiación de los cuerpos calientes: 2π h c².',
+        c2: 'Está en el exponente de la ley de radiación de Planck: h c ÷ k_B.',
         alpha: 'Intensidad de la fuerza electromagnética, un número puro ≈ 1/137.',
         a0: 'Distancia típica del electrón al núcleo en el átomo de hidrógeno.',
+        re: 'El tamaño que tendría el electrón si toda su masa viniera de su campo eléctrico.',
+        lamC: 'Longitud de onda de una partícula de luz con la energía de un electrón en reposo: ' +
+          'h ÷ (m_e c).',
+        lamCp: 'Longitud de onda de una partícula de luz con la energía en reposo de un protón: ' +
+          'h ÷ (m_p c).',
+        lamCn: 'Longitud de onda de una partícula de luz con la energía en reposo de un neutrón: ' +
+          'h ÷ (m_n c).',
         Rinf: 'Determina qué colores (longitudes de onda) emite el hidrógeno.',
         muB: 'Unidad natural del magnetismo de un electrón.',
         muN: 'Unidad natural del magnetismo de los núcleos atómicos.',
+        mue: 'Fuerza del diminuto imán que es un electrón. El signo menos indica que apunta ' +
+          'contra el espín.',
+        mumu: 'Momento magnético del muón, unas 207 veces menor que el del electrón.',
+        mup: 'Fuerza del imán que es un protón. En ella se basa la resonancia magnética.',
+        mun: 'También el neutrón, sin carga, es un pequeño imán, porque está hecho de quarks con ' +
+          'carga.',
+        gamp: 'Rapidez con que los protones precesan en un campo magnético B: frecuencia angular ' +
+          '= γ_p × B. Base de la resonancia magnética.',
         Phi0: 'El flujo magnético más pequeño a través de un anillo superconductor: h ÷ 2e.',
+        G0: 'Conductancia del hilo más fino posible, un solo canal cuántico: 2e² ÷ h.',
         wien: 'λ_max = b ÷ T: un cuerpo a la temperatura T irradia más en esta longitud de onda.',
         lPl: 'Longitud diminuta por debajo de la cual nuestra física no basta: √(ħG ÷ c³).',
         mPl: 'Escala de masa donde importan la cuántica y la gravedad: √(ħc ÷ G).',
@@ -2359,12 +3232,13 @@
       // The sides of the right triangle.
       triangle: { opposite: 'cateto opuesto', adjacent: 'cateto adyacente',
         hypotenuse: 'hipotenusa' },
-      // By the id of a key; "digit" and "variable" stand for all of them.
+      // By the id of a key; "variable" and "hex" stand for all of them. The keys of the
+      // number block have none: holding them types.
       keys: {
         constants: 'Constantes de la naturaleza y otros valores fijos, ordenados por materia. ' +
           'Toca una para ponerla.',
         angle: 'Cómo se miden los ángulos. DEG: en grados, un giro son 360°. RAD: en radianes, ' +
-          'un giro son 2π.',
+          'un giro son 2π. GON: en gradianes (gon), un giro son 400.',
         format: 'Cómo se escriben los resultados: normal, científico (SCI: una cifra antes de la ' +
           'coma × 10ⁿ) o ingeniería (ENG: n de tres en tres). HEX muestra y lee enteros ' +
           'en base 16; de A a F están en la página de abajo.',
@@ -2373,14 +3247,39 @@
         history: 'Muestra los últimos cálculos. Toca uno para volver a ponerlo en la entrada.',
         guide: 'Ayuda, información de la aplicación, ajustes e instalación.',
         reciprocal: '1 dividido entre el número anterior. De 4 sale un cuarto.',
-        fraction: 'Raya de fracción: numerador, a/b y denominador. Une más que × y ÷. Con ' +
-          'raíces, sin y similares el resultado es un decimal.',
-        decimal: 'Muestra un resultado en fracción como decimal y, al pulsar otra vez, como ' +
-          'fracción. Tras la siguiente entrada vuelven las fracciones.',
+        fraction: 'Raya de fracción: numerador, a/b y denominador. Une más que × y ÷. Dos veces ' +
+          'da un número mixto: 2 a/b 1 a/b 3 es 2 1⁄3. Con raíces, sin y similares el resultado ' +
+          'es un decimal.',
+        random: 'Un número aleatorio de 0 a 0,999. La vista previa ya lo muestra, = toma justo ' +
+          'ese y otro = vuelve a tirar. Un dado: Int(rand×6)+1.',
+        gcd: 'Máximo común divisor de dos números enteros: el mayor número que divide a los dos. ' +
+          'La tecla va entre los dos números.',
+        lcm: 'Mínimo común múltiplo de dos números enteros: el menor número divisible por los ' +
+          'dos. La tecla va entre los dos números.',
+        int: 'La parte antes de la coma: de 2,7 queda 2, de −2,7 queda −2.',
+        remainder: 'Lo que sobra al dividir: 7 mod 3 es 1, porque 7 = 2×3 + 1. La tecla va entre ' +
+          'los dos números.',
+        round: 'Redondea todo lo que está delante a tantos decimales como indica el número que ' +
+          'va detrás. A partir de 5 redondea hacia arriba. Sigues calculando con el resultado ' +
+          'redondeado.',
+        factors: 'Muestra un resultado entero como producto de números primos y, al pulsar otra ' +
+          'vez, de nuevo como número: 360 = 2³×3²×5. Para enteros de 2 a 10¹².',
+        engLeft: 'Solo en el formato ENG: la coma del resultado se mueve tres lugares a la ' +
+          'izquierda y el exponente aumenta en 3. 12,3×10³ pasa a 0,0123×10⁶.',
+        engRight: 'Solo en el formato ENG: la coma del resultado se mueve tres lugares a la ' +
+          'derecha y el exponente disminuye en 3. 12,3×10³ pasa a 12300.',
+        angleUnit: 'Indica para un solo valor en qué unidad está el ángulo, sea cual sea el modo ' +
+          'de ángulo: deg (grados), rad (radianes) o gon. Al pulsar otra vez cambia la unidad.',
+        sexagesimal: 'Números en grados (u horas), minutos y segundos: 2°30′ es 2,5. La tecla ' +
+          'escribe por turno °, ′ y ″; pulsada otra vez enseguida, cambia el símbolo. Después de ' +
+          '= muestra así el resultado. El modo de ángulo no cambia.',
+        decimal: 'Muestra el resultado en su forma siguiente: fracción, número mixto, decimal y, ' +
+          'tras °′″, también grados con minutos y segundos. Tras la siguiente entrada vuelve la ' +
+          'primera.',
         hex: 'Las cifras de A a F (10 a 15) del formato HEX. Fuera de HEX están bloqueadas, ' +
           'igual que la coma y EXP dentro de HEX.',
         formulas: 'Fórmulas de matemáticas, física, química y biología, y las tuyas: elige una, ' +
-          'escribe los valores uno a uno y confirma cada uno con «Intro». ◀ vuelve atrás, AC ' +
+          'escribe los valores uno a uno y confirma cada uno con «Intro». ◂ vuelve atrás, AC ' +
           'cancela. Luego Ans es el primer resultado.',
         factorial: 'n! = 1×2×…×n, las formas de ordenar n cosas. Para enteros desde 0.',
         combinations: 'De cuántas formas se pueden elegir r de n cosas si el orden no importa, ' +
@@ -2389,7 +3288,6 @@
           'oro, plata y bronce. Escribe n nPr r.',
         e: 'Número de Euler e ≈ 2,718, la base de ln y eˣ, importante en crecimientos y ' +
           'desintegraciones.',
-        semicolon: 'Separa dos valores en un paréntesis: log(8;2) es el logaritmo de 8 en base 2.',
         sin: 'El seno dice cuánto mide el cateto opuesto comparado con la hipotenusa. De un ' +
           'ángulo α sale un número de −1 a 1.',
         cos: 'El coseno dice cuánto mide el cateto adyacente comparado con la hipotenusa. De un ' +
@@ -2417,10 +3315,11 @@
         cosh: 'La anchura de un punto de la hipérbola x² − y² = 1. Una cadena colgante tiene la ' +
           'forma de cosh.',
         tanh: 'sinh\u00a0÷\u00a0cosh. Siempre está entre −1 y 1.',
-        root: '¿Qué número elevado a x da el valor? Escribe primero x, luego la tecla y luego el ' +
-          'valor.',
-        power: 'Primero x, luego la tecla, luego y. 2⁴ es 2×2×2×2.',
-        logBase: '«¿b elevado a qué da x?» La base b la eliges tú. Escribe x, luego ; y b.',
+        root: '¿Qué número elevado a la potencia a da x? Escribe primero a, luego la tecla y ' +
+          'luego x.',
+        power: 'Primero a, luego la tecla, luego x. 2⁴ es 2×2×2×2.',
+        logBase: '«¿a elevado a qué da x?» La base a la eliges tú. Escribe primero a, luego la ' +
+          'tecla y luego x.',
         arcsin: 'El seno al revés: de cateto opuesto ÷ hipotenusa (−1 a 1) sale el ángulo α. ' +
           'También se escribe sin⁻¹.',
         arccos: 'El coseno al revés: de cateto adyacente ÷ hipotenusa (−1 a 1) sale el ángulo α. ' +
@@ -2453,20 +3352,7 @@
         polar: 'Forma polar r∠φ: número complejo de longitud r y ángulo φ. ∠ liga más fuerte que ' +
           '× y ÷.',
         log2: '«¿2 elevado a qué da x?» Útil para bits: 8 opciones necesitan 3 bits.',
-        exp2: '2 elevado a x, la inversa de log₂. Cada paso duplica el valor.',
-        digit: 'Pone la cifra en la entrada.',
-        delete: 'Borra a la izquierda del cursor. Funciones como "sin(" se borran enteras.',
-        clear: 'Vacía toda la entrada. La memoria, las variables y el historial se quedan.',
-        multiply: 'Multiplicar. Antes de π, paréntesis, funciones y constantes puede faltar ×: ' +
-          '2π = 2×π.',
-        divide: 'No se puede dividir entre 0.',
-        add: 'Primero se calculan × y ÷.',
-        subtract: 'Restar, y al principio de un número también su signo.',
-        sign: 'Cambia el signo del número junto al cursor: 5 pasa a −5 y al revés.',
-        comma: 'Coma decimal. La entrada también acepta un punto.',
-        exponent: 'Por 10 elevado a …: después va el exponente. 3×10⁸ se escribe 3 EXP 8.',
-        equals: 'Calcula la entrada. Después, una cifra empieza de nuevo y + − × ÷ siguen con el ' +
-          'resultado. En una fórmula pone «Intro» y confirma el valor.',
+        exp2: '2 elevado a x, la inversa de ₂log x. Cada paso duplica el valor.',
         cursorLeft: 'Mueve el cursor a la izquierda. También puedes tocar un punto de la entrada.',
         cursorRight: 'Mueve el cursor a la derecha. También puedes tocar un punto de la entrada.',
         constantsClose: 'Cierra las constantes sin poner ninguna.',
@@ -2475,12 +3361,13 @@
         tabInfo: 'Sobre Geckulator: dirección web y licencia.',
         tabSettings: 'Ángulos, formato de número, números complejos e idioma.',
         tabInstall: 'Para que Geckulator se abra como una aplicación, también sin internet.',
-        tabMath: 'Fórmulas de matemáticas: ecuaciones, áreas, cuerpos, interés y regla de tres.',
-        tabPhysics: 'Fórmulas de física: movimiento, fuerza, energía, electricidad y densidad.',
+        tabMath: 'Fórmulas de matemáticas: ecuaciones, triángulos, áreas, cuerpos, ' +
+          'coordenadas polares, interés, regla de tres, distribución normal y topografía.',
+        tabPhysics: 'Fórmulas de física: movimiento, fuerza, energía, oscilaciones, ' +
+          'electricidad, corriente alterna, fluidos y densidad.',
         tabChemistry: 'Fórmulas de química: cantidad de sustancia, pesada, dilución, gases y pH.',
         tabBiology: 'Fórmulas de biología y laboratorio: PCR, ADN, crecimiento y genética.',
         tabOwn: 'Tus propias fórmulas, la última usada primero. Aquí creas nuevas.',
-        formulaHelp: 'Explica la fórmula y cómo se calcula el resultado.',
         explanationClose: 'Cierra la explicación y vuelve a mostrar las fórmulas.',
       },
     },
@@ -2498,6 +3385,12 @@
       text: 'Hay una versión nueva',
       reload: 'Recargar',
     },
+    legal: {
+      title: 'Información legal',
+      notice: 'Aviso legal',
+      privacy: 'Privacidad',
+      language: 'Las dos páginas están en alemán, con un breve resumen en inglés.',
+    },
     errors: {
       incomplete: 'Entrada incompleta',
       syntax: 'Error de entrada',
@@ -2507,7 +3400,6 @@
       badNumber: 'Número no válido',
       exponent: '×10 necesita un número antes y después',
       unknownSymbol: 'Símbolo desconocido: {detail}',
-      argumentCount: 'Número de valores incorrecto en el paréntesis',
       divisionByZero: 'División por 0',
       undefinedResult: 'No definido',
       tooLarge: 'El resultado es demasiado grande',
@@ -2517,9 +3409,13 @@
       tooLong: 'La entrada es demasiado larga',
       emptyVariable: 'Variable vacía: {detail}',
       factorial: 'n! solo para números enteros desde 0',
-      combinatorics: 'nCr/nPr: solo enteros con 0 ≤ r ≤ n',
+      combinatorics: 'nCr/nPr: solo enteros con 0 ≤ r ≤ n ≤ 10¹⁵',
       angle: 'El ángulo debe ser real',
       tangentPole: 'tan no está definida aquí',
+      realNumber: 'Solo para números reales',
+      wholeNumber: 'Solo para números enteros',
+      roundPlaces: 'rnd: un entero de −12 a 12',
+      noFactors: 'Factores primos solo para enteros de 2 a 10¹²',
       notAllowed: 'No permitido',
       internal: 'Error de cálculo',
     },
@@ -2528,23 +3424,26 @@
   const french = {
     name: 'Français',
     htmlLang: 'fr',
+    appTitle: 'Geckulator - La calculatrice au gecko',
     decimalMark: ',',
     keyLabels: {
       history: 'Historique',
       guide: 'Aide',
       conj: 'conj',
-      decimal: '⇄0,5',
+      decimal: '½⇄0,5',
       formulas: 'Formules',
       enter: 'Entrée',
       ok: 'OK',
+      gcd: 'pgcd',
+      lcm: 'ppcm',
     },
-    unitNames: {},
+    unitNames: { 'gcd': 'pgcd', 'lcm': 'ppcm' },
     keyNames: {
       ...DIGIT_NAMES,
       constants: 'Constantes',
       history: 'Historique',
       guide: 'Aide',
-      angle: 'Changer le mode d’angle DEG ou RAD',
+      angle: 'Changer le mode d’angle : DEG, RAD ou GON',
       format: 'Changer le format des nombres : normal, scientifique, ingénieur, hexadécimal',
       memoryRecall: 'Insérer la mémoire M',
       memoryStore: 'Mettre le résultat en mémoire',
@@ -2559,18 +3458,29 @@
       logBase: 'Logarithme de base au choix',
       log2: 'Logarithme de base 2',
       exp2: '2 puissance',
-      power: 'x puissance y',
+      power: 'a puissance x',
       sqrt: 'Racine carrée',
       square: 'Au carré',
       percent: 'Pour cent',
       open: 'Parenthèse ouvrante',
       close: 'Parenthèse fermante',
-      semicolon: 'Séparateur point-virgule',
       fraction: 'Barre de fraction',
-      decimal: 'Afficher en fraction ou en décimal',
+      sexagesimal: 'Degrés, minutes, secondes',
+      random: 'Nombre aléatoire',
+      gcd: 'Plus grand commun diviseur',
+      lcm: 'Plus petit commun multiple',
+      int: 'Partie entière',
+      remainder: 'Reste d’une division',
+      round: 'Arrondir',
+      factors: 'Facteurs premiers',
+      engLeft: 'Exposant plus grand de 3',
+      engRight: 'Exposant plus petit de 3',
+      angleUnit: 'Unité d’angle d’une valeur',
+      decimal: 'Changer la forme du résultat',
       formulas: 'Formules',
       enter: 'Valider la valeur',
       ok: 'Enregistrer la formule',
+      again: 'Recommencer la formule',
       delete: 'Supprimer',
       clear: 'Tout effacer',
       multiply: 'Multiplié par',
@@ -2589,7 +3499,7 @@
       reciprocal: 'Inverse',
       cube: 'Au cube',
       cbrt: 'Racine cubique',
-      root: 'Racine x-ième',
+      root: 'Racine a-ième',
       factorial: 'Factorielle',
       combinations: 'Combinaisons de r parmi n',
       permutations: 'Arrangements',
@@ -2639,10 +3549,10 @@
     },
     pages: {
       start: 'Fonctions de base',
-      left: 'Fonctions hyperboliques, base au choix',
-      right: 'Dénombrement, réciproques, base e et 3',
+      left: 'Fonctions hyperboliques, base au choix, entiers, arrondi, ENG',
+      right: 'Dénombrement, hasard, diviseurs, réciproques, degrés-minutes-secondes, base e et 3',
       memory: 'Mémoire et variables',
-      complex: 'Nombres complexes, base 2 et chiffres hex',
+      complex: 'Nombres complexes, unité d’angle, base 2 et chiffres hex',
     },
     views: { close: 'Fermer' },
     settings: {
@@ -2662,11 +3572,15 @@
       },
       angleMode: 'Mode d’angle',
       numberFormat: 'Format des nombres',
+      decimals: 'Décimales',
       complexFormat: 'Nombres complexes',
       language: 'Langue',
+      languageAuto: 'Automatique',
       values: {
+        auto: 'Automatique',
         DEG: 'Degrés (DEG)',
         RAD: 'Radians (RAD)',
+        GON: 'Grades (GON)',
         normal: 'Normal',
         sci: 'Scientifique',
         eng: 'Ingénieur',
@@ -2684,7 +3598,7 @@
     variables: { empty: 'vide' },
     formulas: {
       title: 'Formules',
-      hint: 'Saisissez les valeurs une à une et validez avec « Entrée ». ◀ revient, AC arrête.',
+      hint: 'Saisissez les valeurs une à une et validez avec « Entrée ». ◂ revient, AC arrête.',
       names: {
         pq: 'Formule pq',
         abc: 'Équation du second degré',
@@ -2712,6 +3626,29 @@
         dnaConc: 'Concentration d’ADN (ng/µL)',
         doubling: 'Temps de doublement',
         hardyWeinberg: 'Hardy-Weinberg',
+        cosineRule: 'Loi des cosinus (Al-Kashi)',
+        heron: 'Triangle par trois côtés (Héron)',
+        toPolar: 'Cartésien → polaire',
+        toRect: 'Polaire → cartésien',
+        normal: 'Loi normale',
+        stadiaHeight: 'Tachéométrie : dénivelé',
+        stadiaDistance: 'Tachéométrie : distance',
+        drop: 'Chute avec vitesse initiale (s, m)',
+        centrifugal: 'Force centrifuge',
+        elastic: 'Énergie d’un ressort',
+        pendulum: 'Pendule simple',
+        spring: 'Masse sur un ressort',
+        doppler: 'Effet Doppler',
+        resistance: 'Résistance d’un conducteur',
+        coulomb: 'Loi de Coulomb',
+        magneticForce: 'Force sur un conducteur dans un champ magnétique',
+        rcVoltage: 'Circuit RC : tension aux bornes de R',
+        gain: 'Gain en tension (dB)',
+        impedanceSeries: 'Impédance de R, L, C en série',
+        impedanceParallel: 'Impédance de R, L, C en parallèle',
+        resonance: 'Circuit LC : fréquence propre',
+        bernoulli: 'Équation de Bernoulli',
+        gasPressure: 'Gaz parfait : pression (mol, K, m³)',
       },
       explain: 'Explication',
       method: 'Comment on calcule',
@@ -2771,7 +3708,7 @@
           'Capital final Cₙ quand le capital de départ C₀ croît pendant n ans avec p % ' +
             'd’intérêts par an, les intérêts rapportant eux aussi.',
           'Cₙ = C₀·(1 + p ÷ 100)ⁿ : chaque année, le capital est multiplié par 1 + p ÷ 100.',
-          'C₀ = 1000, p = 5, n = 2 : Cₙ = 1000·1,05² = 1102,5.',
+          'C₀ = 1000, p = 5 (sans %), n = 2 : Cₙ = 1000·1,05² = 1102,5.',
         ],
         ruleOfThree: [
           'Règle de trois pour des grandeurs proportionnelles : b va avec a, on cherche x qui ' +
@@ -2857,7 +3794,7 @@
             'cent : 100 % double à chaque cycle.',
           'N = N₀·(1 + E ÷ 100)ⁿ. Ce n’est valable que dans la phase exponentielle, ensuite la ' +
             'PCR ralentit.',
-          'N₀ = 100, E = 100, n = 10 : N = 100·2¹⁰ = 102400.',
+          'N₀ = 100, E = 100 (sans %), n = 10 : N = 100·2¹⁰ = 102400.',
         ],
         dnaCopies: [
           'Nombre N de molécules d’ADN dans m nanogrammes d’ADN double brin de longueur L en ' +
@@ -2890,6 +3827,169 @@
           '1 sur 2500 est atteint, q² = 0,0004 : q = 0,02 et 2pq = 0,0392, soit environ 4 % de ' +
             'porteurs.',
         ],
+        cosineRule: [
+          'Calcule le côté a d’un triangle quelconque à partir des côtés b et c et de l’angle α ' +
+            'qu’ils forment. L’angle est pris dans le mode d’angle choisi.',
+          'a = √(b² + c² − 2·b·c·cos α). Pour α = 90°, cos α vaut 0 et il reste le théorème de ' +
+            'Pythagore.',
+          'b = 5, c = 8, α = 60° (DEG) : a = √(25 + 64 − 40) = √49 = 7.',
+        ],
+        heron: [
+          'Aire A d’un triangle dont on ne connaît que les trois côtés a, b et c.',
+          'A = √(s·(s − a)·(s − b)·(s − c)) avec le demi-périmètre s = (a + b + c) ÷ 2. Si un ' +
+            'côté est plus long que les deux autres réunis, ce triangle n’existe pas et le ' +
+            'résultat est un nombre imaginaire.',
+          'a = 3, b = 4, c = 5 : s = 6, A = √(6·3·2·1) = √36 = 6.',
+        ],
+        toPolar: [
+          'Convertit un point (x ; y) en coordonnées polaires : r est sa distance à l’origine, φ ' +
+            'l’angle avec l’axe des x, dans le mode d’angle choisi.',
+          'r = √(x² + y²), et φ est l’angle du nombre complexe x + y·i (touche arg). Ainsi φ est ' +
+            'juste dans les quatre quadrants, contrairement à arctan(y ÷ x).',
+          'x = 3, y = 4 (DEG) : r = 5 et φ ≈ 53,13°.',
+        ],
+        toRect: [
+          'Convertit des coordonnées polaires en x et y : r est la distance à l’origine, φ ' +
+            'l’angle avec l’axe des x, dans le mode d’angle choisi.',
+          'x = r·cos φ et y = r·sin φ.',
+          'r = 10, φ = 60° (DEG) : x = 5 et y ≈ 8,66.',
+        ],
+        normal: [
+          'Loi normale centrée réduite (moyenne 0, écart-type 1). P est la part de toutes les ' +
+            'valeurs inférieures à x, Q la part comprise entre 0 et x. Pour une autre loi ' +
+            'normale, calculez d’abord x = (valeur − moyenne) ÷ écart-type.',
+          'P = Φ(x) est l’aire sous la courbe en cloche à gauche de x, Q = Φ(|x|) − ½. La part ' +
+            'au-dessus de x vaut 1 − P. Le calcul utilise une série et, très loin, une fraction ' +
+            'continue ; tous les chiffres affichés sont exacts.',
+          'x = 1 : P ≈ 0,8413 et Q ≈ 0,3413. Environ 84 % des valeurs sont donc inférieures à la ' +
+            'moyenne + 1 écart-type.',
+        ],
+        stadiaHeight: [
+          'Topographie au tachéomètre avec une mire : dénivelé h jusqu’à la mire. l est la ' +
+            'longueur lue sur la mire entre les traits stadimétriques, α l’angle vertical de la ' +
+            'visée, K et C sont les constantes de l’appareil (le plus souvent K = 100 et C = 0).',
+          'h = ½·K·l·sin(2·α) + C·sin α. L’angle est pris dans le mode d’angle choisi.',
+          'K = 100, C = 0, l = 1,5 m, α = 30° (DEG) : h = 75·sin 60° ≈ 64,95 m.',
+        ],
+        stadiaDistance: [
+          'Topographie au tachéomètre avec une mire : distance horizontale d jusqu’à la mire. l ' +
+            'est la longueur lue sur la mire entre les traits stadimétriques, α l’angle vertical ' +
+            'de la visée, K et C sont les constantes de l’appareil (le plus souvent K = 100 et C ' +
+            '= 0).',
+          'd = K·l·cos² α + C·cos α. Avec une visée horizontale (α = 0), d = K·l + C.',
+          'K = 100, C = 0, l = 1,5 m, α = 30° (DEG) : d = 150·0,75 = 112,5 m.',
+        ],
+        drop: [
+          'Lancer vertical vers le bas sans frottement de l’air : distance d (en m) après le ' +
+            'temps t (en s), si le corps part avec la vitesse v₀ (en m/s).',
+          'd = v₀·t + g·t² ÷ 2 avec l’accélération de la pesanteur g = 9,80665 m/s². Avec v₀ = ' +
+            '0, c’est la chute libre.',
+          'v₀ = 5, t = 2 : d = 10 + 9,80665·4 ÷ 2 ≈ 29,61 m.',
+        ],
+        centrifugal: [
+          'Force F qui maintient un corps de masse m sur un cercle de rayon r à la vitesse v. ' +
+            'Avec m en kg, v en m/s et r en m, F est en newtons (N).',
+          'F = m·v² ÷ r. Deux fois plus vite, c’est quatre fois plus de force.',
+          'Une voiture avec m = 1000 et v = 20 (72 km/h) dans un virage de r = 50 : F = 1000·400 ' +
+            '÷ 50 = 8000 N.',
+        ],
+        elastic: [
+          'Énergie E emmagasinée dans un ressort allongé ou comprimé de la longueur x. k est la ' +
+            'raideur du ressort en N/m ; avec x en m, E est en joules (J).',
+          'E = k·x² ÷ 2 (loi de Hooke).',
+          'k = 200, x = 0,1 : E = 200·0,01 ÷ 2 = 1 J.',
+        ],
+        pendulum: [
+          'Période T (en s) d’un pendule simple de longueur l (en m) pour de petites ' +
+            'oscillations. La masse ne joue aucun rôle.',
+          'T = 2π·√(l ÷ g) avec g = 9,80665 m/s².',
+          'l = 1 : T ≈ 2,006 s. Un pendule de 1 m met environ 2 secondes pour un aller-retour.',
+        ],
+        spring: [
+          'Période T (en s) d’une masse m (en kg) accrochée à un ressort de raideur k (en N/m).',
+          'T = 2π·√(m ÷ k). Avec une masse quatre fois plus grande, l’oscillation est deux fois ' +
+            'plus lente.',
+          'm = 0,5, k = 200 : T = 2π·√0,0025 = 2π·0,05 ≈ 0,314 s.',
+        ],
+        doppler: [
+          'Fréquence f entendue par un observateur quand la source du son ou l’observateur se ' +
+            'déplace. f₀ est la fréquence émise, c la vitesse du son (environ 340 m/s dans ' +
+            'l’air), v₁ la vitesse de la source, v₂ celle de l’observateur.',
+          'f = f₀·(c − v₂) ÷ (c − v₁). Les deux vitesses sont positives dans le sens de la ' +
+            'source vers l’observateur : si la source s’approche de l’observateur, v₁ est ' +
+            'positive ; s’il va vers elle, v₂ est négative.',
+          'f₀ = 440, c = 340, v₁ = 20, v₂ = 0 : f = 440·340 ÷ 320 = 467,5 Hz, le son paraît plus ' +
+            'aigu.',
+        ],
+        resistance: [
+          'Résistance R (en Ω) d’un fil de longueur l (en m), de section A (en m²) et de ' +
+            'résistivité ρ (en Ω·m).',
+          'R = ρ·l ÷ A. Avec ρ en Ω·mm²/m et A en mm², le résultat est le même.',
+          'Cuivre, ρ = 0,017 Ω·mm²/m, l = 100 m, A = 1,5 mm² : R = 0,017·100 ÷ 1,5 ≈ 1,13 Ω.',
+        ],
+        coulomb: [
+          'Force F (en N) entre deux charges ponctuelles Q₁ et Q₂ (en C) à la distance r (en m). ' +
+            'Un résultat positif signifie une répulsion, un résultat négatif une attraction.',
+          'F = Q₁·Q₂ ÷ (4π·ε₀·r²) avec la constante électrique ε₀ ≈ 8,854·10⁻¹² F/m.',
+          'Q₁ = 1·10⁻⁶, Q₂ = 2·10⁻⁶, r = 0,1 : F ≈ 1,8 N.',
+        ],
+        magneticForce: [
+          'Force F (en N) sur un conducteur de longueur l (en m) parcouru par le courant I (en ' +
+            'A) dans le champ magnétique B (en T). α est l’angle entre le conducteur et le ' +
+            'champ, dans le mode d’angle choisi.',
+          'F = I·B·l·sin α. La force est maximale quand le conducteur est perpendiculaire au ' +
+            'champ (α = 90°).',
+          'I = 5, B = 0,2, l = 0,3, α = 30° (DEG) : F = 5·0,2·0,3·0,5 = 0,15 N.',
+        ],
+        rcVoltage: [
+          'Un condensateur C (en F) se charge à travers une résistance R (en Ω) sous la tension ' +
+            'U₀. U(t) est la tension aux bornes de la résistance après le temps t (en s).',
+          'U(t) = U₀·e^(−t ÷ (R·C)). Au bout du temps R·C, elle est tombée à environ 37 %. La ' +
+            'même formule donne la tension du condensateur quand il se décharge dans R.',
+          'U₀ = 12, R = 1000, C = 0,001, t = 1 : R·C = 1 s, donc U(t) = 12 ÷ e ≈ 4,41 V.',
+        ],
+        gain: [
+          'Gain G d’un amplificateur en décibels (dB), à partir de la tension d’entrée U₁ et de ' +
+            'la tension de sortie U₂.',
+          'G = 20·log(U₂ ÷ U₁) avec le logarithme décimal. Dix fois la tension donne 20 dB ; une ' +
+            'atténuation donne des valeurs négatives.',
+          'U₁ = 1, U₂ = 100 : G = 20·log 100 = 40 dB.',
+        ],
+        impedanceSeries: [
+          'Impédance Z (en Ω) d’une résistance R (Ω), d’une bobine L (H) et d’un condensateur C ' +
+            '(F) en série à la fréquence f (Hz).',
+          'Z = √(R² + (2π·f·L − 1 ÷ (2π·f·C))²). À la fréquence propre, bobine et condensateur ' +
+            'se compensent et il reste Z = R.',
+          'R = 100, f = 50, L = 0,5, C = 10·10⁻⁶ : 2π·f·L ≈ 157,1 et 1 ÷ (2π·f·C) ≈ 318,3, donc ' +
+            'Z ≈ 189,7 Ω.',
+        ],
+        impedanceParallel: [
+          'Impédance Z (en Ω) d’une résistance R (Ω), d’une bobine L (H) et d’un condensateur C ' +
+            '(F) en parallèle à la fréquence f (Hz).',
+          'Z = 1 ÷ √((1 ÷ R)² + (2π·f·C − 1 ÷ (2π·f·L))²). À la fréquence propre, Z est maximale ' +
+            'et égale à R.',
+          'R = 100, f = 50, L = 0,5, C = 10·10⁻⁶ : Z ≈ 95,17 Ω.',
+        ],
+        resonance: [
+          'Fréquence propre f (en Hz) d’un circuit formé d’une bobine L (en H) et d’un ' +
+            'condensateur C (en F).',
+          'f = 1 ÷ (2π·√(L·C)) (formule de Thomson).',
+          'L = 0,1, C = 10·10⁻⁶ : f ≈ 159,2 Hz.',
+        ],
+        bernoulli: [
+          'Énergie C par kilogramme d’un liquide en écoulement (en J/kg). Le long d’une ligne de ' +
+            'courant, elle reste la même s’il n’y a pas de frottement. v est la vitesse (m/s), p ' +
+            'la pression (Pa), ρ la masse volumique (kg/m³) et h la hauteur (m).',
+          'C = v² ÷ 2 + p ÷ ρ + g·h avec g = 9,80665 m/s². Calculez C en deux points : si les ' +
+            'valeurs sont égales, pression, vitesse et hauteur sont cohérentes.',
+          'Eau : v = 2, p = 100000, ρ = 1000, h = 5 : C = 2 + 100 + 49,03 ≈ 151,03 J/kg.',
+        ],
+        gasPressure: [
+          'Pression p (en Pa) d’un gaz parfait de quantité n (mol), de température T (K) et de ' +
+            'volume V (m³). T = °C + 273,15 ; 1 l = 0,001 m³.',
+          'p = n·R·T ÷ V avec la constante des gaz R = 8,314 J/(mol·K).',
+          '2 mol à 300 K dans 50 l (V = 0,05) : p = 2·8,314·300 ÷ 0,05 ≈ 99774 Pa, environ 1 bar.',
+        ],
       },
       newFormula: 'Nouvelle formule',
       remove: 'Supprimer la formule',
@@ -2902,6 +4002,11 @@
         surface: 'S',
         distance: 'd',
         voltage: 'U',
+        voltage0: 'U₀',
+        voltageT: 'U(t)',
+        voltageIn: 'U₁',
+        voltageOut: 'U₂',
+        springConstant: 'k',
       },
       tabs: { math: 'Maths', physics: 'Phys.', chemistry: 'Chimie', biology: 'Bio', own: 'Perso' },
     },
@@ -2919,19 +4024,21 @@
         ],
         [
           'Corriger',
-          'DEL efface à gauche du curseur, AC toute la saisie. Déplacez le curseur avec ◀ et ▶, ' +
+          'DEL efface à gauche du curseur, AC toute la saisie. Déplacez le curseur avec ◂ et ▸, ' +
             'ou touchez la saisie.',
         ],
         [
           'Faire glisser les rangées du milieu',
           'Les trois rangées du milieu s’échangent : balayez avec le doigt, ou faites glisser ' +
             'avec la souris. La rangée du haut reste.',
-          'Vers la droite : sinh, cosh, tanh et des touches avec votre propre base (ˣ√y, xʸ, ' +
-            'logₓ).',
-          'Vers la gauche : n!, nCr, nPr, arcsin, arccos, arctan et ³√, x³, ln, eˣ.',
+          'Vers la droite : Int, mod, rnd, p·q et les touches pour ENG ; en dessous sinh, cosh, ' +
+            'tanh et les touches avec votre propre base a (ₐ√x, aˣ, ₐlog x).',
+          'Vers la gauche : n!, nCr, nPr, rand, pgcd, ppcm ; en dessous arcsin, arccos, arctan, ' +
+            '°′″ et ₃√, x³, ln, eˣ.',
           'Vers le bas : la mémoire M, les variables et arsinh, arcosh, artanh.',
-          'Vers le haut : les nombres complexes, log₂, 2ˣ et les chiffres hex A–F.',
-          'Après une touche, la page de départ revient d’elle-même.',
+          'Vers le haut : les nombres complexes, DRG, ₂log x, 2ˣ et les chiffres hex A–F.',
+          'Après une touche, la page de départ revient d’elle-même. Seuls °′″ et les chiffres ' +
+            'hex gardent leur page.',
         ],
         [
           'Parenthèses',
@@ -2947,25 +4054,39 @@
           'Fractions',
           'Tapez le numérateur, puis a/b, puis le dénominateur : 1 a/b 2 + 1 a/b 3 donne 5⁄6. La ' +
             'barre de fraction lie plus fort que × et ÷, donc 1⁄2 ÷ 3⁄4 = 2⁄3.',
-          'Le résultat est une fraction. ⇄0,5 l’affiche en nombre décimal, et inversement. Un ' +
-            'nombre mixte se tape comme une somme, par exemple 2 + 1⁄3. Avec des racines, sin ou ' +
-            'π, le résultat devient décimal.',
+          'Un nombre mixte se tape avec a/b deux fois : 2 a/b 1 a/b 3 vaut 2 1⁄3.',
+          'Le résultat est une fraction, et un nombre mixte si vous en avez tapé un. ½⇄0,5 passe ' +
+            'du nombre mixte à la fraction, puis au nombre décimal. Avec des racines, sin ou π, ' +
+            'le résultat devient décimal.',
         ],
         [
           'Puissances, racines, logarithmes',
-          'x² et x³ élèvent le nombre précédent à la puissance 2 ou 3. Pour xʸ, tapez d’abord la ' +
-            'base puis l’exposant. Pour ˣ√y, d’abord l’indice de la racine, puis le nombre.',
-          'log demande « 10 puissance combien ? », ln « e puissance combien ? » et log₂ « 2 ' +
-            'puissance combien ? ». Avec logₓ, vous choisissez la base : log(81;3) vaut 4, car ' +
-            '3⁴ = 81.',
+          'x² et x³ élèvent le nombre précédent à la puissance 2 ou 3. Pour aˣ, tapez d’abord la ' +
+            'base puis l’exposant. Pour ₐ√x, d’abord l’indice de la racine, puis le nombre.',
+          'log demande « 10 puissance combien ? », ln « e puissance combien ? » et ₂log x « 2 ' +
+            'puissance combien ? ». Avec ₐlog x, vous choisissez la base et la tapez d’abord : 3 ' +
+            'ₐlog 81 vaut 4, car 3⁴ = 81.',
         ],
         [
           'Trigonométrie',
-          'En haut, vous voyez si les angles sont en DEG (degrés, un tour = 360°) ou en RAD ' +
-            '(radians, un tour = 2π). À l’école, on utilise surtout DEG.',
+          'En haut, vous voyez si les angles sont en DEG (degrés, un tour = 360°), en RAD ' +
+            '(radians, un tour = 2π) ou en GON (grades, un tour = 400) ; la touche passe au ' +
+            'suivant. À l’école, on utilise surtout DEG.',
           'sin, cos et tan donnent pour un angle le rapport de deux côtés d’un triangle ' +
             'rectangle. arcsin, arccos et arctan retrouvent l’angle. Maintenez une touche pour ' +
             'voir le dessin.',
+          'La touche DRG (vers le haut) écrit deg, rad ou gon derrière une seule valeur : sin(30 ' +
+            'deg) vaut 0,5 dans tous les modes d’angle.',
+        ],
+        [
+          'Degrés, minutes, secondes',
+          'La touche °′″ (vers la gauche) écrit tour à tour °, ′ et ″, par exemple 2°30′15″. ' +
+            'Pressée de nouveau aussitôt, elle change le symbole : 30° devient 30′, puis 30″.',
+          'Elle sert aussi pour les durées : 1°45′ + 50′ donne 2°35′0″, soit 2 heures 35 ' +
+            'minutes. Après =, la touche affiche un résultat sous cette forme, et ½⇄0,5 de ' +
+            'nouveau en nombre décimal.',
+          'Les symboles écrivent seulement un nombre : 2°30′ vaut 2,5. Le mode d’angle ne change ' +
+            'pas.',
         ],
         [
           'Factorielle et dénombrement',
@@ -2973,16 +4094,32 @@
             'nPr compte les choix où l’ordre compte.',
         ],
         [
+          'Entiers, arrondi, hasard',
+          'Int prend la partie avant la virgule. mod donne le reste d’une division : 7 mod 3 ' +
+            'vaut 1. pgcd et ppcm se placent entre leurs deux nombres, comme mod : 12 pgcd 18 ' +
+            'vaut 6, 4 ppcm 6 vaut 12.',
+          'p·q décompose un résultat entier en facteurs premiers : 360 = 2³×3²×5. Pressée de ' +
+            'nouveau, elle réaffiche le nombre.',
+          'rnd arrondit tout ce qui précède au nombre de décimales indiqué après : 1 ÷ 3 rnd 2 ' +
+            'vaut 0,33. Sous ⚙, vous pouvez aussi fixer « Décimales » : seul l’affichage est ' +
+            'alors arrondi, le calcul reste exact et la touche NORM montre le nombre de ' +
+            'décimales.',
+          'rand donne un nombre aléatoire de 0 à 0,999. Un dé : Int(rand×6)+1.',
+        ],
+        [
           'Mémoire et variables',
           'Faites glisser les rangées du milieu vers le bas. MS met le résultat dans la mémoire ' +
             'M, M+ ajoute, M− soustrait, MR place M dans la saisie, MC vide M.',
           'STO puis A, B, C, D, X ou Y enregistre dans une variable. Les touches montrent les ' +
             'valeurs. La touche « A–Y » vide toutes les variables.',
+          'S’il reste un calcul dans la saisie, MS, M+, M− et STO le calculent d’abord, comme =.',
         ],
         [
           'Historique',
           'La touche « Historique » en haut montre les derniers calculs. Touchez-en un pour le ' +
             'remettre dans la saisie.',
+          'Un petit DEG, RAD ou GON signale un calcul avec des angles fait dans un autre mode ' +
+            'd’angle que le mode actuel.',
         ],
         [
           'Nombres complexes',
@@ -3003,8 +4140,11 @@
             'Phys., Chimie, Bio et les vôtres. Choisissez-en une : la calculatrice demande les ' +
             'valeurs une à une. Tapez chacune puis « Entrée ». Une valeur peut aussi être un ' +
             'calcul.',
-          '◀ revient d’une valeur, AC quitte la formule. Après la dernière valeur, le résultat ' +
-            's’affiche, avec la formule pq les deux solutions. Ans est alors la première.',
+          'Le ? derrière une formule montre à quoi elle sert, comment on calcule et un exemple.',
+          '◂ revient d’une valeur, AC quitte la formule. Après la dernière valeur, le résultat ' +
+            's’affiche, avec la formule pq les deux solutions. Ans est alors la première. Un ' +
+            'signe d’opération continue ensuite avec Ans ; un chiffre ou « Entrée » relance la ' +
+            'formule.',
           '« Nouvelle formule » permet de créer les vôtres : tapez un calcul avec A, B, C, D, X ' +
             'ou Y (faites glisser les rangées du milieu vers le bas), puis OK. Elle est sous ' +
             '« Perso », la dernière utilisée en premier, ✕ la supprime. La calculatrice place ' +
@@ -3016,6 +4156,8 @@
           'La touche du haut (NORM, SCI, ENG ou HEX) choisit l’écriture : normal, SCI (un ' +
             'chiffre avant la virgule), ENG (exposant de trois en trois, comme kilo et milli) ou ' +
             'HEX.',
+          'En format ENG, ◂ENG et ENG▸ (vers la droite) déplacent la virgule du résultat de ' +
+            'trois rangs.',
         ],
         [
           'Nombres hexadécimaux',
@@ -3025,14 +4167,17 @@
             'un nombre est décimal. Un nombre tapé garde sa base quand le format change.',
         ],
         [
-          'Une explication pour chaque touche',
+          'Une explication pour les touches',
           'Maintenez une touche : vous voyez ce qu’elle fait, avec un exemple. La touche n’agit ' +
             'pas pendant ce temps.',
+          'Les chiffres et les signes d’opération du bloc du bas n’ont pas d’explication : ils ' +
+            's’écrivent aussi avec un appui long.',
         ],
         [
           'Clavier',
-          'Sur ordinateur, vous pouvez aussi taper : chiffres, + − * /, ^ et parenthèses, p pour ' +
-            'π, Entrée pour =, Échap pour AC.',
+          'Sur ordinateur, vous pouvez aussi taper : chiffres, + − * / (ou x pour ×), ^ et ' +
+            'parenthèses, p pour π, ° comme la touche °′″, \' et " pour ′ et ″, Entrée pour =, ' +
+            'Échap pour AC.',
         ],
       ],
       info: {
@@ -3083,15 +4228,28 @@
         mn: ['Masse du neutron', 'Neutron'],
         eps0: ['Permittivité du vide', 'Électr.'],
         mu0: ['Perméabilité du vide', 'Magnét.'],
+        Z0: ['Impédance caractéristique du vide', 'Impédance'],
         ke: ['Constante de Coulomb', 'Coulomb'],
         k: ['Constante de Boltzmann', 'Boltzm.'],
         sigma: ['Constante de Stefan-Boltzmann', 'Stefan-B.'],
+        c1: ['Première constante de rayonnement', 'Rayonn. 1'],
+        c2: ['Deuxième constante de rayonnement', 'Rayonn. 2'],
         alpha: ['Constante de structure fine', 'Str. fine'],
         a0: ['Rayon de Bohr', 'Bohr'],
+        re: ['Rayon classique de l’électron', 'Rayon e'],
+        lamC: ['Longueur d’onde de Compton de l’électron', 'Compton'],
+        lamCp: ['Longueur d’onde de Compton du proton', 'Compt. p'],
+        lamCn: ['Longueur d’onde de Compton du neutron', 'Compt. n'],
         Rinf: ['Constante de Rydberg', 'Rydberg'],
         muB: ['Magnéton de Bohr', 'Magnéton'],
         muN: ['Magnéton nucléaire', 'Nucléaire'],
+        mue: ['Moment magnétique de l’électron', 'Moment e'],
+        mumu: ['Moment magnétique du muon', 'Moment μ'],
+        mup: ['Moment magnétique du proton', 'Moment p'],
+        mun: ['Moment magnétique du neutron', 'Moment n'],
+        gamp: ['Rapport gyromagnétique du proton', 'Gyromag.'],
         Phi0: ['Quantum de flux magnétique', 'Flux'],
+        G0: ['Quantum de conductance', 'Conduct.'],
         wien: ['Constante de déplacement de Wien', 'Wien'],
         lPl: ['Longueur de Planck', 'Planck l.'],
         mPl: ['Masse de Planck', 'Planck m.'],
@@ -3146,15 +4304,36 @@
         mn: 'Masse au repos du neutron, particule sans charge du noyau.',
         eps0: 'Dans la loi de Coulomb, elle relie charge et champ électrique.',
         mu0: 'Relie un courant électrique au champ magnétique qu’il crée.',
+        Z0: 'Rapport entre le champ électrique et le champ magnétique d’une onde lumineuse dans ' +
+          'le vide : μ₀ × c.',
         ke: 'Force entre deux charges (loi de Coulomb) : F = k_e q₁ q₂ ÷ r².',
         k: 'Relie température et énergie : les particules ont environ l’énergie k_B × T.',
         sigma: 'Un corps noir chaud rayonne la puissance σ A T⁴ (A : surface, T : température).',
+        c1: 'Figure dans la loi de Planck pour le rayonnement des corps chauds : 2π h c².',
+        c2: 'Se trouve dans l’exposant de la loi de rayonnement de Planck : h c ÷ k_B.',
         alpha: 'Intensité de la force électromagnétique, un nombre pur ≈ 1/137.',
         a0: 'Distance typique de l’électron au noyau dans l’atome d’hydrogène.',
+        re: 'La taille qu’aurait l’électron si toute sa masse venait de son champ électrique.',
+        lamC: 'Longueur d’onde d’une particule de lumière ayant l’énergie d’un électron au repos ' +
+          ': h ÷ (m_e c).',
+        lamCp: 'Longueur d’onde d’une particule de lumière ayant l’énergie au repos d’un proton ' +
+          ': h ÷ (m_p c).',
+        lamCn: 'Longueur d’onde d’une particule de lumière ayant l’énergie au repos d’un neutron ' +
+          ': h ÷ (m_n c).',
         Rinf: 'Fixe les couleurs (longueurs d’onde) émises par l’hydrogène.',
         muB: 'Unité naturelle du magnétisme d’un électron.',
         muN: 'Unité naturelle du magnétisme des noyaux.',
+        mue: 'Force du minuscule aimant qu’est un électron. Le signe moins indique qu’il pointe ' +
+          'à l’opposé du spin.',
+        mumu: 'Moment magnétique du muon, environ 207 fois plus petit que celui de l’électron.',
+        mup: 'Force de l’aimant qu’est un proton. L’imagerie par résonance magnétique repose sur ' +
+          'lui.',
+        mun: 'Le neutron, sans charge, est aussi un petit aimant, car il est fait de quarks ' +
+          'chargés.',
+        gamp: 'Vitesse à laquelle les protons précessent dans un champ magnétique B : pulsation ' +
+          '= γ_p × B. Base de l’imagerie par résonance magnétique.',
         Phi0: 'Plus petit flux magnétique à travers un anneau supraconducteur : h ÷ 2e.',
+        G0: 'Conductance du fil le plus fin possible, un seul canal quantique : 2e² ÷ h.',
         wien: 'λ_max = b ÷ T : un corps à la température T rayonne le plus à cette longueur ' +
           'd’onde.',
         lPl: 'Longueur minuscule sous laquelle notre physique ne suffit plus : √(ħG ÷ c³).',
@@ -3192,12 +4371,13 @@
       // The sides of the right triangle.
       triangle: { opposite: 'côté opposé', adjacent: 'côté adjacent',
         hypotenuse: 'hypoténuse' },
-      // By the id of a key; "digit" and "variable" stand for all of them.
+      // By the id of a key; "variable" and "hex" stand for all of them. The keys of the
+      // number block have none: holding them types.
       keys: {
         constants: 'Constantes de la nature et autres valeurs fixes, classées par domaine. ' +
           'Touchez-en une pour l’insérer.',
         angle: 'Comment les angles sont mesurés. DEG : en degrés, un tour vaut 360°. RAD : en ' +
-          'radians, un tour vaut 2π.',
+          'radians, un tour vaut 2π. GON : en grades (gon), un tour vaut 400.',
         format: 'Comment les résultats s’écrivent : normal, scientifique (SCI : un chiffre avant ' +
           'la virgule × 10ⁿ) ou ingénieur (ENG : n de trois en trois). HEX affiche et lit ' +
           'des entiers en base 16 ; A à F sont sur la page du bas.',
@@ -3207,13 +4387,38 @@
         guide: 'Aide, infos sur l’application, réglages et installation.',
         reciprocal: '1 divisé par le nombre précédent. De 4 on obtient un quart.',
         fraction: 'Barre de fraction : numérateur, a/b, puis dénominateur. Elle lie plus fort ' +
-          'que × et ÷. Avec racines, sin et autres, le résultat est décimal.',
-        decimal: 'Affiche un résultat en fraction comme nombre décimal, puis de nouveau en ' +
-          'fraction. Après la saisie suivante, les fractions reviennent.',
+          'que × et ÷. Deux fois, elle donne un nombre mixte : 2 a/b 1 a/b 3 vaut 2 1⁄3. Avec ' +
+          'racines, sin et autres, le résultat est décimal.',
+        random: 'Un nombre aléatoire de 0 à 0,999. L’aperçu le montre déjà, = prend exactement ' +
+          'celui-ci, un autre = relance. Un dé : Int(rand×6)+1.',
+        gcd: 'Plus grand commun diviseur de deux nombres entiers : le plus grand nombre qui ' +
+          'divise les deux. La touche se place entre les deux nombres.',
+        lcm: 'Plus petit commun multiple de deux nombres entiers : le plus petit nombre ' +
+          'divisible par les deux. La touche se place entre les deux nombres.',
+        int: 'La partie avant la virgule : 2,7 donne 2, −2,7 donne −2.',
+        remainder: 'Ce qui reste d’une division : 7 mod 3 vaut 1, car 7 = 2×3 + 1. La touche se ' +
+          'place entre les deux nombres.',
+        round: 'Arrondit tout ce qui précède au nombre de décimales indiqué après la touche. À ' +
+          'partir de 5, on arrondit vers le haut. On continue le calcul avec le résultat arrondi.',
+        factors: 'Affiche un résultat entier comme produit de nombres premiers, puis de nouveau ' +
+          'comme nombre : 360 = 2³×3²×5. Pour les entiers de 2 à 10¹².',
+        engLeft: 'Seulement en format ENG : la virgule du résultat se déplace de trois rangs ' +
+          'vers la gauche et l’exposant augmente de 3. 12,3×10³ devient 0,0123×10⁶.',
+        engRight: 'Seulement en format ENG : la virgule du résultat se déplace de trois rangs ' +
+          'vers la droite et l’exposant diminue de 3. 12,3×10³ devient 12300.',
+        angleUnit: 'Indique pour une seule valeur dans quelle unité l’angle est donné, quel que ' +
+          'soit le mode d’angle : deg (degrés), rad (radians) ou gon (grades). Pressée de ' +
+          'nouveau, elle change l’unité.',
+        sexagesimal: 'Nombres en degrés (ou heures), minutes et secondes : 2°30′ vaut 2,5. La ' +
+          'touche écrit tour à tour °, ′ et ″ ; pressée de nouveau aussitôt, elle change le ' +
+          'symbole. Après =, elle affiche ainsi le résultat. Le mode d’angle ne change pas.',
+        decimal: 'Affiche le résultat sous sa forme suivante : fraction, nombre mixte, nombre ' +
+          'décimal et, après °′″, degrés avec minutes et secondes. Après la saisie suivante, la ' +
+          'première forme revient.',
         hex: 'Les chiffres A à F (10 à 15) du format HEX. Hors de HEX, ils sont bloqués, comme ' +
           'la virgule et EXP en HEX.',
         formulas: 'Formules de maths, physique, chimie et biologie, et les vôtres : ' +
-          'choisissez-en une, saisissez les valeurs une à une et validez avec « Entrée ». ◀ ' +
+          'choisissez-en une, saisissez les valeurs une à une et validez avec « Entrée ». ◂ ' +
           'revient, AC arrête. Ans est ensuite le premier résultat.',
         factorial: 'n! = 1×2×…×n, le nombre d’ordres de n objets. Pour les entiers à partir de 0.',
         combinations: 'De combien de façons choisir r parmi n objets quand l’ordre ne compte ' +
@@ -3222,8 +4427,6 @@
           'or, argent, bronze. Saisir n nPr r.',
         e: 'Le nombre d’Euler e ≈ 2,718, base de ln et de eˣ, important pour la croissance et la ' +
           'décroissance.',
-        semicolon: 'Sépare deux valeurs dans une parenthèse : log(8;2) est le logarithme de 8 en ' +
-          'base 2.',
         sin: 'Le sinus dit la longueur du côté opposé comparée à l’hypoténuse. D’un angle α sort ' +
           'un nombre de −1 à 1.',
         cos: 'Le cosinus dit la longueur du côté adjacent comparée à l’hypoténuse. D’un angle α ' +
@@ -3254,11 +4457,10 @@
         cosh: 'La largeur d’un point sur l’hyperbole x² − y² = 1. Une chaîne qui pend a la forme ' +
           'de cosh.',
         tanh: 'sinh\u00a0÷\u00a0cosh. Elle reste toujours entre −1 et 1.',
-        root: 'Quel nombre puissance x donne la valeur ? Tapez d’abord x, puis la touche, puis ' +
-          'la valeur.',
-        power: 'D’abord x, puis la touche, puis y. 2⁴ signifie 2×2×2×2.',
-        logBase: '« b puissance combien donne x ? » Vous choisissez la base b. Saisir x, puis ;, ' +
-          'puis b.',
+        root: 'Quel nombre puissance a donne x ? Tapez d’abord a, puis la touche, puis x.',
+        power: 'D’abord a, puis la touche, puis x. 2⁴ signifie 2×2×2×2.',
+        logBase: '« a puissance combien donne x ? » Vous choisissez la base a. Tapez d’abord a, ' +
+          'puis la touche, puis x.',
         arcsin: 'Le sinus à l’envers : côté opposé ÷ hypoténuse (−1 à 1) donne l’angle α. ' +
           'S’écrit aussi sin⁻¹.',
         arccos: 'Le cosinus à l’envers : côté adjacent ÷ hypoténuse (−1 à 1) donne l’angle α. ' +
@@ -3292,20 +4494,7 @@
         polar: 'Forme polaire r∠φ : nombre complexe de longueur r et d’angle φ. ∠ lie plus fort ' +
           'que × et ÷.',
         log2: '« 2 puissance combien donne x ? » Utile pour les bits : 8 choix demandent 3 bits.',
-        exp2: '2 puissance x, la réciproque de log₂. Chaque pas double la valeur.',
-        digit: 'Insère le chiffre dans la saisie.',
-        delete: 'Efface à gauche du curseur. Les fonctions comme « sin( » partent d’un coup.',
-        clear: 'Vide toute la saisie. Mémoire, variables et historique restent.',
-        multiply: 'Multiplier. Devant π, parenthèses, fonctions et constantes, × peut être omis ' +
-          ': 2π = 2×π.',
-        divide: 'On ne peut pas diviser par 0.',
-        add: '× et ÷ sont calculés d’abord.',
-        subtract: 'Soustraire, et au début d’un nombre aussi son signe.',
-        sign: 'Change le signe du nombre au curseur : 5 devient −5, et inversement.',
-        comma: 'Virgule. La saisie accepte aussi un point.',
-        exponent: 'Fois 10 puissance … : l’exposant suit. 3×10⁸ se tape 3 EXP 8.',
-        equals: 'Calcule la saisie. Ensuite un chiffre recommence, + − × ÷ continuent avec le ' +
-          'résultat. Dans une formule, elle affiche « Entrée » et valide la valeur.',
+        exp2: '2 puissance x, la réciproque de ₂log x. Chaque pas double la valeur.',
         cursorLeft: 'Déplace le curseur à gauche. On peut aussi toucher un endroit de la saisie.',
         cursorRight: 'Déplace le curseur à droite. On peut aussi toucher un endroit de la saisie.',
         constantsClose: 'Ferme les constantes sans rien insérer.',
@@ -3314,14 +4503,13 @@
         tabInfo: 'À propos de Geckulator : adresse web et licence.',
         tabSettings: 'Angles, format des nombres, nombres complexes et langue.',
         tabInstall: 'Pour que Geckulator démarre comme une application, même sans internet.',
-        tabMath: 'Formules de mathématiques : équations, aires, solides, intérêts et règle de ' +
-          'trois.',
-        tabPhysics: 'Formules de physique : mouvement, force, énergie, électricité et masse ' +
-          'volumique.',
+        tabMath: 'Formules de mathématiques : équations, triangles, aires, solides, ' +
+          'coordonnées polaires, intérêts, règle de trois, loi normale et topographie.',
+        tabPhysics: 'Formules de physique : mouvement, force, énergie, oscillations, ' +
+          'électricité, courant alternatif, écoulement et masse volumique.',
         tabChemistry: 'Formules de chimie : quantité de matière, pesée, dilution, gaz et pH.',
         tabBiology: 'Formules de biologie et de labo : PCR, ADN, croissance et génétique.',
         tabOwn: 'Vos propres formules, la dernière utilisée en premier. Ici, vous en créez.',
-        formulaHelp: 'Explique la formule et comment le résultat est calculé.',
         explanationClose: 'Ferme l’explication et montre à nouveau les formules.',
       },
     },
@@ -3340,6 +4528,12 @@
       text: 'Nouvelle version disponible',
       reload: 'Recharger',
     },
+    legal: {
+      title: 'Informations légales',
+      notice: 'Mentions légales',
+      privacy: 'Confidentialité',
+      language: 'Les deux pages sont en allemand, avec un court résumé en anglais.',
+    },
     errors: {
       incomplete: 'Saisie incomplète',
       syntax: 'Erreur de saisie',
@@ -3349,7 +4543,6 @@
       badNumber: 'Nombre non valide',
       exponent: '×10 demande un nombre avant et après',
       unknownSymbol: 'Symbole inconnu : {detail}',
-      argumentCount: 'Nombre de valeurs incorrect dans la parenthèse',
       divisionByZero: 'Division par 0',
       undefinedResult: 'Non défini',
       tooLarge: 'Résultat trop grand',
@@ -3359,9 +4552,13 @@
       tooLong: 'Saisie trop longue',
       emptyVariable: 'Variable vide : {detail}',
       factorial: 'n! seulement pour les entiers à partir de 0',
-      combinatorics: 'nCr/nPr : seulement des entiers avec 0 ≤ r ≤ n',
+      combinatorics: 'nCr/nPr : seulement des entiers avec 0 ≤ r ≤ n ≤ 10¹⁵',
       angle: 'L’angle doit être réel',
       tangentPole: 'tan n’est pas définie ici',
+      realNumber: 'Seulement pour les nombres réels',
+      wholeNumber: 'Seulement pour les nombres entiers',
+      roundPlaces: 'rnd : un entier de −12 à 12',
+      noFactors: 'Facteurs premiers seulement pour les entiers de 2 à 10¹²',
       notAllowed: 'Non autorisé',
       internal: 'Erreur de calcul',
     },
@@ -3370,12 +4567,13 @@
   const chinese = {
     name: '中文',
     htmlLang: 'zh-Hans',
+    appTitle: 'Geckulator - 带壁虎的计算器',
     decimalMark: '.',
     keyLabels: {
       history: '历史',
       guide: '帮助',
       conj: 'conj',
-      decimal: '⇄0.5',
+      decimal: '½⇄0.5',
       formulas: '公式',
       enter: '确定',
       ok: 'OK',
@@ -3386,7 +4584,7 @@
       constants: '常数',
       history: '历史记录',
       guide: '帮助',
-      angle: '切换角度单位 DEG 或 RAD',
+      angle: '切换角度单位：DEG、RAD 或 GON',
       format: '切换数字格式：常规、科学、工程、十六进制',
       memoryRecall: '插入存储器 M',
       memoryStore: '将结果存入存储器',
@@ -3401,18 +4599,29 @@
       logBase: '任意底数的对数',
       log2: '以 2 为底的对数',
       exp2: '2 的幂',
-      power: 'x 的 y 次方',
+      power: 'a 的 x 次方',
       sqrt: '平方根',
       square: '平方',
       percent: '百分号',
       open: '左括号',
       close: '右括号',
-      semicolon: '分号',
       fraction: '分数线',
-      decimal: '以分数或小数显示',
+      sexagesimal: '度、分、秒',
+      random: '随机数',
+      gcd: '最大公约数',
+      lcm: '最小公倍数',
+      int: '整数部分',
+      remainder: '除法的余数',
+      round: '四舍五入',
+      factors: '质因数',
+      engLeft: '指数加 3',
+      engRight: '指数减 3',
+      angleUnit: '数值的角度单位',
+      decimal: '切换结果的显示形式',
       formulas: '公式',
       enter: '确认数值',
       ok: '保存公式',
+      again: '重新开始公式',
       delete: '删除',
       clear: '全部清除',
       multiply: '乘',
@@ -3431,7 +4640,7 @@
       reciprocal: '倒数',
       cube: '立方',
       cbrt: '立方根',
-      root: 'x 次方根',
+      root: 'a 次方根',
       factorial: '阶乘',
       combinations: '组合数 C(n,r)',
       permutations: '排列数 P(n,r)',
@@ -3481,10 +4690,10 @@
     },
     pages: {
       start: '基本函数',
-      left: '双曲函数和任意底数',
-      right: '计数、反函数、以 e 和 3 为底',
+      left: '双曲函数、任意底数、整数、舍入和 ENG',
+      right: '计数、随机数、约数、反函数、度分秒、以 e 和 3 为底',
       memory: '存储器和变量',
-      complex: '复数、以 2 为底和十六进制数字',
+      complex: '复数、角度单位、以 2 为底和十六进制数字',
     },
     views: { close: '关闭' },
     settings: {
@@ -3500,11 +4709,15 @@
       },
       angleMode: '角度单位',
       numberFormat: '数字格式',
+      decimals: '小数位数',
       complexFormat: '复数',
       language: '语言',
+      languageAuto: '自动',
       values: {
+        auto: '自动',
         DEG: '度 (DEG)',
         RAD: '弧度 (RAD)',
+        GON: '百分度 (GON)',
         normal: '常规',
         sci: '科学',
         eng: '工程',
@@ -3517,7 +4730,7 @@
     variables: { empty: '空' },
     formulas: {
       title: '公式',
-      hint: '依次输入数值，每次按“确定”确认。◀ 返回上一个，AC 退出。',
+      hint: '依次输入数值，每次按“确定”确认。◂ 返回上一个，AC 退出。',
       names: {
         pq: 'pq 公式',
         abc: '求根公式',
@@ -3545,6 +4758,29 @@
         dnaConc: 'DNA 浓度（ng/µL）',
         doubling: '倍增时间',
         hardyWeinberg: '哈迪-温伯格定律',
+        cosineRule: '余弦定理',
+        heron: '三边求三角形面积（海伦公式）',
+        toPolar: '直角坐标 → 极坐标',
+        toRect: '极坐标 → 直角坐标',
+        normal: '正态分布',
+        stadiaHeight: '视距测量：高差',
+        stadiaDistance: '视距测量：水平距离',
+        drop: '有初速度的下落 (s, m)',
+        centrifugal: '离心力',
+        elastic: '弹簧的弹性势能',
+        pendulum: '单摆',
+        spring: '弹簧振子',
+        doppler: '多普勒效应',
+        resistance: '导体的电阻',
+        coulomb: '库仑定律',
+        magneticForce: '磁场中通电导线受的力',
+        rcVoltage: 'RC 电路：电阻上的电压',
+        gain: '电压增益 (dB)',
+        impedanceSeries: 'R、L、C 串联的阻抗',
+        impedanceParallel: 'R、L、C 并联的阻抗',
+        resonance: 'LC 电路：固有频率',
+        bernoulli: '伯努利方程',
+        gasPressure: '理想气体：压强 (mol, K, m³)',
       },
       explain: '说明',
       method: '计算方法',
@@ -3597,7 +4833,7 @@
         interest: [
           '本金 P 按每年 p % 的利率增长 n 年、利息再生利息时的本利和 A。',
           'A = P·(1 + p ÷ 100)ⁿ：每年把本金乘以 1 + p ÷ 100。',
-          'P = 1000，p = 5，n = 2：A = 1000·1.05² = 1102.5。',
+          'P = 1000，p = 5（不加 %），n = 2：A = 1000·1.05² = 1102.5。',
         ],
         ruleOfThree: [
           '用于成正比的量：a 对应 b，求与 c 对应的 x。',
@@ -3671,7 +4907,7 @@
           '从 N₀ 个拷贝开始，经过 n 个 PCR 循环后的拷贝数 N。E 是扩增效率（百分数）：100 % ' +
             '表示每个循环翻一倍。',
           'N = N₀·(1 + E ÷ 100)ⁿ。只适用于指数期，之后 PCR 会变慢。',
-          'N₀ = 100，E = 100，n = 10：N = 100·2¹⁰ = 102400。',
+          'N₀ = 100，E = 100（不加 %），n = 10：N = 100·2¹⁰ = 102400。',
         ],
         dnaCopies: [
           'm 纳克、长度为 L 个碱基对（bp）的双链 DNA 中的分子数 N。',
@@ -3699,6 +4935,122 @@
           '2500 人中有 1 人患病，q² = 0.0004：q = 0.02，2pq = 0.0392，即约 4 % ' +
             '是携带者。',
         ],
+        cosineRule: [
+          '由任意三角形的两边 b、c 和它们的夹角 α 求第三边 a。角度按当前的角度单位计算。',
+          'a = √(b² + c² − 2·b·c·cos α)。当 α = 90° 时 cos α = 0，就是勾股定理。',
+          'b = 5，c = 8，α = 60° (DEG)：a = √(25 + 64 − 40) = √49 = 7。',
+        ],
+        heron: [
+          '只知道三条边 a、b、c 时求三角形的面积 A。',
+          'A = √(s·(s − a)·(s − b)·(s − c))，其中半周长 s = (a + b + c) ÷ ' +
+            '2。如果一条边比另外两条边之和还长，就不存在这样的三角形，结果是虚数。',
+          'a = 3，b = 4，c = 5：s = 6，A = √(6·3·2·1) = √36 = 6。',
+        ],
+        toPolar: [
+          '把点 (x; y) 换算成极坐标：r 是它到原点的距离，φ 是与 x 轴的夹角，按当前的角度单位。',
+          'r = √(x² + y²)，φ 是复数 x + y·i 的辐角（arg 键）。这样 φ 在四个象限都正确，而 arctan(y ÷ x) 做不到。',
+          'x = 3，y = 4 (DEG)：r = 5，φ ≈ 53.13°。',
+        ],
+        toRect: [
+          '把极坐标换算成 x 和 y：r 是到原点的距离，φ 是与 x 轴的夹角，按当前的角度单位。',
+          'x = r·cos φ，y = r·sin φ。',
+          'r = 10，φ = 60° (DEG)：x = 5，y ≈ 8.66。',
+        ],
+        normal: [
+          '标准正态分布（均值 0，标准差 1）。P 是所有取值中小于 x 的比例，Q 是介于 0 和 x 之间的比例。对其他正态分布，先算 x = (数值 − 均值) ÷ 标准差。',
+          'P = Φ(x) 是钟形曲线下 x 左侧的面积，Q = Φ(|x|) − ½。大于 x 的比例是 1 − P。计算时用级数，远处用连分数，显示的各位数字都准确。',
+          'x = 1：P ≈ 0.8413，Q ≈ 0.3413。也就是说，约 84 % 的取值小于均值 + 1 个标准差。',
+        ],
+        stadiaHeight: [
+          '用视距仪和标尺测量：到标尺点的高差 h。l 是上下视距丝之间的标尺读数差，α 是视线的竖直角，K 和 C 是仪器常数（通常 K = 100，C = 0）。',
+          'h = ½·K·l·sin(2·α) + C·sin α。角度按当前的角度单位计算。',
+          'K = 100，C = 0，l = 1.5 m，α = 30° (DEG)：h = 75·sin 60° ≈ 64.95 m。',
+        ],
+        stadiaDistance: [
+          '用视距仪和标尺测量：到标尺点的水平距离 s。l 是上下视距丝之间的标尺读数差，α 是视线的竖直角，K 和 C 是仪器常数（通常 K = 100，C = 0）。',
+          's = K·l·cos² α + C·cos α。视线水平 (α = 0) 时 s = K·l + C。',
+          'K = 100，C = 0，l = 1.5 m，α = 30° (DEG)：s = 150·0.75 = 112.5 m。',
+        ],
+        drop: [
+          '不计空气阻力的竖直下抛：物体以初速度 v₀ (m/s) 出发，经过时间 t (s) 后走过的路程 s (m)。',
+          's = v₀·t + g·t² ÷ 2，重力加速度 g = 9.80665 m/s²。v₀ = 0 时就是自由落体。',
+          'v₀ = 5，t = 2：s = 10 + 9.80665·4 ÷ 2 ≈ 29.61 m。',
+        ],
+        centrifugal: [
+          '质量为 m 的物体以速度 v 沿半径为 r 的圆周运动时所需的力 F。m 用 kg、v 用 m/s、r 用 m，F 的单位是牛顿 (N)。',
+          'F = m·v² ÷ r。速度加倍，力变为四倍。',
+          '汽车 m = 1000，v = 20 (72 km/h)，弯道半径 r = 50：F = 1000·400 ÷ 50 = 8000 N。',
+        ],
+        elastic: [
+          '弹簧被拉长或压缩 x 时储存的能量 E。k 是劲度系数 (N/m)；x 用 m，E 的单位是焦耳 (J)。',
+          'E = k·x² ÷ 2（胡克定律）。',
+          'k = 200，x = 0.1：E = 200·0.01 ÷ 2 = 1 J。',
+        ],
+        pendulum: [
+          '摆长为 l (m) 的单摆在小幅摆动时的周期 T (s)。周期与质量无关。',
+          'T = 2π·√(l ÷ g)，g = 9.80665 m/s²。',
+          'l = 1：T ≈ 2.006 s。1 m 长的摆来回一次约需 2 秒。',
+        ],
+        spring: [
+          '质量为 m (kg) 的物体挂在劲度系数为 k (N/m) 的弹簧上时的振动周期 T (s)。',
+          'T = 2π·√(m ÷ k)。质量变为四倍，振动慢一半。',
+          'm = 0.5，k = 200：T = 2π·√0.0025 = 2π·0.05 ≈ 0.314 s。',
+        ],
+        doppler: [
+          '声源或观察者运动时，观察者听到的频率 f。f₀ 是发出的频率，c 是声速（空气中约 340 m/s），v₁ 是声源的速度，v₂ 是观察者的速度。',
+          'f = f₀·(c − v₂) ÷ (c − v₁)。两个速度都以从声源指向观察者的方向为正：声源驶向观察者时 v₁ 为正，观察者迎向声源时 v₂ 为负。',
+          'f₀ = 440，c = 340，v₁ = 20，v₂ = 0：f = 440·340 ÷ 320 = 467.5 Hz，音调变高。',
+        ],
+        resistance: [
+          '长度为 l (m)、横截面积为 A (m²)、材料电阻率为 ρ (Ω·m) 的导线的电阻 R (Ω)。',
+          'R = ρ·l ÷ A。ρ 用 Ω·mm²/m、A 用 mm² 时结果相同。',
+          '铜，ρ = 0.017 Ω·mm²/m，l = 100 m，A = 1.5 mm²：R = 0.017·100 ÷ 1.5 ≈ 1.13 Ω。',
+        ],
+        coulomb: [
+          '相距 r (m) 的两个点电荷 Q₁、Q₂ (C) 之间的力 F (N)。结果为正表示相斥，为负表示相吸。',
+          'F = Q₁·Q₂ ÷ (4π·ε₀·r²)，真空电容率 ε₀ ≈ 8.854·10⁻¹² F/m。',
+          'Q₁ = 1·10⁻⁶，Q₂ = 2·10⁻⁶，r = 0.1：F ≈ 1.8 N。',
+        ],
+        magneticForce: [
+          '长度为 l (m)、通有电流 I (A) 的导线在磁场 B (T) 中受的力 F (N)。α 是导线与磁场的夹角，按当前的角度单位。',
+          'F = I·B·l·sin α。导线与磁场垂直 (α = 90°) 时力最大。',
+          'I = 5，B = 0.2，l = 0.3，α = 30° (DEG)：F = 5·0.2·0.3·0.5 = 0.15 N。',
+        ],
+        rcVoltage: [
+          '电容 C (F) 经电阻 R (Ω) 接到电压 U₀ 上充电。U(t) 是经过时间 t (s) 后电阻两端的电压。',
+          'U(t) = U₀·e^(−t ÷ (R·C))。经过时间 R·C 后降到约 37 %。电容经 R 放电时，它两端的电压也用这个公式。',
+          'U₀ = 12，R = 1000，C = 0.001，t = 1：R·C = 1 s，所以 U(t) = 12 ÷ e ≈ 4.41 V。',
+        ],
+        gain: [
+          '由输入电压 U₁ 和输出电压 U₂ 求放大器的增益 G，单位是分贝 (dB)。',
+          'G = 20·log(U₂ ÷ U₁)，用常用对数。电压变为 10 倍是 20 dB；衰减时为负值。',
+          'U₁ = 1，U₂ = 100：G = 20·log 100 = 40 dB。',
+        ],
+        impedanceSeries: [
+          '电阻 R (Ω)、电感 L (H) 和电容 C (F) 串联，在频率 f (Hz) 下的阻抗 Z (Ω)。',
+          'Z = √(R² + (2π·f·L − 1 ÷ (2π·f·C))²)。在固有频率下电感和电容互相抵消，只剩 Z = R。',
+          'R = 100，f = 50，L = 0.5，C = 10·10⁻⁶：2π·f·L ≈ 157.1，1 ÷ (2π·f·C) ≈ 318.3，所以 Z ≈ 189.7 Ω。',
+        ],
+        impedanceParallel: [
+          '电阻 R (Ω)、电感 L (H) 和电容 C (F) 并联，在频率 f (Hz) 下的阻抗 Z (Ω)。',
+          'Z = 1 ÷ √((1 ÷ R)² + (2π·f·C − 1 ÷ (2π·f·L))²)。在固有频率下 Z 最大，等于 R。',
+          'R = 100，f = 50，L = 0.5，C = 10·10⁻⁶：Z ≈ 95.17 Ω。',
+        ],
+        resonance: [
+          '由电感 L (H) 和电容 C (F) 组成的振荡电路的固有频率 f (Hz)。',
+          'f = 1 ÷ (2π·√(L·C))（汤姆孙公式）。',
+          'L = 0.1，C = 10·10⁻⁶：f ≈ 159.2 Hz。',
+        ],
+        bernoulli: [
+          '流动液体每千克的能量 C (J/kg)。没有摩擦时，它沿一条流线保持不变。v 是流速 (m/s)，p 是压强 (Pa)，ρ 是密度 (kg/m³)，h 是高度 (m)。',
+          'C = v² ÷ 2 + p ÷ ρ + g·h，g = 9.80665 m/s²。在两处分别算出 C：数值相等，说明压强、流速和高度相符。',
+          '水：v = 2，p = 100000，ρ = 1000，h = 5：C = 2 + 100 + 49.03 ≈ 151.03 J/kg。',
+        ],
+        gasPressure: [
+          '物质的量为 n (mol)、温度为 T (K)、体积为 V (m³) 的理想气体的压强 p (Pa)。T = °C + 273.15，1 L = 0.001 m³。',
+          'p = n·R·T ÷ V，气体常数 R = 8.314 J/(mol·K)。',
+          '2 mol 气体在 300 K 下占 50 L (V = 0.05)：p = 2·8.314·300 ÷ 0.05 ≈ 99774 Pa，约 1 bar。',
+        ],
       },
       newFormula: '新公式',
       remove: '删除公式',
@@ -3711,6 +5063,11 @@
         surface: 'S',
         distance: 's',
         voltage: 'U',
+        voltage0: 'U₀',
+        voltageT: 'U(t)',
+        voltageIn: 'U₁',
+        voltageOut: 'U₂',
+        springConstant: 'k',
       },
       tabs: { math: '数学', physics: '物理', chemistry: '化学', biology: '生物', own: '自定义' },
     },
@@ -3726,16 +5083,16 @@
         ],
         [
           '修改输入',
-          'DEL 删除光标左边的内容，AC 清空全部。用 ◀ ▶ 或点按输入行移动光标。',
+          'DEL 删除光标左边的内容，AC 清空全部。用 ◂ ▸ 或点按输入行移动光标。',
         ],
         [
           '滑动中间三行',
           '中间三行按键可以更换：用手指滑动，电脑上按住鼠标拖动。最上面一行保持不变。',
-          '向右滑：sinh、cosh、tanh 和自选底数的键（ˣ√y、xʸ、logₓ）。',
-          '向左滑：n!、nCr、nPr、arcsin、arccos、arctan 以及 ³√、x³、ln、eˣ。',
+          '向右滑：Int、mod、rnd、p·q 和 ENG 的两个键，下面是 sinh、cosh、tanh 和自选底数 a 的键（ₐ√x、aˣ、ₐlog x）。',
+          '向左滑：n!、nCr、nPr、rand、gcd、lcm，下面是 arcsin、arccos、arctan、°′″ 以及 ₃√、x³、ln、eˣ。',
           '向下滑：存储器 M、变量以及 arsinh、arcosh、artanh。',
-          '向上滑：复数、log₂、2ˣ 和十六进制数字 A–F。',
-          '按下一个键后，自动回到首页。',
+          '向上滑：复数、DRG、₂log x、2ˣ 和十六进制数字 A–F。',
+          '按下一个键后，自动回到首页。只有 °′″ 和十六进制数字会留在原页。',
         ],
         [
           '括号',
@@ -3749,31 +5106,50 @@
           '分数',
           '先输入分子，按 a/b，再输入分母：1 a/b 2 + 1 a/b 3 等于 5⁄6。分数线比 × 和 ÷ 优先，' +
             '所以 1⁄2 ÷ 3⁄4 = 2⁄3。',
-          '结果以分数显示。按 ⇄0.5 在分数和小数之间切换。带分数按加法输入，例如 2 + 1⁄3。' +
-            '用到开方、sin 或 π 时，结果是小数。',
+          '带分数连按两次 a/b 输入：2 a/b 1 a/b 3 就是 2 1⁄3。',
+          '结果以分数显示；输入过带分数时，结果也是带分数。按 ½⇄0.5 依次切换带分数、分数和小数。用到开方、sin 或 π 时，结果是小数。',
         ],
         [
           '幂、根和对数',
-          'x² 和 x³ 把前面的数平方或立方。xʸ 先输入底数，再输入指数。ˣ√y 先输入开几次方，再输入被开方数。',
-          'log 问“10 的几次方等于它？”，ln 问“e 的几次方？”，log₂ 问“2 的几次方？”。logₓ 可以自选底数：log(81;3) 等于 4，因为 3⁴ = 81。',
+          'x² 和 x³ 把前面的数平方或立方。aˣ 先输入底数，再输入指数。ₐ√x 先输入开几次方，再输入被开方数。',
+          'log 问“10 的几次方等于它？”，ln 问“e 的几次方？”，₂log x 问“2 的几次方？”。ₐlog x 可以自选底数，并且先输入底数：3 ₐlog 81 等于 ' +
+            '4，因为 3⁴ = 81。',
         ],
         [
           '三角函数',
-          '顶行显示当前用 DEG（角度，一圈 360°）还是 RAD（弧度，一圈 2π）。学校里一般用 DEG。',
+          '顶行显示当前用 DEG（角度，一圈 360°）、RAD（弧度，一圈 2π）还是 GON（百分度，一圈 400）；按这个键依次切换。学校里一般用 DEG。',
           'sin、cos、tan 给出直角三角形中某个角对应的边长比。arcsin、arccos、arctan 反过来求角。长按按键可以看到图示。',
+          'DRG 键（向上滑）在单个数值后面写上 deg、rad 或 gon：无论哪种角度模式，sin(30 deg) 都等于 0.5。',
+        ],
+        [
+          '度、分、秒',
+          '°′″ 键（向左滑）依次写出 °、′ 和 ″，例如 2°30′15″。紧接着再按一次，就换成下一个符号：30° 变成 30′，再变成 30″。',
+          '也可以用来算时间：1°45′ + 50′ 等于 2°35′0″，也就是 2 小时 35 分。按 = 之后，这个键把结果显示成这种形式，按 ½⇄0.5 又变回小数。',
+          '这些符号只是写出一个数：2°30′ 就是 2.5。角度模式保持不变。',
         ],
         [
           '阶乘与计数',
           'n! = 1×2×…×n。nCr 计算不分顺序的选法，如彩票：49 nCr 6 = 13983816。nPr 计算分顺序的选法。',
         ],
         [
+          '整数、舍入和随机数',
+          'Int 取小数点前面的部分。mod 给出除法的余数：7 mod 3 等于 1。gcd 和 lcm 像 mod 一样放在两个数之间：12 gcd 18 等于 6，4 lcm ' +
+            '6 等于 12。',
+          'p·q 把整数结果分解成质因数：360 = 2³×3²×5。再按一次又显示原来的数。',
+          'rnd 把前面的全部结果四舍五入到后面给出的小数位数：1 ÷ 3 rnd 2 等于 0.33。在 ⚙ 里还可以设定“小数位数”：这时只有显示被舍入，计算仍然精确，NORM ' +
+            '键上会显示位数。',
+          'rand 给出 0 到 0.999 之间的随机数。掷骰子：Int(rand×6)+1。',
+        ],
+        [
           '存储器和变量',
           '把中间三行向下滑。MS 把结果存入存储器 M，M+ 累加，M− 减去，MR 把 M 放入输入行，MC 清空 M。',
           '按 STO 再按 A、B、C、D、X 或 Y 即可存入变量。按键上显示数值。“A–Y”键清空所有变量。',
+          '如果输入行里还有算式，MS、M+、M− 和 STO 会先把它算出来，和按 = 一样。',
         ],
         [
           '历史记录',
           '顶行的“历史”键显示最近的计算。点按某一条即可放回输入行。',
+          '带角度的计算如果用的不是当前的角度模式，旁边会有小字 DEG、RAD 或 GON。',
         ],
         [
           '复数',
@@ -3788,8 +5164,9 @@
           '公式',
           '“帮助”下面的“公式”键打开按页签分类的公式：数学、物理、化学、生物和自定义。' +
             '选一个后，计算器依次询问各个数值，每次输入后按“确定”。数值也可以是一个算式。',
-          '◀ 返回上一个数值，AC 退出公式。输入最后一个数值后显示结果，pq 公式给出两个解。' +
-            '之后 Ans 是第一个结果。',
+          '公式后面的 ? 说明它的用途、算法和一个例子。',
+          '◂ 返回上一个数值，AC 退出公式。输入最后一个数值后显示结果，pq 公式给出两个解。之后 Ans 是第一个结果。接着按运算符就用 Ans ' +
+            '继续计算，按数字或“确定”则重新开始这个公式。',
           '用“新公式”可以自己建立公式：用 A、B、C、D、X 或 Y 输入算式（把中间三行向下滑），' +
             '然后按 OK。它保存在“自定义”里，最近用过的排在最前，按 ✕ 删除。计算器只代入数值，' +
             '不会变换公式。',
@@ -3799,6 +5176,7 @@
           'EXP 表示“乘以 10 的几次方”：3 EXP 8 就是 3×10⁸。',
           '上方的键（NORM、SCI、ENG 或 HEX）选择数的写法：常规、SCI（小数点前一位）、' +
             'ENG（指数以 3 为步长，对应千、毫等单位）或 HEX。',
+          '在 ENG 格式下，◂ENG 和 ENG▸（向右滑）把结果的小数点移动三位。',
         ],
         [
           '十六进制数',
@@ -3808,12 +5186,14 @@
             '切换格式时，已输入的数保持原来的进制。',
         ],
         [
-          '每个键都有说明',
-          '长按任意按键，会显示它的作用和例子，此时按键不会生效。',
+          '按键说明',
+          '长按一个按键，会显示它的作用和例子，此时按键不会生效。',
+          '下方的数字键和运算符没有说明：长按时照常输入。',
         ],
         [
           '键盘',
-          '在电脑上也可以用键盘输入：数字、+ − * /、^ 和括号，p 表示 π，Enter 表示 =，Esc 表示 AC。',
+          '在电脑上也可以用键盘输入：数字、+ − * /（x 也表示 ×）、^ 和括号，p 表示 π，° 相当于 °′″ 键，\' 和 " 表示 ′ 和 ″，Enter 表示 ' +
+            '=，Esc 表示 AC。',
         ],
       ],
       info: {
@@ -3853,15 +5233,28 @@
         mn: ['中子质量', '中子'],
         eps0: ['真空介电常数', '介电常数'],
         mu0: ['真空磁导率', '磁导率'],
+        Z0: ['真空特性阻抗', '真空阻抗'],
         ke: ['库仑常数', '库仑'],
         k: ['玻尔兹曼常数', '玻尔兹曼'],
         sigma: ['斯特藩-玻尔兹曼常数', '斯特藩'],
+        c1: ['第一辐射常数', '辐射常数1'],
+        c2: ['第二辐射常数', '辐射常数2'],
         alpha: ['精细结构常数', '精细结构'],
         a0: ['玻尔半径', '玻尔半径'],
+        re: ['经典电子半径', '电子半径'],
+        lamC: ['电子的康普顿波长', '康普顿'],
+        lamCp: ['质子的康普顿波长', '康普顿 p'],
+        lamCn: ['中子的康普顿波长', '康普顿 n'],
         Rinf: ['里德伯常数', '里德伯'],
         muB: ['玻尔磁子', '玻尔磁子'],
         muN: ['核磁子', '核磁子'],
+        mue: ['电子磁矩', '电子磁矩'],
+        mumu: ['μ子磁矩', 'μ子磁矩'],
+        mup: ['质子磁矩', '质子磁矩'],
+        mun: ['中子磁矩', '中子磁矩'],
+        gamp: ['质子旋磁比', '旋磁比'],
         Phi0: ['磁通量子', '磁通量子'],
+        G0: ['电导量子', '电导量子'],
         wien: ['维恩位移常数', '维恩'],
         lPl: ['普朗克长度', '普朗克长度'],
         mPl: ['普朗克质量', '普朗克质量'],
@@ -3913,15 +5306,28 @@
         mn: '中子的静止质量，原子核中不带电的粒子。',
         eps0: '库仑定律中联系电荷与电场的常数。',
         mu0: '联系电流与它产生的磁场。',
+        Z0: '真空中光波的电场与磁场之比：μ₀ × c。',
         ke: '两个电荷之间的力（库仑定律）：F = k_e q₁ q₂ ÷ r²。',
         k: '联系温度与能量：粒子的能量约为 k_B × T。',
         sigma: '高温黑体辐射的功率 σ A T⁴（A：面积，T：温度）。',
+        c1: '出现在描述热物体辐射的普朗克定律中：2π h c²。',
+        c2: '位于普朗克辐射定律的指数中：h c ÷ k_B。',
         alpha: '电磁力的强弱，一个纯数 ≈ 1/137。',
         a0: '氢原子中电子到原子核的典型距离。',
+        re: '假如电子的质量全部来自它的电场，它应有的大小。',
+        lamC: '能量等于电子静止能量的光子的波长：h ÷ (m_e c)。',
+        lamCp: '能量等于质子静止能量的光子的波长：h ÷ (m_p c)。',
+        lamCn: '能量等于中子静止能量的光子的波长：h ÷ (m_n c)。',
         Rinf: '决定氢原子发出哪些颜色（波长）的光。',
         muB: '电子磁性的天然单位。',
         muN: '原子核磁性的天然单位。',
+        mue: '电子这个微小磁体的强度。负号表示它与自旋方向相反。',
+        mumu: 'μ 子的磁矩，约为电子磁矩的 1/207。',
+        mup: '质子这个小磁体的强度。磁共振成像就以它为基础。',
+        mun: '不带电的中子也是一个小磁体，因为它由带电的夸克组成。',
+        gamp: '质子在磁场 B 中进动的快慢：角频率 = γ_p × B。它是磁共振成像的基础。',
         Phi0: '穿过超导环的最小磁通量：h ÷ 2e。',
+        G0: '最细的导线（单个量子通道）的电导：2e² ÷ h。',
         wien: 'λ_max = b ÷ T：温度为 T 的物体在此波长辐射最强。',
         lPl: '极小的长度，比它更小时现有物理不再适用：√(ħG ÷ c³)。',
         mPl: '量子效应和引力同样重要的质量尺度：√(ħc ÷ G)。',
@@ -3958,28 +5364,42 @@
       // The sides of the right triangle.
       triangle: { opposite: '对边', adjacent: '邻边',
         hypotenuse: '斜边' },
-      // By the id of a key; "digit" and "variable" stand for all of them.
+      // By the id of a key; "variable" and "hex" stand for all of them. The keys of the
+      // number block have none: holding them types.
       keys: {
         constants: '自然常数和其他固定数值，按学科分类。点按即可放入输入行。',
-        angle: '角度的单位。DEG：角度制，一圈是 360°。RAD：弧度制，一圈是 2π。',
+        angle: '角度的单位。DEG：角度制，一圈是 360°。RAD：弧度制，一圈是 2π。GON：百分度制，' +
+          '一圈是 400。',
         format: '结果的写法：常规、科学记数法（SCI：小数点前一位 × 10ⁿ）或工程记数法（ENG：n 以 3 为步长）。' +
           'HEX 以 16 为底显示和读取整数；A 到 F 在从下方滑入的页面上。',
         complexFormat: '复数结果的显示方式：a+bi，或模和角 r∠φ。实数不受影响。',
         history: '显示最近的计算。点按某一条即可放回输入行。',
         guide: '帮助、应用信息、设置和安装。',
         reciprocal: '1 除以前面的数。4 变成四分之一。',
-        fraction: '分数线：先输入分子，按 a/b，再输入分母。它比 × 和 ÷ 结合得更紧。经过根号、sin ' +
-          '等运算后结果为小数。',
-        decimal: '把分数结果显示为小数，再按一次变回分数。输入新内容后重新显示分数。',
+        fraction: '分数线：先输入分子，按 a/b，再输入分母。它比 × 和 ÷ 结合得更紧。按两次可输入带分数：' +
+          '2 a/b 1 a/b 3 即 2 1⁄3。经过根号、sin 等运算后结果为小数。',
+        random: '0 到 0.999 之间的一个随机数。预览里已经显示，按 = 就取这个数，再按一次 = 重新取数。掷骰子：Int(rand×6)+1。',
+        gcd: '两个整数的最大公约数：能同时整除它们的最大的数。此键放在两个数之间。',
+        lcm: '两个整数的最小公倍数：能同时被它们整除的最小的数。此键放在两个数之间。',
+        int: '小数点前面的部分：2.7 得 2，−2.7 得 −2。',
+        remainder: '除法的余数：7 mod 3 等于 1，因为 7 = 2×3 + 1。此键放在两个数之间。',
+        round: '把前面的全部结果四舍五入到后面给出的小数位数。之后用舍入后的结果继续计算。',
+        factors: '把整数结果显示成质数的乘积，再按一次又显示成数：360 = 2³×3²×5。适用于 2 到 10¹² 的整数。',
+        engLeft: '只在 ENG 格式下：结果的小数点左移三位，指数加 3。12.3×10³ 变成 0.0123×10⁶。',
+        engRight: '只在 ENG 格式下：结果的小数点右移三位，指数减 3。12.3×10³ 变成 12300。',
+        angleUnit: '说明单个数值的角度用哪种单位，与角度模式无关：deg（度）、rad（弧度）或 gon（百分度）。再按一次切换单位。',
+        sexagesimal: '用度（或小时）、分、秒表示数：2°30′ 就是 2.5。此键依次输入 °、′ 和 ″；紧接着再按一次' +
+          '则更换符号。按 = 之后可把结果显示为度分秒。角度单位保持不变。',
+        decimal: '把结果切换到下一种形式：分数、带分数、小数；用过 °′″ 时还有度分秒。输入新内容后恢复' +
+          '第一种形式。',
         hex: '十六进制 (HEX) 格式中的数字 A 到 F（10 到 15）。' +
           '非 HEX 时它们被锁定；HEX 时小数点和 EXP 被锁定。',
         formulas: '数学、物理、化学、生物公式和你自己的公式：选择一个，依次输入数值，每次按“确定”确认。' +
-          '◀ 返回上一个，AC 退出。之后 Ans 是第一个结果。',
+          '◂ 返回上一个，AC 退出。之后 Ans 是第一个结果。',
         factorial: 'n! = 1×2×…×n，即 n 个物体的排列方式数。用于从 0 开始的整数。',
         combinations: '从 n 个中选 r 个、不分顺序的选法数，如彩票。输入：n nCr r。',
         permutations: '从 n 个中选 r 个、分顺序的选法数，如金银铜牌。输入：n nPr r。',
         e: '自然常数 e ≈ 2.718，ln 和 eˣ 的底，常用于增长和衰减。',
-        semicolon: '分隔括号中的两个值：log(8;2) 是以 2 为底 8 的对数。',
         sin: '正弦表示对边相对于斜边有多长。输入角 α，得到 −1 到 1 之间的数。',
         cos: '余弦表示邻边相对于斜边有多长。输入角 α，得到 −1 到 1 之间的数。',
         tan: '正切表示有多陡：对边除以邻边，也等于 sin\u00a0÷\u00a0cos。45° 相当于 100% 的坡度。',
@@ -3998,9 +5418,9 @@
         sinh: '双曲线 x² − y² = 1 上某点的高度，类似单位圆上的 sin。与 DEG/RAD 无关。',
         cosh: '双曲线 x² − y² = 1 上某点的横坐标。自然下垂的链条就是 cosh 的形状。',
         tanh: 'sinh\u00a0÷\u00a0cosh。总在 −1 和 1 之间。',
-        root: '哪个数的 x 次方等于它？先输入 x，再按此键，最后输入被开方数。',
-        power: '先输入 x，再按此键，然后输入 y。2⁴ 就是 2×2×2×2。',
-        logBase: '“b 的几次方等于 x？”底数 b 由你选。依次输入 x、;、b。',
+        root: '哪个数的 a 次方等于 x？先输入 a，再按此键，最后输入 x。',
+        power: '先输入 a，再按此键，然后输入 x。2⁴ 就是 2×2×2×2。',
+        logBase: '“a 的几次方等于 x？”底数 a 由你选。先输入 a，再按此键，最后输入 x。',
         arcsin: '反正弦：由对边 ÷ 斜边（−1 到 1）求角 α。也写作 sin⁻¹。',
         arccos: '反余弦：由邻边 ÷ 斜边（−1 到 1）求角 α。也写作 cos⁻¹。',
         arctan: '反正切：由坡度（对边 ÷ 邻边）求角 α。也写作 tan⁻¹。',
@@ -4024,19 +5444,7 @@
         i: '虚数单位，i²\u00a0=\u00a0−1。有了它，√(−1) 也有解，例如 3+4i。',
         polar: '极坐标形式 r∠φ：由模 r 和角 φ 组成的复数。∠ 的优先级高于 × 和 ÷。',
         log2: '“2 的几次方等于 x？”常用于比特：8 种可能需要 3 比特。',
-        exp2: '2 的 x 次方，log₂ 的反函数。每进一步，值翻一倍。',
-        digit: '把该数字放入输入行。',
-        delete: '删除光标左边的内容。“sin(”这样的函数整体删除。',
-        clear: '清空整个输入。存储器、变量和历史记录保留。',
-        multiply: '乘。在 π、括号、函数和常数前面可以省略 ×：2π = 2×π。',
-        divide: '不能除以 0。',
-        add: '先算乘除。',
-        subtract: '减；写在数的开头时表示负号。',
-        sign: '改变光标处数字的正负号：5 变成 −5，反之亦然。',
-        comma: '小数点。输入时逗号也可以。',
-        exponent: '乘以 10 的几次方：接着输入指数。3×10⁸ 输入为 3 EXP 8。',
-        equals: '计算输入的算式。之后输入数字开始新算式，+ − × ÷ 则接着用结果。在公式中它显示为' +
-          '“确定”，用于确认数值。',
+        exp2: '2 的 x 次方，₂log x 的反函数。每进一步，值翻一倍。',
         cursorLeft: '向左移动光标。也可以直接点按输入行中的位置。',
         cursorRight: '向右移动光标。也可以直接点按输入行中的位置。',
         constantsClose: '关闭常数列表，不放入任何内容。',
@@ -4045,12 +5453,11 @@
         tabInfo: '关于 Geckulator：网址和许可证。',
         tabSettings: '角度单位、数字格式、复数和语言。',
         tabInstall: '让 Geckulator 像应用一样启动，无需联网。',
-        tabMath: '数学公式：方程、面积、立体、利息和比例。',
-        tabPhysics: '物理公式：运动、力、能量、电学和密度。',
+        tabMath: '数学公式：方程、三角形、面积、立体、极坐标、利息、比例、正态分布和测量。',
+        tabPhysics: '物理公式：运动、力、能量、振动、电学、交流电、流体和密度。',
         tabChemistry: '化学公式：物质的量、称量、稀释、气体和 pH。',
         tabBiology: '生物和实验室公式：PCR、DNA、生长和遗传。',
         tabOwn: '你自己的公式，最近用过的排在最前。在这里新建公式。',
-        formulaHelp: '说明公式以及结果是怎样算出来的。',
         explanationClose: '关闭说明，回到公式列表。',
       },
     },
@@ -4066,6 +5473,12 @@
       text: '有新版本可用',
       reload: '重新加载',
     },
+    legal: {
+      title: '法律与隐私',
+      notice: '法律信息',
+      privacy: '隐私政策',
+      language: '两个页面均为德语，并附有简短的英文摘要。',
+    },
     errors: {
       incomplete: '输入不完整',
       syntax: '输入错误',
@@ -4075,7 +5488,6 @@
       badNumber: '数字无效',
       exponent: '×10 前后都需要数字',
       unknownSymbol: '未知字符：{detail}',
-      argumentCount: '括号中数值的个数不对',
       divisionByZero: '除数为 0',
       undefinedResult: '无定义',
       tooLarge: '结果太大',
@@ -4088,6 +5500,10 @@
       combinatorics: 'nCr/nPr：只适用于满足 0 ≤ r ≤ n 的整数',
       angle: '角度必须是实数',
       tangentPole: 'tan 在此处无定义',
+      realNumber: '只适用于实数',
+      wholeNumber: '只适用于整数',
+      roundPlaces: 'rnd：−12 到 12 的整数',
+      noFactors: '质因数只适用于 2 到 10¹² 的整数',
       notAllowed: '不允许',
       internal: '计算错误',
     },

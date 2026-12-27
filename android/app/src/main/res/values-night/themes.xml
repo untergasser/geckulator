@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Geckulator - Android wrapper: the dark theme
+  Copyright (C) 2026 Andreas Untergasser
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  Task: the look of the window while the system is dark: no action bar, the background of
+  the page behind the system bars, light symbols in the bars. A dark theme also makes the
+  WebView tell the page "prefers-color-scheme: dark".
+  Not here: the light theme (res/values/themes.xml), the colours of the page (style.css).
+-->
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+  <!-- The dark background of the page, as in style.css. -->
+  <color name="window_background">#0e1411</color>
+
+  <style name="Theme.Geckulator" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/window_background</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+  </style>
+
+</resources>

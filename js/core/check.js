@@ -16,7 +16,7 @@
 
   // Constants, the last result and the variables.
   const ALLOWED_NAMES = [
-    'pi', 'e', 'i', 'ten', 'two', 'Ans', ...core.VARIABLE_NAMES, core.MEMORY_NAME,
+    'pi', 'e', 'i', 'ten', 'two', 'Ans', 'rand', ...core.VARIABLE_NAMES, core.MEMORY_NAME,
     ...core.CONSTANTS.map((constant) => constant.name),
   ];
   // The operators of translate.js. math.js names them like our functions.

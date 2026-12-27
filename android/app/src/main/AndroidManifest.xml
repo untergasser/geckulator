@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Geckulator - Android wrapper: what the app is made of
+  Copyright (C) 2026 Andreas Untergasser
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  Task: declares the one screen of the app. The app asks for no permission, also not for
+  the internet: the page comes from files inside the APK.
+  Not here: package name and versions (app/build.gradle.kts), the launcher icon (copied from
+  ../icons at every build), colours (res/values*/themes.xml).
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <!--
+    allowBackup="false": what the calculator stores stays on the device, as the privacy
+    policy of the page says; Android does not copy it into a cloud backup.
+    enableOnBackInvokedCallback: Android 13 to 15 report "back" the new way too.
+  -->
+  <application
+    android:allowBackup="false"
+    android:enableOnBackInvokedCallback="true"
+    android:icon="@mipmap/ic_launcher"
+    android:label="Geckulator"
+    android:theme="@style/Theme.Geckulator">
+
+    <!--
+      The WebView itself sends nothing to Google either: no usage statistics, and no check
+      of addresses, which would be of no use for pages that come from the APK.
+    -->
+    <meta-data
+      android:name="android.webkit.WebView.MetricsOptOut"
+      android:value="true" />
+    <meta-data
+      android:name="android.webkit.WebView.EnableSafeBrowsing"
+      android:value="false" />
+
+    <!--
+      configChanges: turning or resizing the screen must not load the page again. The
+      change between light and dark (uiMode) is deliberately missing: the screen is built
+      again with the other theme, and the page then shows its other colours.
+    -->
+    <activity
+      android:name=".MainActivity"
+      android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard
+        |keyboardHidden|density"
+      android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+
+  </application>
+
+</manifest>

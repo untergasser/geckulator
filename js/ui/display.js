@@ -6,8 +6,10 @@
  * Task: shows the indicators, the input line with its cursor, and the result or
  * an error; while a formula is used, the formula, the variable asked for and its
  * results. Powers of ten are written as ×10 with a raised exponent, a fraction result
- * with its bar, a number of HEX with a grey "0x", and each level of brackets has its own
- * colour. A tap on the input line moves the cursor.
+ * with its bar, a mixed number with a gap behind its whole part, a number of HEX with a grey
+ * "0x", and each level of brackets has its own colour. A factor that would read as one with
+ * the number before it gets a times dot. In place of "Ans" the input line shows its value. A
+ * tap on the input line moves the cursor.
  * Not here: no calculation and no formatting of numbers (the texts come in).
  */
 (function () {
@@ -16,18 +18,51 @@
   const ui = globalThis.Geckulator.ui;
 
   // Units whose text on screen differs from the unit itself.
-  const SHOWN_AS = { '∛(': '³√(', 'ℯ^(': 'e^(', '⏨^(': '10^(', '②^(': '2^(', 'ℯ': 'e' };
-  const OPERATOR_UNITS = ['+', '−', '×', '÷', '∠', 'nCr', 'nPr', '=', '-', '*', '/'];
+  // "ˣ√" is the unit of the key "ₐ√x" and "log₂(" the one of "₂log x": their first names,
+  // which stored histories contain.
+  const SHOWN_AS = {
+    '∛(': '₃√(',
+    'log₂(': '₂log(',
+    'ℯ^(': 'e^(',
+    '⏨^(': '10^(',
+    '②^(': '2^(',
+    'ℯ': 'e',
+    'ˣ√': 'ₐ√',
+  };
+  const OPERATOR_UNITS = [
+    '+', '−', '×', '÷', '∠', 'nCr', 'nPr', 'mod', 'gcd', 'lcm', 'rnd', '=', '-', '*', '/',
+  ];
   const SIGNS = ['+', '−', '-'];
   const DIGIT_PATTERN = /^[0-9]$/;
   // The power of ten in a formatted value, e.g. "e-20".
   const EXPONENT_PATTERN = /e(-?\d+)/;
-  // A formatted fraction, e.g. "-1⁄3": sign, numerator, denominator.
-  const FRACTION_PATTERN = /^(-?)(\d+)⁄(\d+)$/;
+  // A formatted fraction, e.g. "-1⁄3", or mixed number, e.g. "-2 1⁄3": sign, whole part,
+  // numerator, denominator.
+  const FRACTION_PATTERN = /^(-?)(?:(\d+)\u00a0)?(\d+)⁄(\d+)$/;
   // A digit key of HEX, e.g. "hA".
   const HEX_UNIT_PATTERN = /^h([0-9A-F])$/;
   // Variables that look like digits of HEX.
   const HEX_LIKE_VARIABLE_PATTERN = /^[A-D]$/;
+  // Units whose text starts like a number: "10^(", "2^(" and "₃√(".
+  const NUMBER_LIKE_UNITS = ['⏨^(', '②^(', '∛('];
+  // A value after which one of them would read as a longer number, e.g. 2 and "10^(" as "210^(".
+  const BEFORE_NUMBER_LIKE_PATTERN = /^([0-9,]|⁻¹|²|³|°|′|″|deg|rad|gon|i|ℯ|π|[A-Z])$/;
+  // Before the whole part of a mixed number these make it their own operand, as in 2^2⁄1⁄3,
+  // and after another bar it is no first number: no mixed number then. See translate.js.
+  const TAKES_NEXT_NUMBER = ['^', 'ˣ√', 'ₐlog', '√', '∛', '³√', '⁄'];
+  // The unit of the last result. The input line shows its value instead.
+  const ANS_UNIT = 'Ans';
+  // A value that needs no brackets among other units.
+  const PLAIN_NUMBER_PATTERN = /^(\d+([.,]\d+)?|0x[0-9A-F]+)$/;
+  // A value can stand between these without brackets, and before the second ones.
+  const VALUE_NEIGHBOURS = [
+    '+', '−', '×', '÷', '⁄', '^', '∠', 'nCr', 'nPr', 'ˣ√', 'ₐlog', 'mod', 'gcd', 'lcm', 'rnd',
+  ];
+  // The marks of the key "DRG": the value before them is an angle in this unit.
+  const ANGLE_UNIT_MARKS = ['deg', 'rad', 'gon'];
+  const POSTFIX_UNITS = ['²', '³', '⁻¹', '!', '%', '°', '′', '″', ...ANGLE_UNIT_MARKS];
+  // Units that are written raised without being an exponent of ten.
+  const RAISED_POSTFIX_UNITS = ['²', '³', '⁻¹'];
   // Long results and formulas are written smaller, down to these sizes.
   const SMALLEST_RESULT_PIXELS = 18;
   const SMALLEST_FORMULA_PIXELS = 13;
@@ -36,7 +71,7 @@
 
   /**
    * @param {string} unit e.g. "∛("
-   * @returns {string} the text on screen, e.g. "³√("
+   * @returns {string} the text on screen, e.g. "₃√("
    */
   function unitText(unit) {
     if (unit === ',') {
@@ -46,7 +81,13 @@
     if (hexMatch !== null) {
       return hexMatch[1];
     }
-    return ui.texts.unitNames[unit] || SHOWN_AS[unit] || unit;
+    for (const names of [ui.texts.unitNames, SHOWN_AS]) {
+      // Only own names: stored data may hold a unit such as "constructor".
+      if (Object.prototype.hasOwnProperty.call(names, unit)) {
+        return names[unit];
+      }
+    }
+    return unit;
   }
 
   function createSpan(className, text) {
@@ -104,6 +145,41 @@
     element.replaceChildren(...valueNodes(text.split(EXPONENT_PATTERN)));
   }
 
+  /**
+   * A value among units, e.g. in a formula or in place of Ans.
+   * @param {string} text the formatted value
+   * @param {boolean} needsBrackets true if its place needs brackets, see touchesNeighbour
+   * @returns {Element} the value, in brackets if needed or if it is no plain number,
+   *   e.g. "(-5)"
+   */
+  function valueElement(text, needsBrackets) {
+    const value = createSpan('', '');
+    drawValue(value, text);
+    if (PLAIN_NUMBER_PATTERN.test(text) && !needsBrackets) {
+      return value;
+    }
+    const bracketed = createSpan('', '');
+    bracketed.append('(', value, ')');
+    return bracketed;
+  }
+
+  /**
+   * @param {string[]} units the units around a value
+   * @param {number} index the place of the value
+   * @returns {boolean} true if a value at this place would read as one with its neighbour,
+   *   as in "5²5"
+   */
+  function touchesNeighbour(units, index) {
+    const before = units[index - 1];
+    const after = units[index + 1];
+    const startsBefore = before === undefined || before.endsWith('(');
+    const freeBefore = startsBefore || VALUE_NEIGHBOURS.includes(before);
+    const endsAfter = after === undefined || after === ')';
+    const freeAfter = endsAfter || VALUE_NEIGHBOURS.includes(after) ||
+      POSTFIX_UNITS.includes(after);
+    return !freeBefore || !freeAfter;
+  }
+
   // Numerator over denominator. The hidden "⁄" keeps the text readable as "1⁄3".
   function createStackedFraction(numerator, denominator) {
     const fraction = createSpan('value-fraction', '');
@@ -121,12 +197,15 @@
     const field = createSpan('exponent-field', '');
     const fraction = text.match(FRACTION_PATTERN);
     if (fraction !== null) {
-      const [, sign, numerator, denominator] = fraction;
-      element.replaceChildren(
-        createSpan('value-sign', sign),
-        createStackedFraction(numerator, denominator),
-        field,
-      );
+      const [, sign, whole, numerator, denominator] = fraction;
+      const nodes = [createSpan('value-sign', sign)];
+      if (whole !== undefined) {
+        // The whole part of a mixed number, in the size of other results. With the space the
+        // text still reads "2 1⁄3".
+        nodes.push(createSpan('value-whole', `${whole}\u00a0`));
+      }
+      nodes.push(createStackedFraction(numerator, denominator), field);
+      element.replaceChildren(...nodes);
       return;
     }
     const parts = text.split(EXPONENT_PATTERN);
@@ -236,6 +315,10 @@
     if (HEX_LIKE_VARIABLE_PATTERN.test(unit)) {
       element.classList.add('variable');
     }
+    // Written small behind its value, like a unit.
+    if (ANGLE_UNIT_MARKS.includes(unit)) {
+      element.classList.add('angle-unit');
+    }
     // The bar of a fraction, with room beside the digits.
     if (unit === '⁄') {
       element.classList.add('slash');
@@ -245,6 +328,8 @@
       element.classList.add('constant');
     }
     colourBrackets(element, unit, depth);
+    // The raised and lowered signs, e.g. of "²" and "ₐlog", larger as on the keys.
+    ui.styleMarks(element);
     return element;
   }
 
@@ -257,23 +342,104 @@
     });
   }
 
+  // True if the unit is a digit of a whole number: no digit of an exponent.
+  function isWholeDigit(units, roles, index) {
+    const unit = units[index] ?? '';
+    return (DIGIT_PATTERN.test(unit) || HEX_UNIT_PATTERN.test(unit)) && roles[index] === '';
+  }
+
+  // True if the bar at "index" stands behind the whole part of a mixed number: a whole number,
+  // the bar, a whole number and a second bar, as in 2⁄1⁄3. This follows readFraction in
+  // js/core/translate.js.
+  function separatesWhole(units, roles, index) {
+    if (units[index] !== '⁄' || !isWholeDigit(units, roles, index - 1)) {
+      return false;
+    }
+    let start = index - 1;
+    while (isWholeDigit(units, roles, start - 1)) {
+      start -= 1;
+    }
+    // "1,5" is no whole number.
+    if (units[start - 1] === ',') {
+      return false;
+    }
+    let before = start - 1;
+    while (SIGNS.includes(units[before])) {
+      before -= 1;
+    }
+    if (TAKES_NEXT_NUMBER.includes(units[before])) {
+      return false;
+    }
+    let end = index + 1;
+    while (isWholeDigit(units, roles, end)) {
+      end += 1;
+    }
+    return end > index + 1 && units[end] === '⁄';
+  }
+
+  // True if a factor without a times sign would read as one with the number before it: 2 and
+  // "10^(" as "210^(", 2 and "₃√(" as "2₃√(", the digits 1F of HEX and the variable A as "1FA".
+  function needsTimesDot(units, roles, index) {
+    const unit = units[index];
+    const before = units[index - 1] ?? '';
+    const afterHex = HEX_UNIT_PATTERN.test(before);
+    if (NUMBER_LIKE_UNITS.includes(unit)) {
+      return afterHex || BEFORE_NUMBER_LIKE_PATTERN.test(before);
+    }
+    // After digits of HEX every name is a factor: a variable, a constant, a function.
+    const isName = /^[A-Za-zℯ]/.test(unit) && !HEX_UNIT_PATTERN.test(unit) &&
+      !OPERATOR_UNITS.includes(unit) && roles[index] === '';
+    return afterHex && isName;
+  }
+
+  // True if a unit must not touch the one before it: ² behind the exponent of a power of ten
+  // would read as 3×10⁸², a decimal digit behind digits of HEX as one number.
+  function standsApart(units, roles, index) {
+    const unit = units[index];
+    if (RAISED_POSTFIX_UNITS.includes(unit) && roles[index - 1] === 'raised') {
+      return true;
+    }
+    return DIGIT_PATTERN.test(unit) && HEX_UNIT_PATTERN.test(units[index - 1] ?? '');
+  }
+
   /**
    * Draws the units of an expression into an element, e.g. for the history.
    * @param {Element} element where to draw
    * @param {string[]} units the units
+   * @param {string|null} [ansText] the value that Ans stands for, written in its place;
+   *   without it the word "Ans" stays
    */
-  function drawUnits(element, units) {
-    element.replaceChildren(...unitElements(units));
+  function drawUnits(element, units, ansText = null) {
+    element.replaceChildren(...unitElements(units, ansText));
+  }
+
+  // The value of Ans in place of its name; it is still one unit for the cursor and DEL.
+  function showAnsValue(element, ansText, needsBrackets) {
+    element.replaceChildren(valueElement(ansText, needsBrackets));
+    element.classList.add('ans-value');
   }
 
   // The elements of all units, with powers of ten, bracket colours and "0x".
-  function unitElements(units) {
+  function unitElements(units, ansText = null) {
     const roles = powerRoles(units);
     const depths = bracketDepths(units);
     const elements = units.map((unit, index) =>
       createUnit(unit, index, roles[index], depths[index]),
     );
     markHexNumbers(elements, units);
+    elements.forEach((element, index) => {
+      // Both are only drawn, see style.css: they are no units of the input.
+      element.classList.toggle('times-dot', needsTimesDot(units, roles, index));
+      element.classList.toggle('apart', standsApart(units, roles, index));
+      if (separatesWhole(units, roles, index)) {
+        // The first bar of a mixed number is written as a space: 2 1⁄3.
+        element.textContent = '\u00a0';
+        element.classList.add('whole-gap');
+      }
+      if (units[index] === ANS_UNIT && ansText !== null) {
+        showAnsValue(element, ansText, touchesNeighbour(units, index));
+      }
+    });
     return elements;
   }
 
@@ -294,10 +460,11 @@
   }
 
   // "continues" is false right after "=", when a digit starts a new calculation.
-  // "prefix" stands before the input, e.g. "p = " in a formula.
-  function drawInput(line, { units, cursor: cursorPosition, continues, prefix }) {
+  // "prefix" stands before the input, e.g. "p = " in a formula. "ansText" is the value that
+  // Ans stands for.
+  function drawInput(line, { units, cursor: cursorPosition, continues, prefix, ansText }) {
     const roles = powerRoles(units);
-    const elements = unitElements(units);
+    const elements = unitElements(units, ansText);
     const cursor = createCursor();
     // Inside an exponent, the next digit is raised too.
     if (continues && cursorPosition > 0 && roles[cursorPosition - 1] !== '') {
@@ -330,11 +497,11 @@
   }
 
   // Makes a long result smaller, and breaks it into lines if it is still too long.
-  function fitText(element) {
+  function fitText(element, smallest = SMALLEST_RESULT_PIXELS) {
     element.style.fontSize = '';
     element.classList.remove('wrap');
     let size = parseFloat(getComputedStyle(element).fontSize);
-    while (element.scrollWidth > element.clientWidth && size > SMALLEST_RESULT_PIXELS) {
+    while (element.scrollWidth > element.clientWidth && size > smallest) {
       size -= 2;
       element.style.fontSize = `${size}px`;
     }
@@ -368,6 +535,8 @@
    */
   function createDisplay(elements, onAction) {
     let announced = '';
+    // The variable of a formula that was announced last, e.g. "b = ".
+    let askedFor = '';
 
     // A tap moves the cursor beside the tapped unit, or to the start or end.
     function placeCursor(event) {
@@ -380,10 +549,17 @@
           position += 1;
         }
         onAction('setCursor', position);
-      } else if (units.length > 0 && event.clientX < units[0].getBoundingClientRect().left) {
-        onAction('setCursor', 0);
       } else {
-        onAction('setCursor', units.length);
+        // Between or beside the units: before the first one whose middle is right of the tap.
+        const next = [...units].find((other) => {
+          const box = other.getBoundingClientRect();
+          return event.clientX < box.left + box.width / 2;
+        });
+        let position = units.length;
+        if (next !== undefined) {
+          position = Number(next.dataset.index);
+        }
+        onAction('setCursor', position);
       }
     }
 
@@ -399,7 +575,8 @@
 
     // The variable asked for, e.g. "p = ", or nothing.
     function variablePrefix(formula) {
-      if (formula === null) {
+      // After the last value no variable is asked for.
+      if (formula === null || formula.results !== null) {
         return '';
       }
       return resultName(formula.variables[formula.index]);
@@ -413,6 +590,7 @@
         cursor: screenData.cursor,
         continues: screenData.result.kind !== 'final',
         prefix,
+        ansText: screenData.inputAns,
       });
       const drawn = [...elements.input.querySelectorAll('.unit')];
       let spoken = drawn.map((unit) => unit.dataset.spoken || unit.textContent).join(' ');
@@ -436,10 +614,11 @@
       drawNamedResult(elements.result, last, true);
       elements.result.className = 'result final';
       elements.result.classList.toggle('two', results.length > 1);
-      fitText(elements.input);
+      // The input line has only one line, so it may become as small as the formula above it.
+      fitText(elements.input, SMALLEST_FORMULA_PIXELS);
       fitText(elements.result);
-      const spoken = results.map(({ symbol, text }) => `${resultName(symbol)}${text}`);
-      announce(spoken.join('; '));
+      const lines = [elements.input.textContent, elements.result.textContent];
+      announce(lines.filter((line) => line !== '').join('; '));
     }
 
     // The formula above the input line, scrolled to the variable asked for.
@@ -489,6 +668,17 @@
       }
     }
 
+    // Tells screen readers which value of a formula is asked for next, e.g. "b = ".
+    function announceVariable(formula) {
+      const prefix = variablePrefix(formula);
+      if (prefix !== askedFor) {
+        askedFor = prefix;
+        if (prefix !== '') {
+          announce(prefix);
+        }
+      }
+    }
+
     elements.input.addEventListener('click', placeCursor);
 
     /** @param {object} screenData what to show, see buildScreenData in app.js */
@@ -499,19 +689,23 @@
       // Results may have made the input line smaller.
       elements.input.style.fontSize = '';
       elements.input.classList.remove('wrap');
-      if (formula !== null && formula.results !== null) {
+      if (formula !== null && formula.results !== null && result.kind !== 'error') {
         renderFormulaResults(formula.results);
       } else {
         renderInput(screenData);
         renderResult(result);
       }
+      announceVariable(formula);
     }
 
     return { render };
   }
 
   ui.unitText = unitText;
+  ui.createCaret = createCaret;
   ui.drawUnits = drawUnits;
   ui.drawValue = drawValue;
+  ui.valueElement = valueElement;
+  ui.touchesNeighbour = touchesNeighbour;
   ui.createDisplay = createDisplay;
 })();

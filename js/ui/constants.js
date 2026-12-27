@@ -88,7 +88,7 @@
     }
 
     function choose(id) {
-      view.close();
+      view.close({ chosen: true });
       onChoose(id);
     }
 

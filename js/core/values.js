@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Task: the number type of the calculator (a plain object { re, im }, sometimes with
- * an exact fraction, see fractions.js), the rules that remove rounding noise, and the
- * error type of the core.
+ * an exact fraction, see fractions.js, and with marks for the form in which it is shown),
+ * the rules that remove rounding noise, and the error type of the core.
  * Not here: no user interface, no stored data, no texts for users.
  */
 (function () {
@@ -18,6 +18,8 @@
   const PART_NOISE_LIMIT = 1e-14;
   // A sum that is smaller than this fraction of its largest term is rounding noise.
   const SUM_NOISE_LIMIT = 4 * Number.EPSILON;
+  // How a value is shown: as a fraction, as a mixed number, or in degrees, minutes and seconds.
+  const FORM_MARKS = ['fraction', 'mixed', 'sexagesimal'];
 
   /**
    * An input that cannot be calculated. "code" names the reason, "detail" the symbol or
@@ -44,15 +46,17 @@
 
   /**
    * @param {object} value
-   * @returns {object} a copy with the exact fraction, if it has one
+   * @returns {object} a copy with the exact fraction and the marks of its form, if it has them
    */
   function copyValue(value) {
     const copy = makeValue(value.re, value.im);
     if (value.exact !== undefined) {
       copy.exact = value.exact;
     }
-    if (value.fraction) {
-      copy.fraction = true;
+    for (const mark of FORM_MARKS) {
+      if (value[mark]) {
+        copy[mark] = true;
+      }
     }
     return copy;
   }
