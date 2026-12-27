@@ -53,7 +53,14 @@ Example: the key **7**.
    in the ui, everything else goes to `onAction`. In HEX a digit becomes the unit `h7`.
 3. `app.js`: `ACTIONS.insert` is `store.insert`.
 4. `state/store.js`: `state.input.insert()` returns the new input, then the store reports the
-   change.
+   change. The unit of a function key (it ends with `(`) goes through `state.input.wrapValue()`
+   instead: the function is put around the value left of the cursor, and without a value nothing
+   changes. The marks `²`, `³`, `⁻¹` and `!` go through `state.input.markValue()`, which puts
+   that value into brackets first if it has a sign or is more than one number. The keys `ₐ√x`,
+   `ₐlog x` and `aˣ` have the action `ask`: `store.ask()` takes the value as x and opens a
+   question for a (`state.input.askFor()`). Until `=` takes it, the input of the store holds
+   only what is typed for a, and `state.input.withAnswer()` gives the whole input for the
+   preview and the display.
 5. `app.js`, `render()`: `screen.showLanguage()` (does nothing unless the language changed). Then
    `buildScreenData()` gets the state, calls `core.calculate()` for the preview and turns all
    numbers into text with `core.format()`.
@@ -211,6 +218,9 @@ page, the two messages and this Escape are the contract between `js/ui` and
 A key that works only in HEX, only outside of it or only in ENG gets `base: 'hex'`,
 `base: 'decimal'` or `base: 'eng'`. A function with two values is written between them, like
 `nCr`: there is no sign that separates values in a bracket.
+
+A key whose unit ends with `(`, such as `sin(`, is a function key by that alone: it takes the
+value before it, and its explanation says so. In `KEY_CHECKS` the value therefore comes first.
 
 ## A new formula
 

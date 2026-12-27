@@ -3,7 +3,8 @@
  * Copyright (C) 2026 Andreas Untergasser
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Task: editing the input, the keys "°′″" and ⇄, Ans after "=", variables, memory, history
+ * Task: editing the input, the keys that take the value before them, the brackets of a
+ * complex number, the keys "°′″" and ⇄, Ans after "=", variables, memory, history
  * with its angle mode, settings, the values of a formula, formulas of the user, exact
  * fractions and the marks of a value, and starting with defaults if the storage is broken or
  * blocked. Run with: node --test
@@ -51,8 +52,15 @@ function typed(units, store = newStore()) {
   return store;
 }
 
+// A store whose input line holds these units, as after an entry of the history was taken.
+function loaded(units) {
+  const store = newStore();
+  store.loadInput(units);
+  return store;
+}
+
 test('insert, delete and move the cursor', () => {
-  const store = typed(['sin(', '3', '0', ')']);
+  const store = typed(['3', '0', 'sin(']);
   assert.equal(line(store), 'sin(30)|');
   store.moveCursor(-2);
   assert.equal(line(store), 'sin(3|0)');
@@ -94,11 +102,15 @@ test('after "=" a digit starts anew and an operator goes on with Ans', () => {
     store.insert(unit);
     assert.equal(line(store), `Ans${unit}|`);
   }
-  for (const unit of ['sin(', 'π', '(', 'Ans', 'A']) {
+  for (const unit of ['π', '(', 'Ans', 'A']) {
     store = evaluated();
     store.insert(unit);
     assert.equal(line(store), `${unit}|`);
   }
+  // A function key goes on with the result too: its function goes around it.
+  store = evaluated();
+  store.insert('sin(');
+  assert.equal(line(store), 'sin(Ans)|');
   store = evaluated();
   store.deleteBackward();
   assert.equal(line(store), '2+|', 'DEL edits the last input');
@@ -139,12 +151,213 @@ test('± changes the sign of the value left of the cursor', () => {
     [['2', 'ₐlog', '2', '⁄', '1', '⁄', '3'], '2ₐlog2⁄1⁄−3|'],
   ];
   for (const [units, expected] of cases) {
-    const store = typed(units);
+    const store = loaded(units);
     store.toggleSign();
     assert.equal(line(store), expected, units.join(''));
     store.toggleSign();
     assert.equal(line(store), `${units.join('')}|`, `twice: ${units.join('')}`);
   }
+});
+
+test('a function key puts its function around the value left of the cursor', () => {
+  const cases = [
+    [['5', '√('], '√(5)|'],
+    [['2', '+', '3', '√('], '2+√(3)|'],
+    [['(', '2', '+', '3', ')', '√('], '√(2+3)|'],
+    [['3', '0', 'cos(', 'sin('], 'sin(cos(30))|'],
+    [['2', 'π', 'sin('], 'sin(2π)|'],
+    [['5', '²', '√('], '√(5²)|'],
+    [['3', '⏨^('], '⏨^(3)|'],
+    // The sign belongs to the value, a minus between two values does not.
+    [['−', '5', '√('], '√(−5)|'],
+    [['2', '−', '5', '√('], '2−√(5)|'],
+    [['2', '×', '−', '5', '√('], '2×√(−5)|'],
+    // A typed fraction, a mixed number and a polar number are one value.
+    [['1', '⁄', '2', 'sin('], 'sin(1⁄2)|'],
+    [['2', '⁄', '1', '⁄', '3', '√('], '√(2⁄1⁄3)|'],
+    [['2', '^', '1', '⁄', '2', '√('], '2^1⁄√(2)|'],
+    [['5', '∠', '3', '0', 'abs('], 'abs(5∠30)|'],
+  ];
+  for (const [units, expected] of cases) {
+    assert.equal(line(typed(units)), expected, units.join(' '));
+  }
+  const signed = typed(['5']);
+  signed.toggleSign();
+  signed.insert('√(');
+  assert.equal(line(signed), '√(−5)|', 'the sign of "±" belongs to the value');
+  const middle = typed(['2', '+', '3']);
+  middle.moveCursor(-2);
+  middle.insert('sin(');
+  assert.equal(line(middle), 'sin(2)|+3', 'the value left of the cursor');
+});
+
+test('without a value left of the cursor a function key does nothing', () => {
+  for (const units of [[], ['2', '+'], ['('], ['2', '×', '(']]) {
+    const store = typed(units);
+    let changes = 0;
+    store.subscribe(() => {
+      changes += 1;
+    });
+    for (const unit of ['sin(', '√(']) {
+      store.insert(unit);
+      assert.equal(line(store), `${units.join('')}|`, `${units.join('')} and ${unit}`);
+    }
+    for (const unit of ['ˣ√', 'ₐlog', '^']) {
+      store.ask(unit);
+      assert.equal(line(store), `${units.join('')}|`, `${units.join('')} and ${unit}`);
+      assert.equal(store.getState().question, null);
+    }
+    assert.equal(changes, 0, 'the subscribers hear nothing');
+  }
+});
+
+test('a complex number gets brackets when its i is typed', () => {
+  const cases = [
+    [['3', '+', '4', 'i'], '(3+4i)|'],
+    [['3', '−', 'i'], '(3−i)|'],
+    [['−', '3', '+', '4', 'i'], '(−3+4i)|'],
+    [['1', '⁄', '2', '+', '4', 'i'], '(1⁄2+4i)|'],
+    [['2', 'E', '3', '+', '4', 'i'], '(2E3+4i)|'],
+    [['A', '+', 'B', 'i'], '(A+Bi)|'],
+    // The two parts stay together, whatever stands before them.
+    [['2', '×', '3', '+', '4', 'i'], '2×(3+4i)|'],
+    [['5', '−', '3', '+', '4', 'i'], '5−(3+4i)|'],
+    // None without a real part, in brackets of the user and behind another value.
+    [['4', 'i'], '4i|'],
+    [['−', 'i'], '−i|'],
+    [['2', 'E', '+', '4', 'i'], '2E+4i|'],
+    [['(', '3', '+', '4', 'i'], '(3+4i|'],
+    [['2', 'π', '+', '4', 'i'], '2π+4i|'],
+  ];
+  for (const [units, expected] of cases) {
+    assert.equal(line(typed(units)), expected, units.join(' '));
+  }
+  // What follows takes the whole number.
+  assert.equal(line(typed(['3', '+', '4', 'i', '²'])), '(3+4i)²|');
+  assert.equal(line(typed(['3', '+', '4', 'i', 'abs('])), 'abs(3+4i)|');
+  // After "=" the result is the real part.
+  const evaluated = typed(['5']);
+  evaluated.acceptResult({ re: 5, im: 0 });
+  typed(['+', '4', 'i'], evaluated);
+  assert.equal(line(evaluated), '(Ans+4i)|');
+});
+
+test('the keys of the root, the logarithm and the power take x and ask for a', () => {
+  const store = typed(['1', '+', '8']);
+  store.ask('ₐlog');
+  const question = { unit: 'ₐlog', before: ['1', '+'], value: ['8'], after: [] };
+  assert.deepEqual(store.getState().question, question);
+  assert.equal(line(store), '|', 'the input holds what is typed for a');
+  assert.deepEqual(state.input.withAnswer(question, []).units, ['1', '+', 'ₐlog', '8']);
+  typed(['2'], store);
+  assert.equal(line(store), '2|');
+  assert.deepEqual(state.input.withAnswer(question, ['2']), {
+    units: ['1', '+', '2', 'ₐlog', '8'], start: 2, sign: 3, cursor: 5,
+  });
+  // A question inside a question does nothing.
+  store.ask('ˣ√');
+  store.ask('^');
+  assert.equal(store.getState().question.unit, 'ₐlog');
+  assert.equal(line(store), '2|');
+  store.answerQuestion();
+  assert.equal(store.getState().question, null);
+  assert.equal(line(store), '1+2ₐlog8|', 'typing goes on behind x');
+  // The power: the value before the key is x too, and a, the base, is asked for.
+  const power = typed(['3', '×', '1', '0']);
+  power.ask('^');
+  const asked = { unit: '^', before: ['3', '×'], value: ['1', '0'], after: [] };
+  assert.deepEqual(power.getState().question, asked);
+  assert.deepEqual(state.input.withAnswer(asked, []).units, ['3', '×', '^', '1', '0']);
+  typed(['2'], power);
+  power.answerQuestion();
+  assert.equal(line(power), '3×2^10|');
+  // More than one number, name or bracket gets brackets, on both sides of the sign.
+  const sums = typed(['1', '⁄', '2']);
+  sums.ask('ₐlog');
+  typed(['1', '+', '1'], sums);
+  sums.answerQuestion();
+  assert.equal(line(sums), '(1+1)ₐlog(1⁄2)|');
+  // A sign belongs to its value: x keeps it, a gets brackets with it.
+  const signed = typed(['−', '8']);
+  signed.ask('ˣ√');
+  typed(['3'], signed);
+  signed.answerQuestion();
+  assert.equal(line(signed), '3ˣ√−8|');
+  const negative = typed(['−', '3']);
+  negative.ask('^');
+  typed(['−', '2'], negative);
+  negative.answerQuestion();
+  assert.equal(line(negative), '(−2)^−3|');
+  // A function key works on what is typed for a.
+  const root = typed(['8']);
+  root.ask('ₐlog');
+  typed(['4', '√('], root);
+  root.answerQuestion();
+  assert.equal(line(root), '√(4)ₐlog8|');
+  // Without a typed value "=" does nothing, and DEL takes the question back.
+  const empty = typed(['2', '×', '8']);
+  empty.ask('ˣ√');
+  empty.answerQuestion();
+  assert.equal(empty.getState().question.unit, 'ˣ√');
+  empty.deleteBackward();
+  assert.equal(empty.getState().question, null);
+  assert.equal(line(empty), '2×8|');
+  // After "=" x is the result.
+  const evaluated = typed(['8']);
+  evaluated.acceptResult({ re: 8, im: 0 });
+  evaluated.ask('ₐlog');
+  typed(['2'], evaluated);
+  evaluated.answerQuestion();
+  assert.equal(line(evaluated), '2ₐlogAns|');
+  // AC and an entry of the history end the question.
+  const cleared = typed(['8']);
+  cleared.ask('^');
+  cleared.clearInput();
+  assert.equal(cleared.getState().question, null);
+  assert.equal(line(cleared), '|');
+  const loaded = typed(['8']);
+  loaded.ask('ₐlog');
+  loaded.loadInput(['7']);
+  assert.equal(loaded.getState().question, null);
+  assert.equal(line(loaded), '7|');
+});
+
+test('a sign belongs to its value: the marks of x², x³, 1/x and n! and a typed "^"', () => {
+  const cases = [
+    [['5', '²'], '5²|'],
+    [['−', '2', '²'], '(−2)²|'],
+    [['0', '−', '2', '²'], '0−2²|'],
+    [['2', '×', '−', '3', '³'], '2×(−3)³|'],
+    [['−', '4', '⁻¹'], '(−4)⁻¹|'],
+    [['−', '5', '!'], '(−5)!|'],
+    // The value is the same as for the function keys: 2π, a fraction, a complex number.
+    [['2', 'π', '²'], '(2π)²|'],
+    [['2', '⁄', '3', '²'], '(2⁄3)²|'],
+    [['3', '+', '4', 'i', '²'], '(3+4i)²|'],
+    [['(', '2', '+', '3', ')', '²'], '(2+3)²|'],
+    [['5', '²', '²'], '5²²|'],
+    // Without a value the key does nothing.
+    [['²'], '|'],
+    [['2', '+', '!'], '2+|'],
+    // "^" of the computer keyboard is written as typed; only a sign takes its value along.
+    [['2', '^', '1', '0'], '2^10|'],
+    [['−', '2', '^', '2'], '(−2)^2|'],
+    [['2', '^', '−', '3'], '2^−3|'],
+    [['2', '×', '−', '3', '^', '2'], '2×(−3)^2|'],
+    [['−', '2', 'π', '^', '2'], '−2π^2|'],
+    [['2', '^', '3', '^', '2'], '2^3^2|'],
+  ];
+  for (const [units, expected] of cases) {
+    assert.equal(line(typed(units)), expected, units.join(' '));
+  }
+  const signed = typed(['2']);
+  signed.toggleSign();
+  signed.insert('²');
+  assert.equal(line(signed), '(−2)²|', 'the sign of "±" belongs to the value');
+  // "±" after the mark changes the sign of all of it: −3² is −(3²).
+  const squared = typed(['3', '²']);
+  squared.toggleSign();
+  assert.equal(line(squared), '−3²|');
 });
 
 test('the input has a maximum length', () => {
@@ -200,7 +413,7 @@ test('the key "°′″" writes the marks in turn, and changes the mark before i
 });
 
 test('the key "DRG" writes deg, rad and gon in turn', () => {
-  const store = typed(['sin(', '3', '0']);
+  const store = loaded(['sin(', '3', '0']);
   store.insertAngleUnit();
   assert.equal(line(store), 'sin(30deg|');
   store.insertAngleUnit();
@@ -279,7 +492,7 @@ test('⇄ counts its presses until the input changes', () => {
 
 test('a history entry keeps the angle mode of its calculation', () => {
   const storage = memoryStorage();
-  const store = typed(['sin(', '3', '0'], newStore(storage));
+  const store = typed(['3', '0', 'sin('], newStore(storage));
   store.acceptResult({ re: 0.5, im: 0 });
   store.setSetting('angleMode', 'GON');
   store.acceptResult({ re: 0.45, im: 0 });
@@ -506,6 +719,7 @@ const DEFAULTS = {
   ansBefore: null,
   formula: null,
   draftingFormula: false,
+  question: null,
   error: null,
   ans: { re: 0, im: 0, exact: '0' },
   memory: { re: 0, im: 0, exact: '0' },

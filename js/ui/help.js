@@ -37,6 +37,7 @@
     tabPhysics: 'physics',
     tabChemistry: 'chemistry',
     tabBiology: 'biology',
+    tabUnits: 'units',
     tabOwn: 'own',
   };
 
@@ -105,6 +106,25 @@
     return [createElement('p', 'help-example', `${title}: `, input, ' = ', result)];
   }
 
+  // True for a key that puts its function around the value before it, such as "sin".
+  function isFunctionKey(keyId) {
+    const keys = Object.values(ui.keys.pages).flat();
+    const key = keys.find((entry) => entry.id === keyId);
+    if (key === undefined || key.action[0] !== 'insert') {
+      return false;
+    }
+    const unit = key.action[1];
+    return unit.endsWith('(') && unit !== '(';
+  }
+
+  // "Type the value first, then the key" for a function key, or nothing.
+  function orderLine(keyId) {
+    if (!isFunctionKey(keyId)) {
+      return [];
+    }
+    return [createElement('p', 'help-text', ui.texts.help.valueFirst)];
+  }
+
   // The value or setting a key is about, as it is now; or null.
   function currentText(keyId, screenData) {
     const values = ui.texts.settings.values;
@@ -142,13 +162,14 @@
     return [createElement('p', 'help-now', `${ui.texts.help.now}: `, value)];
   }
 
-  // Heading, text, drawing, example and current value of a key.
+  // Heading, text, the order of typing, drawing, example and current value of a key.
   function keyContent(keyId, screenData) {
     const help = ui.texts.help;
     return [
       createElement('h2', 'help-title', titleOf(keyId)),
       // A new key without a text shows its name only.
       createElement('p', 'help-text', keepFormulasTogether(help.keys[textId(keyId)] ?? '')),
+      ...orderLine(keyId),
       ...ui.drawingFor(keyId, help.triangle),
       ...exampleLine(keyId, screenData.angleMode),
       ...currentLine(keyId, screenData),

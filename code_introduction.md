@@ -112,7 +112,7 @@ Everything that has to stay from one click to the next is held by the **store** 
 
 | Name | Content |
 |---|---|
-| `units` | the input, one **unit** per key, e.g. `["2", "×", "sin(", "3", "0"]` |
+| `units` | the input, one **unit** per key, e.g. `["2", "×", "sin(", "3", "0", ")"]` |
 | `cursor` | how many units are left of the cursor |
 | `justEvaluated` | whether `=` was just pressed |
 | `error` | the last error, until the next change |
@@ -127,16 +127,24 @@ Everything that has to stay from one click to the next is held by the **store** 
 | `ansBefore` | what `Ans` was before the last `=`, so that the display can still show it |
 | `formula` | the values entered for a formula, or `null` |
 | `draftingFormula` | whether a new formula is being typed |
+| `question` | while the key `ₐ√x`, `ₐlog x` or `aˣ` asks for its value a: the rest of the input, else `null` |
 | `formulas` | the formulas of the user, the one used last first |
 
 `sin(` is **one** unit. That is why **DEL** deletes it at once. `js/state/input.js` holds the
 functions that change only the input, for example `insert(input, unit)`. They do not change the old
 value but return a new one.
 
+First the value, then the key: a function key does not write its unit at the cursor.
+`wrapValue(input, unit)` puts it around the value left of the cursor, so `3`, `0` and **sin** give
+`sin(30)`, and without a value there nothing happens. The keys `x²`, `x³`, `1/x` and `n!` write
+their mark behind that value (`markValue`), and the keys `ₐ√x`, `ₐlog x` and `aˣ` take it as x and
+ask for a (`askFor`). A sign belongs to its value: `2`, `±` and `x²` give `(−2)²`. The key `i`
+puts a complex number such as `3+4i` into brackets (`bracketComplex`).
+
 All of this is saved in the browser after every change (`localStorage`), as JSON text, like
 `json.dumps` in Python, except what belongs to the current input: `units`, `cursor`,
 `justEvaluated`, `error`, `formPresses`, `engShift`, `showFactors`, `calculations`, `ansBefore`,
-`formula` and `draftingFormula`. If the
+`formula`, `draftingFormula` and `question`. If the
 storage is blocked or broken, Geckulator starts with the start values. The tab ⚙ can put the
 settings back to these values (`resetSettings()`), or delete everything that was saved after
 asking (`resetAll()`).
@@ -151,7 +159,7 @@ click on 7
     └── screen.js: press(key) → handle("insert", "7")
         └── app.js: ACTIONS.insert("7")
             └── store.js: insert("7")
-                ├── input.js: insert()   new input with cursor
+                ├── input.js: insert()   new input with cursor; for "sin(" it is wrapValue()
                 └── notify()             calls render() in app.js
                     ├── screen.js: showLanguage()   does nothing unless the language changed
                     ├── buildScreenData()   gets the state, writes the numbers as texts
@@ -517,7 +525,7 @@ think: what will happen? The inputs are typed on the computer keyboard, ⏎ is t
 | `js/core/values.js` | `const SUM_NOISE_LIMIT = 4 * Number.EPSILON;` | `const SUM_NOISE_LIMIT = 0;` | `2^0.5*2^0.5-2` ⏎ | `4.4408920985×10⁻¹⁶` instead of `0`. Now you see the rounding noise of √2 × √2 (`2^0.5` is √2). |
 | `js/core/translate.js` | `if (right.percentOf !== null) {` | `if (false) {` | `200+10%` ⏎ | `200.1` instead of `220`. Without this line `%` is only "divided by 100". |
 | `js/ui/texts.js` | `decimalMark: '.',` (the first one, in `english`) | `decimalMark: ',',` | `1/4` ⏎ | `0,25`, and the key `.` now shows `,`. The mark belongs to the language. |
-| `js/core/evaluate.js` | `['ten', makeValue(10)],` | `['ten', makeValue(2)],` | `10ˣ`, `3` ⏎ | `8`, although `10^(3` is written above. Display and calculation are separate. |
+| `js/core/evaluate.js` | `['ten', makeValue(10)],` | `['ten', makeValue(2)],` | `3`, the key `10ˣ`, ⏎ | `8`, although `10^(3)` is written above. Display and calculation are separate. |
 | `js/core/check.js` | `'two', 'Ans',` | `'two',` | `2+3` ⏎ `+1` ⏎ | `Not allowed`. After `=` the `+` goes on with `Ans`, which is not on the list any more. |
 | `js/core/functions.js` | `const MAX_FACTORIAL = 170;` | `const MAX_FACTORIAL = 10;` | `10!` ⏎, `11!` ⏎ | `3628800`, then `Result is too large`. |
 | `js/state/storage.js` | `const MAX_HISTORY = 50;` | `const MAX_HISTORY = 2;` | `1+1` ⏎, `2+2` ⏎, `3+3` ⏎, then the key **History** | Only `= 6` and `= 4` are left. |
@@ -567,9 +575,10 @@ And in `js/ui/texts.js`, under `keyNames` of every language, its name for screen
       nearest: '取整',                      // chinese
 ```
 
-Drag the middle field to the right, press `near` and type `2.5` ⏎: you get `3`, with `-2.5` you
-get `-2`, with `2.4+3.6i` you get `2+4i`. Why does `-2.5` become `-2` and not `-3`? And how would
-you change that?
+Type `2.5`, drag the middle field to the right and press `near`: the input reads `near(2.5)` and
+the result is `3`. With `-2.5` you get `-2`, with `2.4+3.6i` you get `2+4i`. The key needs no code
+for "first the value": every unit that ends with `(` is put around the value before it. Why does
+`-2.5` become `-2` and not `-3`? And how would you change that?
 
 If nothing works any more, press F12: the console shows the line with the error. Often a comma or a
 bracket is missing. At the end run `node --test`. The browser test additionally reports that the new

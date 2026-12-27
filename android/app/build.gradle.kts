@@ -4,12 +4,14 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Task: builds the app that shows the web app from files inside the APK. Every build copies
- * the web files and the launcher icon from the folder above into the build folder, and the
- * version name is the one of ../package.json.
- * Not here: copies of web files or icons (they exist only in the build folder), the service
- * worker (the app needs no offline copy), signing for release.
+ * the web files and the logo for the launcher icon from the folder above into the build
+ * folder, and the version name is the one of ../package.json.
+ * Not here: copies of web files or of the logo (they exist only in the build folder), the
+ * shape of the launcher icon (res/mipmap-anydpi-v26/ic_launcher.xml), the service worker
+ * (the app needs no offline copy), signing for release.
  */
 import groovy.json.JsonSlurper
+import javax.imageio.ImageIO
 import javax.inject.Inject
 
 plugins {
@@ -30,6 +32,7 @@ android {
 
   defaultConfig {
     applicationId = "com.geckulator.app"
+    // Android 8.0. Older versions know no adaptive icon and would need a PNG as icon.
     minSdk = 26
     targetSdk = 36
     versionCode = 1
@@ -49,7 +52,7 @@ dependencies {
   implementation("androidx.core:core:1.18.0")
 }
 
-// Every kind of build (debug, release) gets its own copy of the web app and of the icon.
+// Every kind of build (debug, release) gets its own copy of the web app and of the logo.
 androidComponents {
   onVariants(selector().all()) { variant ->
     val kind = capitalized(variant.name)
@@ -62,11 +65,11 @@ androidComponents {
     val assets = checkNotNull(variant.sources.assets) { "The build has no assets" }
     assets.addGeneratedSourceDirectory(copyWebApp, CopyWebAppTask::outputDirectory)
 
-    val copyLauncherIcon = tasks.register<CopyLauncherIconTask>("copy${kind}LauncherIcon") {
-      icon.set(webAppDir.file("icons/icon-192.png"))
+    val copyLauncherLogo = tasks.register<CopyLauncherLogoTask>("copy${kind}LauncherLogo") {
+      logo.set(webAppDir.file("icons/icon-512.png"))
     }
     val resources = checkNotNull(variant.sources.res) { "The build has no resources" }
-    resources.addGeneratedSourceDirectory(copyLauncherIcon, CopyLauncherIconTask::outputDirectory)
+    resources.addGeneratedSourceDirectory(copyLauncherLogo, CopyLauncherLogoTask::outputDirectory)
   }
 }
 
@@ -115,14 +118,16 @@ abstract class CopyWebAppTask : DefaultTask() {
 }
 
 /**
- * Copies the icon of the web app into a folder that the build puts into the APK as
- * resources, under the name that AndroidManifest.xml asks for: @mipmap/ic_launcher.
+ * Makes what the launcher icon (res/mipmap-anydpi-v26/ic_launcher.xml) takes from the web
+ * app, in a folder that the build puts into the APK as resources: the logo as
+ * @drawable/launcher_logo, and the colour of its background as @color/launcher_background.
+ * So the icon always fits the logo of the web app.
  */
-abstract class CopyLauncherIconTask : DefaultTask() {
-  // The icon with 192 pixels: the size of a launcher icon on the densest screens (xxxhdpi).
+abstract class CopyLauncherLogoTask : DefaultTask() {
+  // The logo with 512 pixels: more than a launcher icon needs on the densest screens.
   @get:InputFile
   @get:PathSensitive(PathSensitivity.NONE)
-  abstract val icon: RegularFileProperty
+  abstract val logo: RegularFileProperty
 
   // Set by the Android Gradle Plugin to a folder inside app/build.
   @get:OutputDirectory
@@ -133,12 +138,34 @@ abstract class CopyLauncherIconTask : DefaultTask() {
 
   @TaskAction
   fun copy() {
-    val source = icon
-    val target = outputDirectory.dir("mipmap-xxxhdpi")
+    val source = logo
+    // "nodpi": Android does not resize the picture for the screen, the icon does that.
+    val target = outputDirectory.dir("drawable-nodpi")
     fileOperations.sync {
       from(source)
       into(target)
-      rename { "ic_launcher.png" }
+      rename { "launcher_logo.png" }
     }
+    writeBackgroundColour()
+  }
+
+  // The background of the logo has one colour, so the pixel in its corner tells it. The
+  // icon shows this colour around the logo.
+  private fun writeBackgroundColour() {
+    val file = logo.get().asFile
+    val picture = checkNotNull(ImageIO.read(file)) { "$file is no picture" }
+    val corner = picture.getRGB(0, 0) and 0xffffff
+    val colour = String.format("#%06x", corner)
+    val folder = outputDirectory.dir("values").get().asFile
+    folder.mkdirs()
+    val lines = listOf(
+      "<?xml version=\"1.0\" encoding=\"utf-8\"?>",
+      "<!-- Written by the build (app/build.gradle.kts) from the logo of the web app. -->",
+      "<resources>",
+      "  <color name=\"launcher_background\">$colour</color>",
+      "</resources>",
+      "",
+    )
+    folder.resolve("launcher_background.xml").writeText(lines.joinToString("\n"))
   }
 }

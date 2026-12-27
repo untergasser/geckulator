@@ -11,7 +11,7 @@
 'use strict';
 
 // Must change whenever one of the files changes: node tools/update-version.js
-const VERSION = '0c303017c717';
+const VERSION = '4f79cde085d7';
 
 // All paths are relative, so the app can live in a subfolder.
 const FILES = [

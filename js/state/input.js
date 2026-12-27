@@ -6,6 +6,11 @@
  * Task: pure functions that change the input { units, cursor, justEvaluated }.
  * A unit is what one key inserts, e.g. "7", "+" or "sin(". The cursor is the
  * number of units left of it. "justEvaluated" is true right after "=".
+ * First the value, then the key: a function key puts its function around the value left of
+ * the cursor, the keys "x²", "x³", "1/x" and "n!" write their mark behind it, and the keys
+ * "ₐ√x", "ₐlog x" and "aˣ" take it as x and ask for a. A sign belongs to its value: where
+ * the input would read otherwise, the value gets brackets, as in (−2)². A complex number
+ * such as 3+4i gets brackets when its "i" is typed.
  * Not here: no calculation, no page, no storage.
  */
 (function () {
@@ -33,6 +38,21 @@
   // After one of these a whole number starts no mixed number: it is a part of another number
   // or the operand of a power, root or logarithm. Like readFraction in js/core/translate.js.
   const NOT_BEFORE_MIXED = [',', 'E', 'e', '^', 'ˣ√', 'ₐlog', '√', '∛', '³√', '⁄'];
+  // The units of the keys "ₐ√x", "ₐlog x" and "aˣ": they take the value left of the cursor
+  // as x, which stands behind their sign, and ask for a, which stands before it, see askFor.
+  const ASKING_OPERATORS = ['ˣ√', 'ₐlog', '^'];
+  // The sign of a power, as the computer keyboard types it.
+  const POWER_SIGN = '^';
+  // The marks of the keys "x²", "x³", "1/x" and "n!": they stand behind the value left of
+  // the cursor, see markValue.
+  const VALUE_MARKS = ['²', '³', '⁻¹', '!'];
+  // The imaginary unit: typing it puts a complex number into brackets, see bracketComplex.
+  const IMAGINARY_UNIT = 'i';
+  // A unit that stands for one value: a constant, a variable, the memory or Ans. The capital
+  // "E" is none: it starts the exponent of a number.
+  const NAME_PATTERN = /^(π|ℯ|Ans|[A-DF-Z]|const:.+)$/;
+  // The units of a plain number: digits, the comma and the digits of HEX.
+  const NUMBER_PART_PATTERN = /^([0-9,]|h[0-9A-F])$/;
 
   /** @returns {object} an input without units */
   function emptyInput() {
@@ -66,7 +86,11 @@
     }
     const units = [...input.units];
     units.splice(input.cursor, 0, unit);
-    return inputOf(units, input.cursor + 1);
+    const inserted = inputOf(units, input.cursor + 1);
+    if (unit === IMAGINARY_UNIT) {
+      return bracketComplex(inserted);
+    }
+    return inserted;
   }
 
   // The mark that follows "mark" in a number; after ″, and without a mark before, it is °.
@@ -309,6 +333,325 @@
     return inputOf(units, input.cursor + 1);
   }
 
+  // "start" or, if a sign stands directly before it, the position of that sign.
+  function withSign(units, start) {
+    if (isSign(units, start - 1)) {
+      return start - 1;
+    }
+    return start;
+  }
+
+  // If the number from "start" to "end" is the last part of a typed fraction such as 1⁄2 or of
+  // a mixed number such as 2⁄1⁄3: the start of all of it, else "start". As in readFraction of
+  // js/core/translate.js, only whole numbers make a fraction.
+  function findFractionStart(units, start, end) {
+    const mixed = findMixedStart(units, start);
+    if (mixed !== start) {
+      return mixed;
+    }
+    const bar = start - 1;
+    const numerator = findWholeNumber(units, bar);
+    const isWhole = units.slice(start, end).every((unit) => /^[0-9]$/.test(unit));
+    if (units[bar] !== '⁄' || numerator === bar || !isWhole) {
+      return start;
+    }
+    let before = numerator - 1;
+    while (units[before] === '−' || units[before] === '+') {
+      before -= 1;
+    }
+    if (NOT_BEFORE_MIXED.includes(units[before])) {
+      return start;
+    }
+    return numerator;
+  }
+
+  // The start of the value that ends at "end", for a key that comes after its value: what "±"
+  // would change, a typed fraction or a polar number such as 5∠30 as a whole, and its sign.
+  // "end" if no value ends there.
+  function findValueStart(units, end) {
+    const operand = findOperandStart(units, end);
+    if (operand === end) {
+      return end;
+    }
+    let start = withSign(units, findFractionStart(units, operand, end));
+    const angleSign = start - 1;
+    if (units[angleSign] === '∠') {
+      const length = findOperandStart(units, angleSign);
+      if (length < angleSign) {
+        start = withSign(units, findFractionStart(units, length, angleSign));
+      }
+    }
+    return start;
+  }
+
+  /**
+   * @param {string} unit a unit of the input
+   * @returns {boolean} true for the unit of a function key such as "sin(" or "√("
+   */
+  function isFunction(unit) {
+    return unit.endsWith('(') && unit !== '(';
+  }
+
+  // True if the units from "start" to "end" are one pair of plain brackets with its content.
+  function isBracketed(units, start, end) {
+    return units[start] === '(' && units[end - 1] === ')' &&
+      findOpening(units, end - 1) === start;
+  }
+
+  /**
+   * A function key: puts the function around the value left of the cursor, so 5 and "√("
+   * give √(5). After "=" the value is the result.
+   * @param {object} input the current input
+   * @param {string} unit the function with its bracket, e.g. "√("
+   * @returns {object|null} the new input; the same one if it is full; null if no value stands
+   *   left of the cursor: the key then does nothing
+   */
+  function wrapValue(input, unit) {
+    if (input.justEvaluated) {
+      return inputOf([unit, ANS_UNIT, ')']);
+    }
+    const { units, cursor } = input;
+    const start = findValueStart(units, cursor);
+    if (start === cursor) {
+      return null;
+    }
+    const wrapped = [...units];
+    if (isBracketed(units, start, cursor)) {
+      // The function takes over the brackets: (2+3) becomes √(2+3).
+      wrapped[start] = unit;
+      return inputOf(wrapped, cursor);
+    }
+    if (units.length + 2 > MAX_UNITS) {
+      return input;
+    }
+    wrapped.splice(cursor, 0, ')');
+    wrapped.splice(start, 0, unit);
+    return inputOf(wrapped, cursor + 2);
+  }
+
+  /**
+   * The keys "x²", "x³", "1/x" and "n!": writes their mark behind the value left of the
+   * cursor. A value that is more than one number, name or bracket, or that has a sign, gets
+   * brackets first, so that the mark stands for all of it: −2 becomes (−2)². After "=" the
+   * value is the result.
+   * @param {object} input the current input
+   * @param {string} unit the mark, e.g. "²"
+   * @returns {object|null} the new input; the same one if it is full; null if no value stands
+   *   left of the cursor: the key then does nothing
+   */
+  function markValue(input, unit) {
+    if (input.justEvaluated) {
+      return inputOf([ANS_UNIT, unit]);
+    }
+    const { units, cursor } = input;
+    const start = findValueStart(units, cursor);
+    if (start === cursor) {
+      return null;
+    }
+    const marked = [...units];
+    if (isPlainOperand(units.slice(start, cursor))) {
+      if (units.length >= MAX_UNITS) {
+        return input;
+      }
+      marked.splice(cursor, 0, unit);
+      return inputOf(marked, cursor + 1);
+    }
+    if (units.length + 3 > MAX_UNITS) {
+      return input;
+    }
+    marked.splice(cursor, 0, ')', unit);
+    marked.splice(start, 0, '(');
+    return inputOf(marked, cursor + 3);
+  }
+
+  // Start of the one number, name or bracket that ends at "end", with the marks behind it;
+  // "end" if none ends there. Unlike findOperandStart, 2π is no such operand: only its π.
+  function findPlainStart(units, end) {
+    let last = end;
+    while (last > 0 && POSTFIX_OPERATORS.includes(units[last - 1])) {
+      last -= 1;
+    }
+    if (last === 0) {
+      return end;
+    }
+    const unit = units[last - 1];
+    if (unit === ')') {
+      return findOpening(units, last - 1);
+    }
+    if (unit === IMAGINARY_UNIT) {
+      return last - 1;
+    }
+    const start = findSimpleStart(units, last);
+    if (start === last) {
+      return end;
+    }
+    return start;
+  }
+
+  /**
+   * The sign "^" as the computer keyboard types it: it is written as it is. Only a value
+   * with a sign directly before it gets brackets first, because the sign belongs to its
+   * value: −2 and "^" give (−2)^.
+   * @param {object} input the current input
+   * @returns {object} the new input; the same one if it is full
+   */
+  function insertPowerSign(input) {
+    const { units, cursor } = input;
+    const start = findPlainStart(units, cursor);
+    const hasSign = !input.justEvaluated && start < cursor && isSign(units, start - 1);
+    if (!hasSign) {
+      return insert(input, POWER_SIGN);
+    }
+    if (units.length + 3 > MAX_UNITS) {
+      return input;
+    }
+    const signed = [...units];
+    signed.splice(cursor, 0, ')', POWER_SIGN);
+    signed.splice(start - 1, 0, '(');
+    return inputOf(signed, cursor + 3);
+  }
+
+  // Start of the plain number or of the single name that ends at "end"; "end" if none does.
+  function findSimpleStart(units, end) {
+    if (end > 0 && NAME_PATTERN.test(units[end - 1])) {
+      return end - 1;
+    }
+    let start = end;
+    const exponent = findExponent(units, end);
+    if (exponent > 0) {
+      start = exponent;
+    }
+    while (start > 0 && NUMBER_PART_PATTERN.test(units[start - 1])) {
+      start -= 1;
+    }
+    return start;
+  }
+
+  // After the key "i": a complex number such as 3+4i or 3−i gets brackets, so that its real
+  // and its imaginary part stay together whatever stands around them: 2×(3+4i), (3+4i)².
+  // It gets none behind an opening bracket, where the user sets them, and none if another
+  // value stands directly before it, as in 2π+4i.
+  function bracketComplex(input) {
+    const { units, cursor } = input;
+    const imaginary = findSimpleStart(units, cursor - 1);
+    const operator = imaginary - 1;
+    if (units[operator] !== '+' && units[operator] !== '−') {
+      return input;
+    }
+    const simple = findSimpleStart(units, operator);
+    if (simple === operator) {
+      return input;
+    }
+    const start = withSign(units, findFractionStart(units, simple, operator));
+    const before = units[start - 1];
+    const isFree = before === undefined || BINARY_OPERATORS.includes(before);
+    if (!isFree || units.length + 2 > MAX_UNITS) {
+      return input;
+    }
+    const bracketed = [...units];
+    bracketed.splice(cursor, 0, ')');
+    bracketed.splice(start, 0, '(');
+    return inputOf(bracketed, cursor + 2);
+  }
+
+  /**
+   * The keys "ₐ√x", "ₐlog x" and "aˣ": the value left of the cursor is x, and the value a,
+   * which stands before the sign, is asked for. After "=" x is the result.
+   * @param {object} input the current input
+   * @param {string} unit "ˣ√", "ₐlog" or "^"
+   * @returns {object|null} the question { unit, before, value, after }: the units before x,
+   *   x itself and the units after the cursor; null if no value stands left of the cursor
+   */
+  function askFor(input, unit) {
+    if (input.justEvaluated) {
+      return { unit, before: [], value: [ANS_UNIT], after: [] };
+    }
+    const { units, cursor } = input;
+    const start = findValueStart(units, cursor);
+    if (start === cursor) {
+      return null;
+    }
+    return {
+      unit,
+      before: units.slice(0, start),
+      value: units.slice(start, cursor),
+      after: units.slice(cursor),
+    };
+  }
+
+  // True if the units are one operand of a power, root or logarithm as they stand: a number,
+  // a name or a bracket, with marks such as ² behind it. Everything else needs brackets there.
+  function isPlainOperand(units) {
+    let end = units.length;
+    while (end > 0 && POSTFIX_OPERATORS.includes(units[end - 1])) {
+      end -= 1;
+    }
+    if (end === 0) {
+      return false;
+    }
+    const last = units[end - 1];
+    if (last === ')') {
+      return findOpening(units, end - 1) === 0 && units[0].endsWith('(');
+    }
+    if (NAME_PATTERN.test(last) || last === IMAGINARY_UNIT) {
+      return end === 1;
+    }
+    return findSimpleStart(units, end) === 0;
+  }
+
+  // The units, in brackets unless they are one operand as they stand. "signed" allows a minus
+  // sign before the operand, as behind the sign of a power, root or logarithm.
+  function asOperand(units, signed) {
+    let rest = units;
+    if (signed && units[0] === '−') {
+      rest = units.slice(1);
+    }
+    if (isPlainOperand(rest)) {
+      return units;
+    }
+    return ['(', ...units, ')'];
+  }
+
+  // The units as an operand, or none if there are none yet.
+  function operandOf(units, signed) {
+    if (units.length === 0) {
+      return [];
+    }
+    return asOperand(units, signed);
+  }
+
+  /**
+   * The whole input of a question: what was typed for a, the sign and x, between the units
+   * before and after them.
+   * @param {object} question see askFor
+   * @param {string[]} answer the units typed for a, none if nothing is typed yet
+   * @returns {{units: string[], start: number, sign: number, cursor: number}} the units,
+   *   where a starts in them, the position of the sign, where a ends, and the position
+   *   behind x, where typing goes on
+   */
+  function withAnswer(question, answer) {
+    const typed = operandOf(answer, false);
+    const value = operandOf(question.value, true);
+    const start = question.before.length;
+    const sign = start + typed.length;
+    return {
+      units: [...question.before, ...typed, question.unit, ...value, ...question.after],
+      start,
+      sign,
+      cursor: sign + 1 + value.length,
+    };
+  }
+
+  /**
+   * The input as it was before the key that asked.
+   * @param {object} question see askFor
+   * @returns {object} the input without the question, with the cursor behind x
+   */
+  function withoutQuestion(question) {
+    const units = [...question.before, ...question.value, ...question.after];
+    return inputOf(units, question.before.length + question.value.length);
+  }
+
   /**
    * The input after a successful "=".
    * @param {object} input the current input
@@ -321,6 +664,9 @@
   state.MAX_UNITS = MAX_UNITS;
   state.ANS_UNIT = ANS_UNIT;
   state.CONTINUES_WITH_ANS = CONTINUES_WITH_ANS;
+  state.ASKING_OPERATORS = ASKING_OPERATORS;
+  state.POWER_SIGN = POWER_SIGN;
+  state.VALUE_MARKS = VALUE_MARKS;
   state.input = {
     emptyInput,
     inputOf,
@@ -331,6 +677,13 @@
     deleteForward,
     setCursor,
     toggleSign,
+    isFunction,
+    wrapValue,
+    markValue,
+    insertPowerSign,
+    askFor,
+    withAnswer,
+    withoutQuestion,
     markEvaluated,
   };
 })();

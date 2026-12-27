@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Task: holds the input, Ans, variables, memory, settings, history, the constants used
- * last, the formulas of the user and the entry of a formula, saves what has to stay, and
- * tells the subscribers about every change.
+ * last, the formulas of the user, the entry of a formula and the question of a root,
+ * logarithm or power for its value a, saves what has to stay, and tells the subscribers
+ * about every change.
  * Not here: no calculation (results come in from outside), no page.
  */
 (function () {
@@ -54,6 +55,9 @@
     let formula = null;
     // True while a new formula of the user is typed.
     let draftingFormula = false;
+    // While the key "ₐ√x", "ₐlog x" or "aˣ" asks for its value a: the rest of the input, see
+    // askFor in input.js. The input then holds only what is typed for a. Else null.
+    let question = null;
     const listeners = [];
 
     // Tells the subscribers about a change.
@@ -119,6 +123,19 @@
       return copy;
     }
 
+    // A copy, so that nothing outside can change the store.
+    function copyQuestion() {
+      if (question === null) {
+        return null;
+      }
+      return {
+        unit: question.unit,
+        before: [...question.before],
+        value: [...question.value],
+        after: [...question.after],
+      };
+    }
+
     // After a change of the data that stays: saves it and tells the subscribers.
     function changeData() {
       error = null;
@@ -128,7 +145,8 @@
 
     /**
      * @returns {object} a copy of everything, e.g. { units, cursor, ans, history, settings };
-     *   ansBefore is what Ans was before the last "=", or null if the input has changed
+     *   ansBefore is what Ans was before the last "=", or null if the input has changed;
+     *   while question is not null, units and cursor are what is typed for its value a
      */
     function getState() {
       const variables = {};
@@ -150,6 +168,7 @@
         ansBefore: ansBeforeCopy,
         formula: copyFormula(),
         draftingFormula,
+        question: copyQuestion(),
         formulas: data.formulas.map((entry) => ({ units: [...entry.units] })),
         error,
         ans: copyValue(data.ans),
@@ -166,18 +185,98 @@
       listeners.push(listener);
     }
 
-    /** @param {string} unit what a key inserts, e.g. "7" or "sin(" */
+    // A key that works on the value left of the cursor: "changed" is the input with its
+    // function around that value or its mark behind it, see wrapValue and markValue in
+    // input.js. Without a value there it is null, and the key does nothing.
+    function changeValue(changed) {
+      if (changed === null) {
+        return;
+      }
+      restartAfterResults(true);
+      // A full input comes back as it is.
+      const wasFull = changed === input;
+      changeInput(changed);
+      if (wasFull) {
+        showError({ code: 'tooLong' });
+      }
+    }
+
+    /**
+     * The keys "ₐ√x", "ₐlog x" and "aˣ": the value left of the cursor is x, and a is asked
+     * for. Without a value there, and inside a question, the key does nothing.
+     * @param {string} unit "ˣ√", "ₐlog" or "^"; other units are ignored
+     */
+    function ask(unit) {
+      if (question !== null || !state.ASKING_OPERATORS.includes(unit)) {
+        return;
+      }
+      const asked = state.input.askFor(input, unit);
+      if (asked === null) {
+        return;
+      }
+      restartAfterResults(true);
+      question = asked;
+      changeInput(state.input.emptyInput());
+    }
+
+    // The input with this unit at the cursor. Typed as a sign, "^" puts a value with a sign
+    // into brackets first.
+    function inserted(unit) {
+      if (unit === state.POWER_SIGN) {
+        return state.input.insertPowerSign(input);
+      }
+      return state.input.insert(input, unit);
+    }
+
+    /**
+     * @param {string} unit what a key inserts, e.g. "7"; a function such as "sin(" goes
+     *   around the value left of the cursor, and a mark such as "²" stands behind it
+     */
     function insert(unit) {
+      if (state.input.isFunction(unit)) {
+        changeValue(state.input.wrapValue(input, unit));
+        return;
+      }
+      if (state.VALUE_MARKS.includes(unit)) {
+        changeValue(state.input.markValue(input, unit));
+        return;
+      }
       restartAfterResults(state.CONTINUES_WITH_ANS.includes(unit));
       const full = isFull();
-      changeInput(state.input.insert(input, unit));
+      changeInput(inserted(unit));
       if (full) {
         showError({ code: 'tooLong' });
       }
     }
 
-    /** DEL: deletes the unit left of the cursor. */
+    /**
+     * "=" in a question: what was typed for a goes before the sign, and typing goes on
+     * behind x. Without a typed value nothing happens.
+     */
+    function answerQuestion() {
+      if (question === null || input.units.length === 0) {
+        return;
+      }
+      const whole = state.input.withAnswer(question, input.units);
+      if (whole.units.length > state.MAX_UNITS) {
+        showError({ code: 'tooLong' });
+        return;
+      }
+      question = null;
+      changeInput(state.input.inputOf(whole.units, whole.cursor));
+    }
+
+    /**
+     * DEL: deletes the unit left of the cursor. In a question without a typed value it
+     * takes the question back: the input is as before the key that asked.
+     */
     function deleteBackward() {
+      if (question !== null && input.units.length === 0) {
+        const before = state.input.withoutQuestion(question);
+        question = null;
+        changeInput(before);
+        return;
+      }
       changeInput(state.input.deleteBackward(input));
     }
 
@@ -289,6 +388,7 @@
 
     /** Empties the input line. */
     function clearInput() {
+      question = null;
       changeInput(state.input.emptyInput());
     }
 
@@ -298,6 +398,7 @@
      */
     function loadInput(units) {
       restartAfterResults();
+      question = null;
       changeInput(state.input.inputOf(units.slice(0, state.MAX_UNITS)));
     }
 
@@ -309,6 +410,7 @@
     function startFormula(id, count, details) {
       formula = state.formula.start(id, count, details);
       draftingFormula = false;
+      question = null;
       changeInput(state.input.emptyInput());
     }
 
@@ -316,6 +418,7 @@
     function startDraft() {
       formula = null;
       draftingFormula = true;
+      question = null;
       changeInput(state.input.emptyInput());
     }
 
@@ -373,6 +476,7 @@
     function endFormula() {
       formula = null;
       draftingFormula = false;
+      question = null;
       changeInput(state.input.emptyInput());
     }
 
@@ -487,6 +591,7 @@
       data = state.loadData(null, variableNames, constantIds);
       formula = null;
       draftingFormula = false;
+      question = null;
       changeInput(state.input.emptyInput());
     }
 
@@ -496,6 +601,8 @@
       insert,
       insertSexagesimal,
       insertAngleUnit,
+      ask,
+      answerQuestion,
       deleteBackward,
       deleteForward,
       setCursor,

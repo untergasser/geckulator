@@ -76,11 +76,12 @@
   }
 
   // In a formula, "=" confirms the value of a variable, and under the results it starts the
-  // formula again; in a new formula it saves it.
-  function showEqualsKey(formula, draftingFormula) {
+  // formula again; in a new formula it saves it. In the question of a root, logarithm or
+  // power it confirms the value typed for a.
+  function showEqualsKey(formula, draftingFormula, question) {
     const button = byId('keys-numbers').querySelector('[data-key="equals"]');
     let word = null;
-    if (formula !== null) {
+    if (formula !== null || question !== null) {
       word = 'enter';
     } else if (draftingFormula) {
       word = 'ok';
@@ -91,7 +92,7 @@
       label = ui.texts.keyLabels[word];
       name = ui.texts.keyNames[word];
     }
-    if (formula !== null && formula.results !== null) {
+    if (question === null && formula !== null && formula.results !== null) {
       name = ui.texts.keyNames.again;
     }
     button.textContent = label;
@@ -284,7 +285,7 @@
       views.guide.update(screenData.settings);
       pages.update(screenData);
       views.formulas.update(screenData.ownFormulas);
-      showEqualsKey(screenData.formula, screenData.draftingFormula);
+      showEqualsKey(screenData.formula, screenData.draftingFormula, screenData.question);
     }
 
     setupCursorButtons();

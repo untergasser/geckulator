@@ -14,13 +14,14 @@
   const ui = globalThis.Geckulator.ui;
 
   // The tabs: the areas of the built-in formulas, then the formulas of the user.
-  const TABS = ['math', 'physics', 'chemistry', 'biology', 'own'];
+  const TABS = ['math', 'physics', 'chemistry', 'biology', 'units', 'own'];
   // The key id of each tab, for its explanation.
   const TAB_KEYS = {
     math: 'tabMath',
     physics: 'tabPhysics',
     chemistry: 'tabChemistry',
     biology: 'tabBiology',
+    units: 'tabUnits',
     own: 'tabOwn',
   };
 

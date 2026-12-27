@@ -8,8 +8,13 @@
  * results. Powers of ten are written as ×10 with a raised exponent, a fraction result
  * with its bar, a mixed number with a gap behind its whole part, a number of HEX with a grey
  * "0x", and each level of brackets has its own colour. A factor that would read as one with
- * the number before it gets a times dot. In place of "Ans" the input line shows its value. A
- * tap on the input line moves the cursor.
+ * the number before it gets a times dot. In place of "Ans" the input line shows its value. The
+ * value before the sign of a root or logarithm with an own base is written as its lowered
+ * index. While a root, logarithm or power asks for that value, the line of the formula
+ * shows the whole input. Brackets that are only drawn show what belongs together: a minus
+ * sign before a power means all of it, −2² reads −(2²), a number with a power of ten is
+ * one number, (3×10⁸)², and a power behind "^" is calculated first, 2^(3^2). A tap on the
+ * input line moves the cursor.
  * Not here: no calculation and no formatting of numbers (the texts come in).
  */
 (function () {
@@ -61,13 +66,31 @@
   // The marks of the key "DRG": the value before them is an angle in this unit.
   const ANGLE_UNIT_MARKS = ['deg', 'rad', 'gon'];
   const POSTFIX_UNITS = ['²', '³', '⁻¹', '!', '%', '°', '′', '″', ...ANGLE_UNIT_MARKS];
-  // Units that are written raised without being an exponent of ten.
-  const RAISED_POSTFIX_UNITS = ['²', '³', '⁻¹'];
+  // Beside these a number with a power of ten cannot be misread: they bind weaker than its
+  // "×10".
+  const WEAK_SIGNS = ['+', '−', '×', '÷', '-', '*', '/'];
   // Long results and formulas are written smaller, down to these sizes.
   const SMALLEST_RESULT_PIXELS = 18;
   const SMALLEST_FORMULA_PIXELS = 13;
+  // The tab of the unit conversions: their results are written as equations.
+  const CONVERSION_AREA = 'units';
   // Colours for brackets inside brackets, then they start again; see style.css.
   const BRACKET_COLOURS = 4;
+  // The signs of a root and of a logarithm with an own base: the value before them is drawn
+  // as their lowered index, in the place of their small "a".
+  const INDEX_SIGNS = ['ˣ√', 'ₐlog'];
+  const INDEX_PLACE = 'ₐ';
+  // The name of the value that the keys "ₐ√x", "ₐlog x" and "aˣ" ask for.
+  const ASKED_NAME = 'a';
+  // A unit that stands for one value: a constant, a variable, the memory, Ans or i.
+  const NAME_PATTERN = /^(π|ℯ|i|Ans|[A-DF-Z]|const:.+)$/;
+  // These bind stronger than a minus sign before their value: −2² is −(2²). The marks stand
+  // behind the value, the signs between it and a second one.
+  const STRONG_MARKS = ['²', '³', '⁻¹', '!'];
+  const POWER_SIGNS = ['^', 'ˣ√', 'ₐlog'];
+  // The signs between two values that are no "+", "−" or "×". A factor without a times sign
+  // behind them could be read into their second value: 1÷2π as 1÷(2π), 2^3π as 2^(3π).
+  const STRONG_SIGNS = ['÷', '⁄', '∠', 'nCr', 'nPr', 'mod', 'gcd', 'lcm', ...POWER_SIGNS];
 
   /**
    * @param {string} unit e.g. "∛("
@@ -377,12 +400,58 @@
     return end > index + 1 && units[end] === '⁄';
   }
 
+  // True if a value can start at "index": at the start, behind an operator or behind an
+  // opening bracket.
+  function startsValue(units, index) {
+    const before = units[index - 1];
+    return before === undefined || VALUE_NEIGHBOURS.includes(before) || before.endsWith('(');
+  }
+
+  // True if the unit is a factor without a times sign: a name, a bracket or a function
+  // directly behind another value, as the π of 2π.
+  function isLooseFactor(units, roles, index) {
+    const unit = units[index];
+    const isFactor = NAME_PATTERN.test(unit) || unit.endsWith('(');
+    return isFactor && roles[index] === '' && !startsValue(units, index);
+  }
+
+  // True if one of STRONG_SIGNS stands before "index" in the same product: between it and
+  // the last "+" or "−" that adds or subtracts, or the bracket around it.
+  function followsStrongSign(units, index) {
+    let position = index - 1;
+    while (position >= 0) {
+      const unit = units[position];
+      const isSum = (unit === '+' || unit === '−') && !startsValue(units, position);
+      if (STRONG_SIGNS.includes(unit)) {
+        return true;
+      }
+      if (isSum || unit === 'rnd' || unit.endsWith('(')) {
+        return false;
+      }
+      if (unit === ')') {
+        // What stands in brackets is no part of this product.
+        position = openingOf(units, position);
+      }
+      position -= 1;
+    }
+    return false;
+  }
+
   // True if a factor without a times sign would read as one with the number before it: 2 and
   // "10^(" as "210^(", 2 and "₃√(" as "2₃√(", the digits 1F of HEX and the variable A as "1FA".
+  // Two more factors get the dot, so that it shows what is multiplied: one behind a power of
+  // ten, 3×10⁸·π, and one behind a sign such as "÷" or "^" in the same product, which is
+  // calculated from left to right: 6÷2·(1+2) is 9, 1÷2·π is half of π and 2^3·π is 8π.
   function needsTimesDot(units, roles, index) {
     const unit = units[index];
     const before = units[index - 1] ?? '';
     const afterHex = HEX_UNIT_PATTERN.test(before);
+    if (isLooseFactor(units, roles, index)) {
+      const afterPowerOfTen = roles[index - 1] === 'raised';
+      if (afterPowerOfTen || followsStrongSign(units, index)) {
+        return true;
+      }
+    }
     if (NUMBER_LIKE_UNITS.includes(unit)) {
       return afterHex || BEFORE_NUMBER_LIKE_PATTERN.test(before);
     }
@@ -392,14 +461,226 @@
     return afterHex && isName;
   }
 
-  // True if a unit must not touch the one before it: ² behind the exponent of a power of ten
-  // would read as 3×10⁸², a decimal digit behind digits of HEX as one number.
-  function standsApart(units, roles, index) {
-    const unit = units[index];
-    if (RAISED_POSTFIX_UNITS.includes(unit) && roles[index - 1] === 'raised') {
+  // True if a unit must not touch the one before it: a decimal digit behind digits of HEX
+  // would read as one number with them.
+  function standsApart(units, index) {
+    return DIGIT_PATTERN.test(units[index]) && HEX_UNIT_PATTERN.test(units[index - 1] ?? '');
+  }
+
+  // Position of the bracket that opens the term which the ")" at "position" closes.
+  function openingOf(units, position) {
+    let depth = 0;
+    for (let index = position; index >= 0; index -= 1) {
+      if (units[index] === ')') {
+        depth += 1;
+      } else if (units[index].endsWith('(')) {
+        depth -= 1;
+      }
+      if (depth === 0) {
+        return index;
+      }
+    }
+    return 0;
+  }
+
+  // True for a unit of a number: a digit, the comma, a digit of HEX, a part of its power of
+  // ten.
+  function isNumberPart(units, roles, index) {
+    const unit = units[index] ?? '';
+    const role = roles[index] ?? '';
+    return /^[0-9,]$/.test(unit) || HEX_UNIT_PATTERN.test(unit) || role !== '';
+  }
+
+  // Where the index of the root or logarithm sign at "sign" starts: the number, name or
+  // bracket before it, with marks such as ² behind it. "sign" if no value stands there.
+  // This follows readPower in js/core/translate.js.
+  function indexStart(units, roles, sign) {
+    let end = sign;
+    while (POSTFIX_UNITS.includes(units[end - 1])) {
+      end -= 1;
+    }
+    const last = units[end - 1] ?? '';
+    if (last === ')') {
+      return openingOf(units, end - 1);
+    }
+    if (NAME_PATTERN.test(last) && roles[end - 1] === '') {
+      return end - 1;
+    }
+    let start = end;
+    while (isNumberPart(units, roles, start - 1)) {
+      start -= 1;
+    }
+    if (start === end) {
+      return sign;
+    }
+    return start;
+  }
+
+  // Writes the units from "start" up to the sign as its index and takes the small "a",
+  // their place, out of the sign: 2ₐlog8 reads ₂log8. Without such units the "a" stays.
+  function drawIndex(elements, start, sign) {
+    if (start === sign) {
+      return;
+    }
+    for (let index = start; index < sign; index += 1) {
+      elements[index].classList.add('index');
+    }
+    const element = elements[sign];
+    element.textContent = element.textContent.replace(INDEX_PLACE, '');
+  }
+
+  // Position of the ")" that closes the bracket opened at "position"; the last unit if it
+  // is missing.
+  function closingOf(units, position) {
+    let depth = 0;
+    for (let index = position; index < units.length; index += 1) {
+      if (units[index].endsWith('(')) {
+        depth += 1;
+      } else if (units[index] === ')') {
+        depth -= 1;
+      }
+      if (depth === 0) {
+        return index;
+      }
+    }
+    return units.length - 1;
+  }
+
+  // The position behind the value that starts at "start": a number, a name, or a bracket or
+  // function with its content. "start" if no value starts there.
+  function valueEnd(units, roles, start) {
+    const unit = units[start] ?? '';
+    if (unit.endsWith('(')) {
+      return closingOf(units, start) + 1;
+    }
+    if (NAME_PATTERN.test(unit) && roles[start] === '') {
+      return start + 1;
+    }
+    let end = start;
+    while (end < units.length && isNumberPart(units, roles, end)) {
+      end += 1;
+    }
+    return end;
+  }
+
+  // The power that starts with the value at "start": its marks such as ² and what follows
+  // "^", "ₐ√" or "ₐlog", which are read from right to left. Returns the position behind it
+  // and whether such a mark or sign was found: only then a minus sign before it is unclear.
+  function powerFrom(units, roles, start) {
+    let end = valueEnd(units, roles, start);
+    if (end === start) {
+      return { end: start, isStrong: false };
+    }
+    let isStrong = false;
+    while (POSTFIX_UNITS.includes(units[end])) {
+      if (STRONG_MARKS.includes(units[end])) {
+        isStrong = true;
+      }
+      end += 1;
+    }
+    if (!POWER_SIGNS.includes(units[end])) {
+      return { end, isStrong };
+    }
+    // Behind the sign another power follows, perhaps with a sign of its own: 2^−3².
+    let next = end + 1;
+    if (SIGNS.includes(units[next])) {
+      next += 1;
+    }
+    const rest = powerFrom(units, roles, next);
+    return { end: Math.max(rest.end, end + 1), isStrong: true };
+  }
+
+  // True if the "−" at "index" is a sign and no subtraction: it stands at the start, behind
+  // an operator or behind an opening bracket.
+  function isMinusSign(units, index) {
+    return units[index] === '−' && startsValue(units, index);
+  }
+
+  // Adds a text that is only drawn before or after a unit, see style.css: it is no unit of
+  // the input. "side" is "before" or "after".
+  function drawBeside(element, side, text) {
+    element.dataset[side] = `${element.dataset[side] ?? ''}${text}`;
+  }
+
+  // True if a number with a power of ten is clear with this unit before it: nothing, an
+  // opening bracket or a sign that binds weaker than its "×10".
+  function isClearBefore(unit) {
+    return unit === undefined || unit.endsWith('(') || WEAK_SIGNS.includes(unit);
+  }
+
+  // True if it is clear with this unit behind it: nothing, a closing bracket, a weak sign, or
+  // a factor without a times sign, such as π or a bracket, which gets a times dot.
+  function isClearBehind(unit) {
+    if (unit === undefined || unit === ')' || unit.endsWith('(')) {
       return true;
     }
-    return DIGIT_PATTERN.test(unit) && HEX_UNIT_PATTERN.test(units[index - 1] ?? '');
+    return WEAK_SIGNS.includes(unit) || NAME_PATTERN.test(unit);
+  }
+
+  // A number with a power of ten is one number: 3×10⁸ and ² is (3×10⁸)², and 2^3×10¹ is 2
+  // to the power of 30. Where a neighbour would be read into it, as a mark such as ² or !,
+  // or "^", "⁄" and "∠" on either side, the number gets drawn brackets. A sign before it
+  // belongs to it and is looked over. A lowered index needs no brackets.
+  function drawNumberBrackets(elements, units, roles) {
+    units.forEach((unit, marker) => {
+      if (roles[marker] !== 'marker') {
+        return;
+      }
+      let start = marker;
+      while (isNumberPart(units, roles, start - 1)) {
+        start -= 1;
+      }
+      let end = marker + 1;
+      while (roles[end] === 'raised') {
+        end += 1;
+      }
+      let before = start - 1;
+      if (isMinusSign(units, before)) {
+        before -= 1;
+      }
+      const isClear = isClearBefore(units[before]) && isClearBehind(units[end]);
+      if (isClear || elements[start].classList.contains('index')) {
+        return;
+      }
+      drawBeside(elements[start], 'before', '(');
+      drawBeside(elements[end - 1], 'after', ')');
+    });
+  }
+
+  // The second value of "^", "ₐ√" and "ₐlog" may be a power itself, which is calculated
+  // first: 2^3^2 is 2^(3^2), and ₂log8² is ₂log(8²). Drawn brackets around it say so. With a
+  // minus sign before it, drawSignBrackets draws them; a lowered index needs none.
+  function drawPowerBrackets(elements, units, roles) {
+    units.forEach((unit, index) => {
+      if (!POWER_SIGNS.includes(unit)) {
+        return;
+      }
+      const start = index + 1;
+      const power = powerFrom(units, roles, start);
+      if (!power.isStrong || elements[start].classList.contains('index')) {
+        return;
+      }
+      drawBeside(elements[start], 'before', '(');
+      drawBeside(elements[power.end - 1], 'after', ')');
+    });
+  }
+
+  // A minus sign before a power changes the sign of all of it: −2² is −(2²) = −4, while
+  // (−2)² is 4. So that the two read differently, the power gets drawn brackets. A lowered
+  // index needs none: in −₃√8 the minus clearly stands before the root.
+  function drawSignBrackets(elements, units, roles) {
+    units.forEach((unit, index) => {
+      if (!isMinusSign(units, index)) {
+        return;
+      }
+      const start = index + 1;
+      const power = powerFrom(units, roles, start);
+      if (!power.isStrong || elements[start].classList.contains('index')) {
+        return;
+      }
+      drawBeside(elements[start], 'before', '(');
+      drawBeside(elements[power.end - 1], 'after', ')');
+    });
   }
 
   /**
@@ -430,7 +711,7 @@
     elements.forEach((element, index) => {
       // Both are only drawn, see style.css: they are no units of the input.
       element.classList.toggle('times-dot', needsTimesDot(units, roles, index));
-      element.classList.toggle('apart', standsApart(units, roles, index));
+      element.classList.toggle('apart', standsApart(units, index));
       if (separatesWhole(units, roles, index)) {
         // The first bar of a mixed number is written as a space: 2 1⁄3.
         element.textContent = '\u00a0';
@@ -439,7 +720,13 @@
       if (units[index] === ANS_UNIT && ansText !== null) {
         showAnsValue(element, ansText, touchesNeighbour(units, index));
       }
+      if (INDEX_SIGNS.includes(units[index])) {
+        drawIndex(elements, indexStart(units, roles, index), index);
+      }
     });
+    drawNumberBrackets(elements, units, roles);
+    drawPowerBrackets(elements, units, roles);
+    drawSignBrackets(elements, units, roles);
     return elements;
   }
 
@@ -494,6 +781,18 @@
       drawValue(value, text);
       element.replaceChildren(name, value);
     }
+  }
+
+  // "5 mi = 8,04672 km" in three parts: the typed value with its unit, the sign, and the
+  // result with its unit. The spaces around the sign are only for the text of the line.
+  function drawEquation(element, typed, unit, result) {
+    const from = createSpan('equation-from', '');
+    drawValue(from, typed);
+    from.append(` ${ui.symbolOf(unit)}`);
+    const to = createSpan('equation-to', '');
+    drawValue(to, result.text);
+    to.append(` ${ui.symbolOf(result.symbol)}`);
+    element.replaceChildren(from, createSpan('equation-sign', ' = '), to);
   }
 
   // Makes a long result smaller, and breaks it into lines if it is still too long.
@@ -573,8 +872,12 @@
       }
     }
 
-    // The variable asked for, e.g. "p = ", or nothing.
-    function variablePrefix(formula) {
+    // The variable asked for, e.g. "p = ", or nothing. A root, logarithm or power that asks
+    // for its value comes first: "a = ".
+    function variablePrefix({ formula, question }) {
+      if (question !== null) {
+        return `${ASKED_NAME} = `;
+      }
       // After the last value no variable is asked for.
       if (formula === null || formula.results !== null) {
         return '';
@@ -584,7 +887,7 @@
 
     // The input line; its aria-label reads it aloud.
     function renderInput(screenData) {
-      const prefix = variablePrefix(screenData.formula);
+      const prefix = variablePrefix(screenData);
       drawInput(elements.input, {
         units: screenData.units,
         cursor: screenData.cursor,
@@ -601,9 +904,55 @@
       elements.input.setAttribute('aria-label', label);
     }
 
+    // Both equations of a conversion in the same size, made smaller until each side fits
+    // into its half of the line. If even the smallest size is too large, each line is
+    // centred as a whole, so that nothing of a number is cut off.
+    function fitEquations(lines) {
+      const sides = [];
+      for (const line of lines) {
+        line.style.fontSize = '';
+        line.classList.remove('wrap', 'loose');
+        sides.push(...line.querySelectorAll('.equation-from, .equation-to'));
+      }
+      const isCut = () => sides.some((side) => side.scrollWidth > side.clientWidth);
+      let size = parseFloat(getComputedStyle(lines[0]).fontSize);
+      while (isCut() && size > SMALLEST_FORMULA_PIXELS) {
+        size -= 1;
+        for (const line of lines) {
+          line.style.fontSize = `${size}px`;
+        }
+      }
+      if (isCut()) {
+        for (const line of lines) {
+          line.classList.add('loose');
+        }
+      }
+    }
+
+    // A unit conversion as two equations, "5 mi = 8,04672 km" above
+    // "5 km = 3,10685596119 mi": the typed value with one unit of the pair, the result
+    // with the other. The equals signs stand in the middle, one above the other.
+    function renderConversion(formula) {
+      const [typed] = formula.values;
+      const [first, second] = formula.results;
+      elements.input.removeAttribute('aria-label');
+      // A result is named by its unit; the typed value was read in the other one.
+      drawEquation(elements.input, typed, second.symbol, first);
+      drawEquation(elements.result, typed, first.symbol, second);
+      elements.input.classList.add('equation');
+      elements.result.className = 'result final two equation';
+      fitEquations([elements.input, elements.result]);
+      announce(`${elements.input.textContent}; ${elements.result.textContent}`);
+    }
+
     // Under a formula with two results, the first one is in the input line and both
-    // have the same size.
-    function renderFormulaResults(results) {
+    // have the same size. A unit conversion is written as two equations.
+    function renderFormulaResults(formula) {
+      if (formula.area === CONVERSION_AREA) {
+        renderConversion(formula);
+        return;
+      }
+      const { results } = formula;
       const shown = [...results];
       const last = shown.pop();
       elements.input.replaceChildren();
@@ -640,6 +989,35 @@
       }
     }
 
+    // The place of a that is not typed yet: the small "a" of a root or logarithm sign, or
+    // else an "a" before the sign, as in a^10.
+    function markPlace(sign) {
+      if (sign.textContent.includes(INDEX_PLACE)) {
+        sign.classList.add('asking');
+        return sign;
+      }
+      const place = createSpan('asked', ASKED_NAME);
+      sign.before(place);
+      return place;
+    }
+
+    // While a root, logarithm or power asks for its value a: the whole input in the line of
+    // the formula. What is typed for a is marked there, or else its place.
+    function renderQuestion(question, ansText) {
+      drawUnits(elements.formula, question.units, ansText);
+      const drawn = [...elements.formula.querySelectorAll('.unit')];
+      const typed = drawn.slice(question.start, question.sign);
+      for (const element of typed) {
+        element.classList.add('asked');
+      }
+      let first = typed[0];
+      if (typed.length === 0) {
+        first = markPlace(drawn[question.sign]);
+      }
+      fitFormula(elements.formula);
+      bringIntoView(elements.formula, first);
+    }
+
     // Screen readers hear results and errors, but not every preview.
     function announce(text) {
       if (text !== announced) {
@@ -668,9 +1046,9 @@
       }
     }
 
-    // Tells screen readers which value of a formula is asked for next, e.g. "b = ".
-    function announceVariable(formula) {
-      const prefix = variablePrefix(formula);
+    // Tells screen readers which value is asked for next, e.g. "b = ".
+    function announceVariable(screenData) {
+      const prefix = variablePrefix(screenData);
       if (prefix !== askedFor) {
         askedFor = prefix;
         if (prefix !== '') {
@@ -683,19 +1061,22 @@
 
     /** @param {object} screenData what to show, see buildScreenData in app.js */
     function render(screenData) {
-      const { formula, draftingFormula, result } = screenData;
+      const { formula, draftingFormula, question, result } = screenData;
       renderIndicators(screenData);
       renderFormula(formula, draftingFormula);
-      // Results may have made the input line smaller.
+      if (question !== null) {
+        renderQuestion(question, screenData.inputAns);
+      }
+      // Results may have made the input line smaller, or an equation of it.
       elements.input.style.fontSize = '';
-      elements.input.classList.remove('wrap');
+      elements.input.classList.remove('wrap', 'equation', 'loose');
       if (formula !== null && formula.results !== null && result.kind !== 'error') {
-        renderFormulaResults(formula.results);
+        renderFormulaResults(formula);
       } else {
         renderInput(screenData);
         renderResult(result);
       }
-      announceVariable(formula);
+      announceVariable(screenData);
     }
 
     return { render };

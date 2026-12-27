@@ -5,9 +5,9 @@
  *
  * Task: each formula with the variables it asks for, its text, and how its results
  * are calculated, with the same rules as the calculator.
- *   area       the tab of the list: "math", "physics", "chemistry" or "biology"
+ *   area       the tab of the list: "math", "physics", "chemistry", "biology" or "units"
  *   template   the formula as shown: {r} is a variable or result, ^{n} is raised,
- *              {const:NA} a constant
+ *              {const:NA} a constant; any other {name} is written as its symbol
  *   variables  asked one by one, in this order
  *   results    each an input with a space between the units, {r} stands for a value; a
  *              number such as 100 stays in one piece
@@ -395,6 +395,162 @@
       template: '{q} = √({q²}), {2pq} = 2·(1 − {q})·{q}',
       variables: ['q²'],
       results: { q: '√( {q²} )', '2pq': '2 × ( 1 − √( {q²} ) ) × √( {q²} )' },
+    },
+    // The conversions of units: one number x is read in both units of a pair, so each has
+    // two results, named by the unit they are in. The first one goes into the metric unit
+    // and becomes Ans. Everyday units and those of the USA come first. All factors are
+    // exact by the definition of the units.
+    {
+      id: 'fahrenheit',
+      area: 'units',
+      template: '{x} {°F} → {°C}, {x} {°C} → {°F}',
+      variables: ['x'],
+      results: { '°C': '( {x} − 32 ) × 5 ÷ 9', '°F': '{x} × 9 ÷ 5 + 32' },
+    },
+    {
+      id: 'mile',
+      area: 'units',
+      template: '{x} {mi} → {km}, {x} {km} → {mi}',
+      variables: ['x'],
+      results: { km: '{x} × 1.609344', mi: '{x} ÷ 1.609344' },
+    },
+    {
+      id: 'inch',
+      area: 'units',
+      template: '{x} {in} → {cm}, {x} {cm} → {in}',
+      variables: ['x'],
+      results: { cm: '{x} × 2.54', in: '{x} ÷ 2.54' },
+    },
+    {
+      id: 'foot',
+      area: 'units',
+      template: '{x} {ft} → {m}, {x} {m} → {ft}',
+      variables: ['x'],
+      results: { m: '{x} × 0.3048', ft: '{x} ÷ 0.3048' },
+    },
+    {
+      id: 'yard',
+      area: 'units',
+      template: '{x} {yd} → {m}, {x} {m} → {yd}',
+      variables: ['x'],
+      results: { m: '{x} × 0.9144', yd: '{x} ÷ 0.9144' },
+    },
+    {
+      id: 'pound',
+      area: 'units',
+      template: '{x} {lb} → {kg}, {x} {kg} → {lb}',
+      variables: ['x'],
+      results: { kg: '{x} × 0.45359237', lb: '{x} ÷ 0.45359237' },
+    },
+    {
+      id: 'ounce',
+      area: 'units',
+      template: '{x} {oz} → {g}, {x} {g} → {oz}',
+      variables: ['x'],
+      results: { g: '{x} × 28.349523125', oz: '{x} ÷ 28.349523125' },
+    },
+    {
+      id: 'gallonUS',
+      area: 'units',
+      // The liquid gallon of the USA: 231 cubic inches.
+      template: '{x} {US gal} → {liter}, {x} {liter} → {US gal}',
+      variables: ['x'],
+      results: { liter: '{x} × 3.785411784', 'US gal': '{x} ÷ 3.785411784' },
+    },
+    {
+      id: 'mph',
+      area: 'units',
+      template: '{x} {mph} → {km/h}, {x} {km/h} → {mph}',
+      variables: ['x'],
+      results: { 'km/h': '{x} × 1.609344', mph: '{x} ÷ 1.609344' },
+    },
+    {
+      id: 'psi',
+      area: 'units',
+      // A pound-force (0.45359237 kg × 9.80665 m/s²) on a square inch (0.0254 m)², in Pa,
+      // and 1 bar is 100000 Pa.
+      template: '{x} {psi} → {bar}, {x} {bar} → {psi}',
+      variables: ['x'],
+      results: {
+        bar: '{x} × 0.45359237 × 9.80665 ÷ 0.0254 ² ÷ 100000',
+        psi: '{x} × 100000 × 0.0254 ² ÷ 0.45359237 ÷ 9.80665',
+      },
+    },
+    {
+      id: 'kcal',
+      area: 'units',
+      // The thermochemical calorie of chemistry and nutrition: 4.184 J.
+      template: '{x} {kcal} → {kJ}, {x} {kJ} → {kcal}',
+      variables: ['x'],
+      results: { kJ: '{x} × 4.184', kcal: '{x} ÷ 4.184' },
+    },
+    {
+      id: 'horsepower',
+      area: 'units',
+      // The metric horsepower: 75 kg lifted 1 m in 1 s, 75 × 9.80665 W.
+      template: '{x} {metricHorsepower} → {kW}, {x} {kW} → {metricHorsepower}',
+      variables: ['x'],
+      results: { kW: '{x} × 0.73549875', metricHorsepower: '{x} ÷ 0.73549875' },
+    },
+    {
+      id: 'kmh',
+      area: 'units',
+      template: '{x} {km/h} → {m/s}, {x} {m/s} → {km/h}',
+      variables: ['x'],
+      results: { 'm/s': '{x} ÷ 3.6', 'km/h': '{x} × 3.6' },
+    },
+    {
+      id: 'kwh',
+      area: 'units',
+      template: '{x} {kWh} → {MJ}, {x} {MJ} → {kWh}',
+      variables: ['x'],
+      results: { MJ: '{x} × 3.6', kWh: '{x} ÷ 3.6' },
+    },
+    {
+      id: 'kelvin',
+      area: 'units',
+      template: '{x} {°C} → {K}, {x} {K} → {°C}',
+      variables: ['x'],
+      results: { K: '{x} + 273.15', '°C': '{x} − 273.15' },
+    },
+    {
+      id: 'gallonUK',
+      area: 'units',
+      // The imperial gallon.
+      template: '{x} {UK gal} → {liter}, {x} {liter} → {UK gal}',
+      variables: ['x'],
+      results: { liter: '{x} × 4.54609', 'UK gal': '{x} ÷ 4.54609' },
+    },
+    {
+      id: 'nauticalMile',
+      area: 'units',
+      template: '{x} {nauticalMile} → {km}, {x} {km} → {nauticalMile}',
+      variables: ['x'],
+      results: { km: '{x} × 1.852', nauticalMile: '{x} ÷ 1.852' },
+    },
+    {
+      id: 'knot',
+      area: 'units',
+      // A nautical mile per hour.
+      template: '{x} {kn} → {km/h}, {x} {km/h} → {kn}',
+      variables: ['x'],
+      results: { 'km/h': '{x} × 1.852', kn: '{x} ÷ 1.852' },
+    },
+    {
+      id: 'atm',
+      area: 'units',
+      // The standard atmosphere: 101325 Pa.
+      template: '{x} {atm} → {hPa}, {x} {hPa} → {atm}',
+      variables: ['x'],
+      results: { hPa: '{x} × 1013.25', atm: '{x} ÷ 1013.25' },
+    },
+    {
+      id: 'mmHg',
+      area: 'units',
+      // A millimetre of mercury: 13595.1 kg/m³ × 9.80665 m/s² × 0.001 m = 133.322387415 Pa.
+      template: '{x} {mmHg} → {hPa}, {x} {hPa} → {mmHg}',
+      variables: ['x'],
+      results: { hPa: '{x} × 1.33322387415', mmHg: '{x} ÷ 1.33322387415' },
     },
   ];
 

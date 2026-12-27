@@ -271,6 +271,26 @@
         resonance: 'Schwingkreis: Eigenfrequenz',
         bernoulli: 'Bernoulli-Gleichung',
         gasPressure: 'Ideales Gas: Druck (mol, K, m³)',
+        fahrenheit: 'Fahrenheit ⇄ Celsius',
+        mile: 'Meile ⇄ Kilometer',
+        inch: 'Zoll ⇄ Zentimeter',
+        foot: 'Fuß ⇄ Meter',
+        yard: 'Yard ⇄ Meter',
+        pound: 'Pfund (lb) ⇄ Kilogramm',
+        ounce: 'Unze ⇄ Gramm',
+        gallonUS: 'Gallone (USA) ⇄ Liter',
+        mph: 'Meilen pro Stunde ⇄ km/h',
+        psi: 'psi ⇄ bar',
+        kcal: 'Kilokalorie ⇄ Kilojoule',
+        horsepower: 'PS ⇄ Kilowatt',
+        kmh: 'km/h ⇄ m/s',
+        kwh: 'Kilowattstunde ⇄ Megajoule',
+        kelvin: 'Celsius ⇄ Kelvin',
+        gallonUK: 'Gallone (GB) ⇄ Liter',
+        nauticalMile: 'Seemeile ⇄ Kilometer',
+        knot: 'Knoten ⇄ km/h',
+        atm: 'Atmosphäre ⇄ Hektopascal',
+        mmHg: 'mmHg ⇄ Hektopascal',
       },
       explain: 'Erklärung',
       method: 'So wird gerechnet',
@@ -608,6 +628,150 @@
           'p = n·R·T ÷ V mit der Gaskonstante R = 8,314 J/(mol·K).',
           '2 mol bei 300 K in 50 l (V = 0,05): p = 2·8,314·300 ÷ 0,05 ≈ 99774 Pa, etwa 1 bar.',
         ],
+        fahrenheit: [
+          'Rechnet Temperaturen zwischen Grad Fahrenheit (°F), wie in den USA üblich, und Grad ' +
+            'Celsius (°C) um. Du tippst eine Zahl x und bekommst beide Richtungen.',
+          '°C = (x − 32)·5⁄9 liest x als °F, °F = x·9⁄5 + 32 liest x als °C. Wasser gefriert bei ' +
+            '0 °C = 32 °F und siedet bei 100 °C = 212 °F.',
+          'x = 50: 50 °F sind 10 °C, und 50 °C sind 122 °F.',
+        ],
+        mile: [
+          'Rechnet Meilen (mi) in Kilometer um und Kilometer in Meilen. Gemeint ist die ' +
+            'Landmeile der USA und Großbritanniens.',
+          '1 mi = 1,609344 km, genau so festgelegt. km = x·1,609344 liest x als Meilen, mi = x ÷ ' +
+            '1,609344 liest x als Kilometer.',
+          'x = 5: 5 mi sind 8,04672 km, und 5 km sind etwa 3,107 mi.',
+        ],
+        inch: [
+          'Rechnet Zoll (in, englisch inch) in Zentimeter um und zurück. In Zoll misst man zum ' +
+            'Beispiel Bildschirme und Fahrradreifen.',
+          '1 in = 2,54 cm, genau so festgelegt. cm = x·2,54 liest x als Zoll, in = x ÷ 2,54 ' +
+            'liest x als Zentimeter.',
+          'x = 10: 10 in sind 25,4 cm, und 10 cm sind etwa 3,937 in.',
+        ],
+        foot: [
+          'Rechnet Fuß (ft, englisch foot) in Meter um und zurück. Ein Fuß hat 12 Zoll. In Fuß ' +
+            'stehen in den USA Körpergrößen und in der Luftfahrt die Flughöhen.',
+          '1 ft = 0,3048 m, genau so festgelegt. m = x·0,3048 liest x als Fuß, ft = x ÷ 0,3048 ' +
+            'liest x als Meter.',
+          'x = 6: 6 ft sind 1,8288 m, und 6 m sind etwa 19,69 ft.',
+        ],
+        yard: [
+          'Rechnet Yards (yd) in Meter um und zurück. Ein Yard hat 3 Fuß. In Yards misst man zum ' +
+            'Beispiel beim American Football und beim Golf.',
+          '1 yd = 0,9144 m, genau so festgelegt. m = x·0,9144 liest x als Yards, yd = x ÷ 0,9144 ' +
+            'liest x als Meter.',
+          'x = 100: 100 yd sind 91,44 m, und 100 m sind etwa 109,36 yd.',
+        ],
+        pound: [
+          'Rechnet das englische Pfund (lb) in Kilogramm um und zurück. Es ist leichter als das ' +
+            'deutsche Pfund von 500 g.',
+          '1 lb = 0,45359237 kg, genau so festgelegt. kg = x·0,45359237 liest x als Pfund, lb = ' +
+            'x ÷ 0,45359237 liest x als Kilogramm.',
+          'x = 150: 150 lb sind etwa 68,04 kg, und 150 kg sind etwa 330,69 lb.',
+        ],
+        ounce: [
+          'Rechnet Unzen (oz) in Gramm um und zurück. 16 Unzen sind ein englisches Pfund. Für ' +
+            'Gold und Silber gilt eine andere Unze, die Feinunze von etwa 31,1 g.',
+          '1 oz = 28,349523125 g, genau so festgelegt. g = x·28,349523125 liest x als Unzen, oz ' +
+            '= x ÷ 28,349523125 liest x als Gramm.',
+          'x = 8: 8 oz sind etwa 226,8 g, und 8 g sind etwa 0,2822 oz.',
+        ],
+        gallonUS: [
+          'Rechnet amerikanische Gallonen (US gal) in Liter um und zurück. In Gallonen wird in ' +
+            'den USA Benzin verkauft. Die britische Gallone ist größer und hat einen eigenen ' +
+            'Eintrag.',
+          '1 US gal = 3,785411784 l, genau so festgelegt (231 Kubikzoll). l = x·3,785411784 ' +
+            'liest x als Gallonen, US gal = x ÷ 3,785411784 liest x als Liter.',
+          'x = 10: 10 US gal sind etwa 37,85 l, und 10 l sind etwa 2,642 US gal.',
+        ],
+        mph: [
+          'Rechnet Meilen pro Stunde (mph) in Kilometer pro Stunde um und zurück. In mph stehen ' +
+            'die Tempolimits in den USA und in Großbritannien.',
+          '1 mph = 1,609344 km/h, genau so festgelegt. km/h = x·1,609344 liest x als mph, mph = ' +
+            'x ÷ 1,609344 liest x als km/h.',
+          'x = 60: 60 mph sind etwa 96,56 km/h, und 60 km/h sind etwa 37,28 mph.',
+        ],
+        psi: [
+          'Rechnet den Druck von psi (englisch pounds per square inch) in bar um und zurück. In ' +
+            'psi steht in den USA der Reifendruck.',
+          '1 psi ≈ 0,0689476 bar. Es ist das Gewicht eines englischen Pfunds auf einem ' +
+            'Quadratzoll; der Rechner nimmt den genauen Wert. Das Ergebnis bar liest x als psi, ' +
+            'das Ergebnis psi liest x als bar.',
+          'x = 30: 30 psi sind etwa 2,068 bar, und 30 bar sind etwa 435,1 psi.',
+        ],
+        kcal: [
+          'Rechnet Kilokalorien (kcal) in Kilojoule um und zurück, zum Beispiel für den ' +
+            'Brennwert von Lebensmitteln. Im Alltag sagt man zu Kilokalorien oft nur „Kalorien“.',
+          '1 kcal = 4,184 kJ. Das ist die Kalorie der Chemie und der Ernährung; in der Technik ' +
+            'gibt es auch eine mit 4,1868 kJ. kJ = x·4,184 liest x als kcal, kcal = x ÷ 4,184 ' +
+            'liest x als kJ.',
+          'x = 500: 500 kcal sind 2092 kJ, und 500 kJ sind etwa 119,5 kcal.',
+        ],
+        horsepower: [
+          'Rechnet Pferdestärken (PS) in Kilowatt um und zurück, wie bei Automotoren. Das ' +
+            'amerikanische horsepower (hp) ist etwas größer: 1 hp ≈ 0,7457 kW.',
+          '1 PS = 0,73549875 kW, genau so festgelegt: 75 kg in einer Sekunde einen Meter heben. ' +
+            'kW = x·0,73549875 liest x als PS, PS = x ÷ 0,73549875 liest x als kW.',
+          'x = 100: 100 PS sind etwa 73,55 kW, und 100 kW sind etwa 135,96 PS.',
+        ],
+        kmh: [
+          'Rechnet Kilometer pro Stunde in Meter pro Sekunde um und zurück. In der Physik ' +
+            'rechnet man mit m/s.',
+          '1 m/s = 3,6 km/h, weil eine Stunde 3600 s und ein Kilometer 1000 m hat. m/s = x ÷ 3,6 ' +
+            'liest x als km/h, km/h = x·3,6 liest x als m/s.',
+          'x = 72: 72 km/h sind 20 m/s, und 72 m/s sind 259,2 km/h.',
+        ],
+        kwh: [
+          'Rechnet Kilowattstunden (kWh), die Einheit der Stromrechnung, in Megajoule um und ' +
+            'zurück.',
+          '1 kWh = 3,6 MJ: 1000 W eine Stunde lang sind 1000 W·3600 s. MJ = x·3,6 liest x als ' +
+            'kWh, kWh = x ÷ 3,6 liest x als MJ.',
+          'x = 10: 10 kWh sind 36 MJ, und 10 MJ sind etwa 2,778 kWh.',
+        ],
+        kelvin: [
+          'Rechnet Grad Celsius in Kelvin (K) um und zurück. Kelvin zählt vom absoluten ' +
+            'Nullpunkt an und wird in Physik und Chemie gebraucht, etwa beim idealen Gas.',
+          'K = x + 273,15 liest x als °C, °C = x − 273,15 liest x als Kelvin. Die Schritte sind ' +
+            'gleich groß: 1 K Unterschied ist 1 °C Unterschied.',
+          'x = 20: 20 °C sind 293,15 K, und 20 K sind −253,15 °C.',
+        ],
+        gallonUK: [
+          'Rechnet britische Gallonen (UK gal) in Liter um und zurück. Die britische Gallone ist ' +
+            'rund ein Fünftel größer als die amerikanische.',
+          '1 UK gal = 4,54609 l, genau so festgelegt. l = x·4,54609 liest x als Gallonen, UK gal ' +
+            '= x ÷ 4,54609 liest x als Liter.',
+          'x = 10: 10 UK gal sind 45,4609 l, und 10 l sind etwa 2,2 UK gal.',
+        ],
+        nauticalMile: [
+          'Rechnet Seemeilen (sm) in Kilometer um und zurück. Seemeilen gelten in der ' +
+            'Schifffahrt und in der Luftfahrt. Eine Seemeile ist etwa eine Bogenminute auf der ' +
+            'Erdkugel.',
+          '1 sm = 1,852 km, genau so festgelegt. km = x·1,852 liest x als Seemeilen, sm = x ÷ ' +
+            '1,852 liest x als Kilometer.',
+          'x = 10: 10 sm sind 18,52 km, und 10 km sind etwa 5,4 sm.',
+        ],
+        knot: [
+          'Rechnet Knoten (kn) in Kilometer pro Stunde um und zurück. Ein Knoten ist eine ' +
+            'Seemeile pro Stunde: das Tempo von Schiffen, Flugzeugen und Wind.',
+          '1 kn = 1,852 km/h, genau so festgelegt. km/h = x·1,852 liest x als Knoten, kn = x ÷ ' +
+            '1,852 liest x als km/h.',
+          'x = 20: 20 kn sind 37,04 km/h, und 20 km/h sind etwa 10,8 kn.',
+        ],
+        atm: [
+          'Rechnet die Normalatmosphäre (atm), den mittleren Luftdruck auf Meereshöhe, in ' +
+            'Hektopascal um und zurück. 1 hPa ist 1 mbar.',
+          '1 atm = 1013,25 hPa = 101325 Pa, genau so festgelegt. hPa = x·1013,25 liest x als ' +
+            'atm, atm = x ÷ 1013,25 liest x als hPa.',
+          'x = 2: 2 atm sind 2026,5 hPa, und 2 hPa sind etwa 0,001974 atm.',
+        ],
+        mmHg: [
+          'Rechnet Millimeter Quecksilbersäule (mmHg), die Einheit des Blutdrucks, in ' +
+            'Hektopascal um und zurück. 760 mmHg sind fast genau eine Atmosphäre.',
+          '1 mmHg ≈ 1,33322 hPa; der Rechner nimmt den genauen Wert 1,33322387415. Das Ergebnis ' +
+            'hPa liest x als mmHg, das Ergebnis mmHg liest x als hPa.',
+          'x = 120: 120 mmHg sind etwa 159,99 hPa, und 120 hPa sind etwa 90,01 mmHg.',
+        ],
       },
       newFormula: 'Neue Formel',
       remove: 'Formel löschen',
@@ -625,9 +789,13 @@
         voltageIn: 'U₁',
         voltageOut: 'U₂',
         springConstant: 'D',
+        liter: 'l',
+        nauticalMile: 'sm',
+        metricHorsepower: 'PS',
       },
       tabs: {
-        math: 'Mathe', physics: 'Physik', chemistry: 'Chemie', biology: 'Bio', own: 'Eigene',
+        math: 'Mathe', physics: 'Physik', chemistry: 'Chemie', biology: 'Bio', units: 'Einh.',
+        own: 'Eigene',
       },
     },
     guide: {
@@ -641,6 +809,16 @@
             'dann =. Punkt geht vor Strich, es kommt also 11 heraus.',
           'Schon beim Tippen zeigt die Anzeige unter der Eingabe eine Vorschau. Nach = beginnt ' +
             'eine Ziffer eine neue Rechnung, + − × ÷ rechnen mit dem Ergebnis (Ans) weiter.',
+        ],
+        [
+          'Erst der Wert, dann die Taste',
+          'Funktionen wie √, sin oder log rechnen mit dem Wert, der links vom Cursor steht: ' +
+            'Tippe 9 und dann √, es erscheint √(9) und sofort das Ergebnis 3. Steht dort kein ' +
+            'Wert, tut die Taste nichts.',
+          'Soll eine ganze Rechnung in die Funktion, setze sie in Klammern: (2 + 3) und dann √ ' +
+            'ergibt √(2+3). Ein Vorzeichen gehört immer zur Zahl: 5, ± und √ ergibt √(−5), und ' +
+            '2, ± und x² ergibt (−2)², also 4. Für −(2²) brauchst du Klammern.',
+          'Nach = rechnen auch diese Tasten mit dem Ergebnis weiter.',
         ],
         [
           'Korrigieren',
@@ -682,10 +860,13 @@
         ],
         [
           'Potenzen, Wurzeln, Logarithmen',
-          'x² und x³ rechnen die Zahl davor hoch 2 oder 3. Bei aˣ tippst du erst die Basis, dann ' +
-            'die Hochzahl. Bei ₐ√x zuerst, die wievielte Wurzel du willst, dann die Zahl.',
-          'log fragt „10 hoch was?“, ln „e hoch was?“ und ₂log x „2 hoch was?“. Bei ₐlog x ' +
-            'wählst du die Basis selbst und tippst sie zuerst: 3 ₐlog 81 ist 4, denn 3⁴ = 81.',
+          'x² und x³ rechnen die Zahl davor hoch 2 oder 3, √ und ₃√ ziehen daraus die Wurzel. ' +
+            'Bei aˣ ist die Zahl davor die Hochzahl x, die Taste fragt mit „a =“ nach der Basis: ' +
+            '10, aˣ, 2 und „Enter“ ergibt 2^10, also 1024. ₐ√x fragt genauso, die wievielte ' +
+            'Wurzel du willst: 8, ₐ√x, 3 und „Enter“ ergibt ₃√8, also 2.',
+          'log fragt „10 hoch was?“, ln „e hoch was?“ und ₂log x „2 hoch was?“, immer für die ' +
+            'Zahl davor. Bei ₐlog x wählst du die Basis selbst, die Taste fragt danach: 81, ₐlog ' +
+            'x, 3 und „Enter“ ergibt ₃log81, also 4, denn 3⁴ = 81.',
         ],
         [
           'Winkelfunktionen',
@@ -693,8 +874,9 @@
             'oder GON (Gon, ein Kreis hat 400) gilt; die Taste schaltet weiter. In der Schule ' +
             'rechnet man meist in DEG.',
           'sin, cos und tan geben zu einem Winkel das Seitenverhältnis im rechtwinkligen Dreieck ' +
-            'an. arcsin, arccos und arctan finden umgekehrt den Winkel. Halte eine Taste ' +
-            'gedrückt, dann siehst du die Zeichnung.',
+            'an: Tippe erst den Winkel, dann die Taste, 30 und sin ergibt sin(30) = 0,5. arcsin, ' +
+            'arccos und arctan finden umgekehrt den Winkel. Halte eine Taste gedrückt, dann ' +
+            'siehst du die Zeichnung.',
           'Die Taste DRG (Mitte nach oben wischen) schreibt deg, rad oder gon hinter einen ' +
             'einzelnen Wert: sin(30 deg) ist in jedem Winkelmodus 0,5.',
         ],
@@ -748,6 +930,9 @@
             'holst du mit einem Wisch nach oben.',
           'Mit der Taste oben (a+bi oder r∠φ) wählst du, ob du Real- und Imaginärteil oder Länge ' +
             'und Winkel siehst. Normale Zahlen bleiben gleich.',
+          'Tippst du 3 + 4i, setzt der Rechner die Zahl beim i in Klammern: Real- und ' +
+            'Imaginärteil gehören zusammen, und was folgt, rechnet mit der ganzen Zahl. So ' +
+            'ergibt 3 + 4i und dann |z| die Länge 5.',
         ],
         [
           'Konstanten',
@@ -758,9 +943,9 @@
         [
           'Formeln',
           'Die Taste „Formeln“ unter „Hilfe“ zeigt Formeln, nach Reitern sortiert: Mathe, ' +
-            'Physik, Chemie, Bio und deine eigenen. Wähle eine aus, dann fragt der Rechner die ' +
-            'Werte nacheinander ab. Tippe jeden ein und drücke „Enter“. Statt einer Zahl geht ' +
-            'auch eine Rechnung.',
+            'Physik, Chemie, Bio, Einh. (Einheiten umrechnen) und deine eigenen. Wähle eine aus, ' +
+            'dann fragt der Rechner die Werte nacheinander ab. Tippe jeden ein und drücke ' +
+            '„Enter“. Statt einer Zahl geht auch eine Rechnung.',
           'Das ? hinter einer Formel zeigt, wofür sie ist, wie gerechnet wird und ein Beispiel.',
           '◂ geht einen Wert zurück, AC verlässt die Formel. Nach dem letzten Wert erscheint das ' +
             'Ergebnis, bei der pq-Formel beide Lösungen. Ans ist danach das erste Ergebnis. Ein ' +
@@ -986,6 +1171,7 @@
     help: {
       example: 'Beispiel',
       now: 'Jetzt',
+      valueFirst: 'Erst den Wert tippen, dann die Taste. Ohne Wert davor tut sie nichts.',
       // The sides of the right triangle.
       triangle: { opposite: 'Gegenkathete', adjacent: 'Ankathete',
         hypotenuse: 'Hypotenuse' },
@@ -1035,9 +1221,9 @@
           'gilt wieder die erste.',
         hex: 'Die Ziffern A bis F (10 bis 15) im Zahlenformat HEX. Außerhalb von HEX sind sie ' +
           'gesperrt, ebenso in HEX das Komma und EXP.',
-        formulas: 'Formeln aus Mathe, Physik, Chemie und Bio sowie eigene: eine wählen, die ' +
-          'Werte nacheinander eingeben und mit „Enter“ bestätigen. ◂ geht zurück, AC bricht ab. ' +
-          'Ans ist danach das erste Ergebnis.',
+        formulas: 'Formeln aus Mathe, Physik, Chemie und Bio, Umrechnungen von Einheiten und ' +
+          'eigene Formeln: eine wählen, die Werte nacheinander eingeben und mit „Enter“ ' +
+          'bestätigen. ◂ geht zurück, AC bricht ab. Ans ist danach das erste Ergebnis.',
         factorial: 'n! = 1×2×…×n. So viele Reihenfolgen gibt es für n Dinge. Für ganze Zahlen ab ' +
           '0.',
         combinations: 'Auf wie viele Arten man r von n Dingen auswählen kann, wenn die ' +
@@ -1054,7 +1240,8 @@
         percent: 'Teilt durch 100. Nach + oder − ist es der Anteil der Zahl davor, praktisch für ' +
           'Aufschlag und Rabatt.',
         pi: 'Kreiszahl π ≈ 3,14159: Umfang eines Kreises geteilt durch seinen Durchmesser.',
-        ans: 'Das letzte Ergebnis (answer). Nach = rechnen + − × ÷ damit weiter.',
+        ans: 'Das letzte Ergebnis (answer). Nach = rechnen + − × ÷ und die Funktionstasten damit ' +
+          'weiter.',
         sqrt: 'Welche Zahl ergibt mal sich selbst diesen Wert? Aus Negativem wird sie imaginär: ' +
           '√(−4) = 2i.',
         square: 'Die Zahl davor mal sich selbst, wie die Fläche eines Quadrats.',
@@ -1063,7 +1250,7 @@
         open: 'Was in Klammern steht, wird zuerst gerechnet. Jede Ebene hat eine eigene Farbe. ' +
           'Am Ende darf „)“ fehlen.',
         close: 'Schließt die letzte offene Klammer. Zusammengehörende Klammern haben dieselbe ' +
-          'Farbe.',
+          'Farbe. Eine Funktionstaste danach rechnet mit der ganzen Klammer.',
         arsinh: 'Umkehrung von sinh: Für welches t ist sinh t gleich der eingegebenen Zahl?',
         arcosh: 'Umkehrung von cosh: Für welches t ist cosh t gleich der Zahl? Ab 1 ist das ' +
           'Ergebnis reell.',
@@ -1074,10 +1261,12 @@
         cosh: 'Die Breite eines Punktes auf der Hyperbel x² − y² = 1. Eine durchhängende Kette ' +
           'hat die Form von cosh.',
         tanh: 'sinh\u00a0÷\u00a0cosh. Er liegt immer zwischen −1 und 1.',
-        root: 'Welche Zahl ergibt hoch a den Wert x? Erst a eingeben, dann die Taste, dann x.',
-        power: 'Erst a, dann die Taste, dann x. 2⁴ bedeutet 2×2×2×2.',
-        logBase: '„a hoch was ergibt x?“ Die Basis a wählst du selbst. Erst a eingeben, dann die ' +
-          'Taste, dann x.',
+        root: 'Welche Zahl ergibt hoch a den Wert x? Erst x tippen, dann die Taste: Sie fragt ' +
+          'nach a, „Enter“ bestätigt.',
+        power: 'Erst x tippen, dann die Taste: Sie fragt nach a, „Enter“ bestätigt. 2⁴ bedeutet ' +
+          '2×2×2×2.',
+        logBase: '„a hoch was ergibt x?“ Die Basis a wählst du selbst. Erst x tippen, dann die ' +
+          'Taste: Sie fragt nach a, „Enter“ bestätigt.',
         arcsin: 'Rückwärts zum Sinus: aus Gegenkathete ÷ Hypotenuse (−1 bis 1) wird der Winkel ' +
           'α. Anderswo heißt das sin⁻¹.',
         arccos: 'Rückwärts zum Kosinus: aus Ankathete ÷ Hypotenuse (−1 bis 1) wird der Winkel α. ' +
@@ -1106,8 +1295,8 @@
         conj: 'Aus a+bi wird a−bi, gespiegelt an der reellen Achse.',
         re: 'Die Zahl a von a+bi, die Lage auf der waagrechten Achse.',
         im: 'Die Zahl b von a+bi, die Lage auf der senkrechten Achse.',
-        i: 'Die imaginäre Einheit mit i²\u00a0=\u00a0−1. Damit hat auch √(−1) eine Lösung, wie ' +
-          'in 3+4i.',
+        i: 'Die imaginäre Einheit mit i²\u00a0=\u00a0−1. Damit hat auch √(−1) eine Lösung. Eine ' +
+          'Zahl wie 3+4i bekommt beim Tippen von i Klammern, damit sie zusammenbleibt.',
         polar: 'Polarform r∠φ: komplexe Zahl aus Länge r und Winkel φ. ∠ bindet stärker als × ' +
           'und ÷.',
         log2: '„2 hoch was ergibt x?“ Für Bits wichtig: 8 Möglichkeiten brauchen 3 Bits.',
@@ -1128,6 +1317,9 @@
           'Wechselstrom, Strömung und Dichte.',
         tabChemistry: 'Formeln der Chemie: Stoffmenge, Einwaage, Verdünnung, Gase und pH.',
         tabBiology: 'Formeln der Biologie und des Labors: PCR, DNA, Wachstum und Genetik.',
+        tabUnits: 'Einheiten umrechnen: Temperatur, Länge, Masse, Volumen, Tempo, Energie, Druck ' +
+          'und Leistung. Du tippst eine Zahl, jede Formel zeigt beide Richtungen. Alltag und USA ' +
+          'stehen oben.',
         tabOwn: 'Deine eigenen Formeln, die zuletzt benutzte zuerst. Hier legst du neue an.',
         explanationClose: 'Schließt die Erklärung und zeigt wieder die Formeln.',
       },
@@ -1410,6 +1602,26 @@
         resonance: 'LC circuit: natural frequency',
         bernoulli: 'Bernoulli’s equation',
         gasPressure: 'Ideal gas: pressure (mol, K, m³)',
+        fahrenheit: 'Fahrenheit ⇄ Celsius',
+        mile: 'Mile ⇄ kilometre',
+        inch: 'Inch ⇄ centimetre',
+        foot: 'Foot ⇄ metre',
+        yard: 'Yard ⇄ metre',
+        pound: 'Pound ⇄ kilogram',
+        ounce: 'Ounce ⇄ gram',
+        gallonUS: 'Gallon (US) ⇄ litre',
+        mph: 'Miles per hour ⇄ km/h',
+        psi: 'psi ⇄ bar',
+        kcal: 'Kilocalorie ⇄ kilojoule',
+        horsepower: 'Metric horsepower ⇄ kilowatt',
+        kmh: 'km/h ⇄ m/s',
+        kwh: 'Kilowatt hour ⇄ megajoule',
+        kelvin: 'Celsius ⇄ kelvin',
+        gallonUK: 'Gallon (UK) ⇄ litre',
+        nauticalMile: 'Nautical mile ⇄ kilometre',
+        knot: 'Knot ⇄ km/h',
+        atm: 'Atmosphere ⇄ hectopascal',
+        mmHg: 'mmHg ⇄ hectopascal',
       },
       explain: 'Explanation',
       method: 'How it is calculated',
@@ -1740,6 +1952,148 @@
           'p = n·R·T ÷ V with the gas constant R = 8.314 J/(mol·K).',
           '2 mol at 300 K in 50 l (V = 0.05): p = 2·8.314·300 ÷ 0.05 ≈ 99774 Pa, about 1 bar.',
         ],
+        fahrenheit: [
+          'Converts temperatures between degrees Fahrenheit (°F), as used in the USA, and ' +
+            'degrees Celsius (°C). You type one number x and get both directions.',
+          '°C = (x − 32)·5⁄9 reads x as °F, °F = x·9⁄5 + 32 reads x as °C. Water freezes at 0 °C ' +
+            '= 32 °F and boils at 100 °C = 212 °F.',
+          'x = 50: 50 °F are 10 °C, and 50 °C are 122 °F.',
+        ],
+        mile: [
+          'Converts miles (mi) into kilometres and kilometres into miles. This is the statute ' +
+            'mile of the USA and the United Kingdom.',
+          '1 mi = 1.609344 km, exactly, by definition. km = x·1.609344 reads x as miles, mi = x ' +
+            '÷ 1.609344 reads x as kilometres.',
+          'x = 5: 5 mi are 8.04672 km, and 5 km are about 3.107 mi.',
+        ],
+        inch: [
+          'Converts inches (in) into centimetres and back. Screens and bicycle tyres, for ' +
+            'example, are measured in inches.',
+          '1 in = 2.54 cm, exactly, by definition. cm = x·2.54 reads x as inches, in = x ÷ 2.54 ' +
+            'reads x as centimetres.',
+          'x = 10: 10 in are 25.4 cm, and 10 cm are about 3.937 in.',
+        ],
+        foot: [
+          'Converts feet (ft) into metres and back. A foot has 12 inches. In the USA body ' +
+            'heights are given in feet, and in aviation the flight altitudes.',
+          '1 ft = 0.3048 m, exactly, by definition. m = x·0.3048 reads x as feet, ft = x ÷ ' +
+            '0.3048 reads x as metres.',
+          'x = 6: 6 ft are 1.8288 m, and 6 m are about 19.69 ft.',
+        ],
+        yard: [
+          'Converts yards (yd) into metres and back. A yard has 3 feet. Yards are used in ' +
+            'American football and golf, for example.',
+          '1 yd = 0.9144 m, exactly, by definition. m = x·0.9144 reads x as yards, yd = x ÷ ' +
+            '0.9144 reads x as metres.',
+          'x = 100: 100 yd are 91.44 m, and 100 m are about 109.36 yd.',
+        ],
+        pound: [
+          'Converts pounds (lb) into kilograms and back. This is the pound of the USA and the ' +
+            'United Kingdom, with 16 ounces.',
+          '1 lb = 0.45359237 kg, exactly, by definition. kg = x·0.45359237 reads x as pounds, lb ' +
+            '= x ÷ 0.45359237 reads x as kilograms.',
+          'x = 150: 150 lb are about 68.04 kg, and 150 kg are about 330.69 lb.',
+        ],
+        ounce: [
+          'Converts ounces (oz) into grams and back. 16 ounces are one pound. Gold and silver ' +
+            'use another ounce, the troy ounce of about 31.1 g.',
+          '1 oz = 28.349523125 g, exactly, by definition. g = x·28.349523125 reads x as ounces, ' +
+            'oz = x ÷ 28.349523125 reads x as grams.',
+          'x = 8: 8 oz are about 226.8 g, and 8 g are about 0.2822 oz.',
+        ],
+        gallonUS: [
+          'Converts US gallons (US gal) into litres and back. Petrol is sold by the gallon in ' +
+            'the USA. The UK gallon is larger and has an entry of its own.',
+          '1 US gal = 3.785411784 L, exactly, by definition (231 cubic inches). L = ' +
+            'x·3.785411784 reads x as gallons, US gal = x ÷ 3.785411784 reads x as litres.',
+          'x = 10: 10 US gal are about 37.85 L, and 10 L are about 2.642 US gal.',
+        ],
+        mph: [
+          'Converts miles per hour (mph) into kilometres per hour and back. Speed limits in the ' +
+            'USA and the United Kingdom are given in mph.',
+          '1 mph = 1.609344 km/h, exactly, by definition. km/h = x·1.609344 reads x as mph, mph ' +
+            '= x ÷ 1.609344 reads x as km/h.',
+          'x = 60: 60 mph are about 96.56 km/h, and 60 km/h are about 37.28 mph.',
+        ],
+        psi: [
+          'Converts pressure from psi (pounds per square inch) into bar and back. Tyre pressure ' +
+            'is given in psi in the USA.',
+          '1 psi ≈ 0.0689476 bar. It is the weight of one pound on one square inch; the ' +
+            'calculator uses the exact value. The result bar reads x as psi, the result psi ' +
+            'reads x as bar.',
+          'x = 30: 30 psi are about 2.068 bar, and 30 bar are about 435.1 psi.',
+        ],
+        kcal: [
+          'Converts kilocalories (kcal) into kilojoules and back, for example for the energy of ' +
+            'food. In everyday speech kilocalories are often just called “calories”.',
+          '1 kcal = 4.184 kJ. This is the calorie of chemistry and nutrition; engineering also ' +
+            'knows one of 4.1868 kJ. kJ = x·4.184 reads x as kcal, kcal = x ÷ 4.184 reads x as ' +
+            'kJ.',
+          'x = 500: 500 kcal are 2092 kJ, and 500 kJ are about 119.5 kcal.',
+        ],
+        horsepower: [
+          'Converts metric horsepower (PS) into kilowatts and back, as used for car engines. The ' +
+            'horsepower of the USA (hp) is a little larger: 1 hp ≈ 0.7457 kW.',
+          '1 PS = 0.73549875 kW, exactly, by definition: lifting 75 kg by one metre in one ' +
+            'second. kW = x·0.73549875 reads x as PS, PS = x ÷ 0.73549875 reads x as kW.',
+          'x = 100: 100 PS are about 73.55 kW, and 100 kW are about 135.96 PS.',
+        ],
+        kmh: [
+          'Converts kilometres per hour into metres per second and back. Physics calculates in ' +
+            'm/s.',
+          '1 m/s = 3.6 km/h, because an hour has 3600 s and a kilometre 1000 m. m/s = x ÷ 3.6 ' +
+            'reads x as km/h, km/h = x·3.6 reads x as m/s.',
+          'x = 72: 72 km/h are 20 m/s, and 72 m/s are 259.2 km/h.',
+        ],
+        kwh: [
+          'Converts kilowatt hours (kWh), the unit on the electricity bill, into megajoules and ' +
+            'back.',
+          '1 kWh = 3.6 MJ: 1000 W for one hour are 1000 W·3600 s. MJ = x·3.6 reads x as kWh, kWh ' +
+            '= x ÷ 3.6 reads x as MJ.',
+          'x = 10: 10 kWh are 36 MJ, and 10 MJ are about 2.778 kWh.',
+        ],
+        kelvin: [
+          'Converts degrees Celsius into kelvin (K) and back. Kelvin counts from absolute zero ' +
+            'and is used in physics and chemistry, for example for the ideal gas.',
+          'K = x + 273.15 reads x as °C, °C = x − 273.15 reads x as kelvin. The steps have the ' +
+            'same size: a difference of 1 K is a difference of 1 °C.',
+          'x = 20: 20 °C are 293.15 K, and 20 K are −253.15 °C.',
+        ],
+        gallonUK: [
+          'Converts UK gallons (UK gal), also called imperial gallons, into litres and back. The ' +
+            'UK gallon is about a fifth larger than the US gallon.',
+          '1 UK gal = 4.54609 L, exactly, by definition. L = x·4.54609 reads x as gallons, UK ' +
+            'gal = x ÷ 4.54609 reads x as litres.',
+          'x = 10: 10 UK gal are 45.4609 L, and 10 L are about 2.2 UK gal.',
+        ],
+        nauticalMile: [
+          'Converts nautical miles (NM) into kilometres and back. Nautical miles are used at sea ' +
+            'and in aviation. One nautical mile is about one minute of arc on the globe.',
+          '1 NM = 1.852 km, exactly, by definition. km = x·1.852 reads x as nautical miles, NM = ' +
+            'x ÷ 1.852 reads x as kilometres.',
+          'x = 10: 10 NM are 18.52 km, and 10 km are about 5.4 NM.',
+        ],
+        knot: [
+          'Converts knots (kn) into kilometres per hour and back. A knot is one nautical mile ' +
+            'per hour: the speed of ships, aircraft and wind.',
+          '1 kn = 1.852 km/h, exactly, by definition. km/h = x·1.852 reads x as knots, kn = x ÷ ' +
+            '1.852 reads x as km/h.',
+          'x = 20: 20 kn are 37.04 km/h, and 20 km/h are about 10.8 kn.',
+        ],
+        atm: [
+          'Converts the standard atmosphere (atm), the mean air pressure at sea level, into ' +
+            'hectopascals and back. 1 hPa is 1 mbar.',
+          '1 atm = 1013.25 hPa = 101325 Pa, exactly, by definition. hPa = x·1013.25 reads x as ' +
+            'atm, atm = x ÷ 1013.25 reads x as hPa.',
+          'x = 2: 2 atm are 2026.5 hPa, and 2 hPa are about 0.001974 atm.',
+        ],
+        mmHg: [
+          'Converts millimetres of mercury (mmHg), the unit of blood pressure, into hectopascals ' +
+            'and back. 760 mmHg are almost exactly one atmosphere.',
+          '1 mmHg ≈ 1.33322 hPa; the calculator uses the exact value 1.33322387415. The result ' +
+            'hPa reads x as mmHg, the result mmHg reads x as hPa.',
+          'x = 120: 120 mmHg are about 159.99 hPa, and 120 hPa are about 90.01 mmHg.',
+        ],
       },
       newFormula: 'New formula',
       remove: 'Remove formula',
@@ -1757,8 +2111,14 @@
         voltageIn: 'V₁',
         voltageOut: 'V₂',
         springConstant: 'k',
+        liter: 'L',
+        nauticalMile: 'NM',
+        metricHorsepower: 'PS',
       },
-      tabs: { math: 'Maths', physics: 'Physics', chemistry: 'Chem', biology: 'Bio', own: 'Own' },
+      tabs: {
+        math: 'Maths', physics: 'Physics', chemistry: 'Chem', biology: 'Bio', units: 'Units',
+        own: 'Own',
+      },
     },
     guide: {
       title: 'Help',
@@ -1771,6 +2131,16 @@
             'are done first, so the result is 11.',
           'While you type, a preview appears below the input. After =, a digit starts a new ' +
             'calculation, and + − × ÷ go on with the result (Ans).',
+        ],
+        [
+          'First the value, then the key',
+          'Functions such as √, sin or log work on the value left of the cursor: type 9 and then ' +
+            '√, and √(9) appears with its result 3 at once. Without a value there, the key does ' +
+            'nothing.',
+          'To put a whole calculation into a function, set it in brackets: (2 + 3) and then √ ' +
+            'give √(2+3). A sign always belongs to its number: 5, ± and √ give √(−5), and 2, ± ' +
+            'and x² give (−2)², that is 4. For −(2²) you need brackets.',
+          'After =, these keys go on with the result too.',
         ],
         [
           'Correcting',
@@ -1811,18 +2181,22 @@
         ],
         [
           'Powers, roots, logarithms',
-          'x² and x³ raise the number before them to 2 or 3. For aˣ type the base first, then ' +
-            'the exponent. For ₐ√x type first which root you want, then the number.',
-          'log asks "10 to what?", ln "e to what?" and ₂log x "2 to what?". With ₐlog x you ' +
-            'choose the base yourself and type it first: 3 ₐlog 81 is 4, because 3⁴ = 81.',
+          'x² and x³ raise the number before them to 2 or 3, √ and ₃√ take its root. For aˣ the ' +
+            'number before it is the exponent x, and the key asks with "a =" for the base: 10, ' +
+            'aˣ, 2 and "Enter" give 2^10, that is 1024. ₐ√x asks in the same way which root you ' +
+            'want: 8, ₐ√x, 3 and "Enter" give ₃√8, that is 2.',
+          'log asks "10 to what?", ln "e to what?" and ₂log x "2 to what?", always for the ' +
+            'number before them. With ₐlog x you choose the base yourself, and the key asks for ' +
+            'it: 81, ₐlog x, 3 and "Enter" give ₃log81, that is 4, because 3⁴ = 81.',
         ],
         [
           'Trigonometry',
           'At the top you see whether DEG (degrees, a circle has 360°), RAD (radians, a circle ' +
             'has 2π) or GON (gradians, a circle has 400) is used; the key goes on to the next ' +
             'one. School usually uses DEG.',
-          'sin, cos and tan give the ratio of two sides of a right triangle for an angle. ' +
-            'arcsin, arccos and arctan find the angle back. Hold a key to see the drawing.',
+          'sin, cos and tan give the ratio of two sides of a right triangle for an angle: type ' +
+            'the angle first, then the key, so 30 and sin give sin(30) = 0.5. arcsin, arccos and ' +
+            'arctan find the angle back. Hold a key to see the drawing.',
           'The key DRG (swipe up) writes deg, rad or gon behind a single value: sin(30 deg) is ' +
             '0.5 in every angle mode.',
         ],
@@ -1871,6 +2245,9 @@
           'i is the number with i² = −1. With it √(−4) has a result: 2i. Swipe up for the keys.',
           'The key at the top (a+bi or r∠φ) chooses whether you see the real and the imaginary ' +
             'part, or length and angle. Real numbers stay as they are.',
+          'When you type 3 + 4i, the calculator puts the number into brackets at the i: the real ' +
+            'and the imaginary part belong together, and what follows works on the whole number. ' +
+            'So 3 + 4i and then |z| give the length 5.',
         ],
         [
           'Constants',
@@ -1879,9 +2256,9 @@
         ],
         [
           'Formulas',
-          'The key "Formulas" below "Help" shows formulas in tabs: Maths, Physics, Chem, Bio ' +
-            'and your own. Choose one and the calculator asks for the values one by one. Type ' +
-            'each and press "Enter". A value may also be a calculation.',
+          'The key "Formulas" below "Help" shows formulas in tabs: Maths, Physics, Chem, Bio, ' +
+            'Units (conversions) and your own. Choose one and the calculator asks for the values ' +
+            'one by one. Type each and press "Enter". A value may also be a calculation.',
           'The ? behind a formula shows what it is for, how it is calculated and an example.',
           '◂ goes back one value, AC leaves the formula. After the last value you see the ' +
             'result, with the pq formula both solutions. Ans is then the first one. An operator ' +
@@ -2097,6 +2474,8 @@
     help: {
       example: 'Example',
       now: 'Now',
+      valueFirst: 'Type the value first, then the key. Without a value before it, it does ' +
+        'nothing.',
       // The sides of the right triangle.
       triangle: { opposite: 'opposite', adjacent: 'adjacent',
         hypotenuse: 'hypotenuse' },
@@ -2145,9 +2524,9 @@
           'form is back.',
         hex: 'The digits A to F (10 to 15) of the number format HEX. Outside of HEX they are ' +
           'locked, as are the comma and EXP in HEX.',
-        formulas: 'Formulas of maths, physics, chemistry and biology, and your own: choose one, ' +
-          'type the values one by one and confirm each with “Enter”. ◂ goes back, AC stops. Ans ' +
-          'is then the first result.',
+        formulas: 'Formulas of maths, physics, chemistry and biology, unit conversions, and your ' +
+          'own: choose one, type the values one by one and confirm each with “Enter”. ◂ goes ' +
+          'back, AC stops. Ans is then the first result.',
         factorial: 'n! = 1×2×…×n, the number of orders of n things. For whole numbers from 0.',
         combinations: 'In how many ways you can choose r of n things when the order does not ' +
           'matter, as in a lottery. Type n nCr r.',
@@ -2163,7 +2542,7 @@
         percent: 'Divides by 100. After + or − it is the share of the number before, handy for ' +
           'extra charges and discounts.',
         pi: 'Pi ≈ 3.14159: the circumference of a circle divided by its diameter.',
-        ans: 'The last result (answer). After =, + − × ÷ go on with it.',
+        ans: 'The last result (answer). After =, + − × ÷ and the function keys go on with it.',
         sqrt: 'Which number times itself gives this value? Of a negative number it is imaginary: ' +
           '√(−4) = 2i.',
         square: 'The number before it times itself, like the area of a square.',
@@ -2172,7 +2551,8 @@
           'numbers.',
         open: 'Brackets are calculated first. Each level has its own colour. At the end ")" may ' +
           'be left out.',
-        close: 'Closes the last open bracket. Brackets that belong together share a colour.',
+        close: 'Closes the last open bracket. Brackets that belong together share a colour. A ' +
+          'function key after it works on the whole bracket.',
         arsinh: 'Inverse of sinh: for which t is sinh t equal to the number you enter?',
         arcosh: 'Inverse of cosh: for which t is cosh t equal to the number? From 1 on the ' +
           'result is real.',
@@ -2183,9 +2563,12 @@
         cosh: 'The width of a point on the hyperbola x² − y² = 1. A hanging chain has the shape ' +
           'of cosh.',
         tanh: 'sinh\u00a0÷\u00a0cosh. It is always between −1 and 1.',
-        root: 'Which number to the power of a gives x? Type a first, then the key, then x.',
-        power: 'First a, then the key, then x. 2⁴ means 2×2×2×2.',
-        logBase: '"a to what gives x?" You choose the base a. Type a first, then the key, then x.',
+        root: 'Which number to the power of a gives x? Type x first, then the key: it asks for ' +
+          'a, and "Enter" confirms.',
+        power: 'Type x first, then the key: it asks for a, and "Enter" confirms. 2⁴ means ' +
+          '2×2×2×2.',
+        logBase: '"a to what gives x?" You choose the base a. Type x first, then the key: it ' +
+          'asks for a, and "Enter" confirms.',
         arcsin: 'Sine backwards: opposite ÷ hypotenuse (−1 to 1) gives the angle α. Also written ' +
           'sin⁻¹.',
         arccos: 'Cosine backwards: adjacent ÷ hypotenuse (−1 to 1) gives the angle α. Also ' +
@@ -2214,8 +2597,8 @@
         conj: 'a+bi becomes a−bi, mirrored at the real axis.',
         re: 'The number a of a+bi, the position on the horizontal axis.',
         im: 'The number b of a+bi, the position on the vertical axis.',
-        i: 'The imaginary unit with i²\u00a0=\u00a0−1. With it even √(−1) has a solution, as in ' +
-          '3+4i.',
+        i: 'The imaginary unit with i²\u00a0=\u00a0−1. With it even √(−1) has a solution. A ' +
+          'number such as 3+4i gets brackets when you type i, so that it stays together.',
         polar: 'Polar form r∠φ: a complex number from length r and angle φ. ∠ binds stronger ' +
           'than × and ÷.',
         log2: '"2 to what gives x?" Useful for bits: 8 choices need 3 bits.',
@@ -2235,6 +2618,9 @@
         tabChemistry: 'Chemistry formulas: amount of substance, weighing out, dilution, gases ' +
           'and pH.',
         tabBiology: 'Biology and lab formulas: PCR, DNA, growth and genetics.',
+        tabUnits: 'Unit conversions: temperature, length, mass, volume, speed, energy, pressure ' +
+          'and power. You type one number, and each formula shows both directions. Everyday ' +
+          'units and those of the USA come first.',
         tabOwn: 'Your own formulas, the one used last first. Here you make new ones.',
         explanationClose: 'Closes the explanation and shows the formulas again.',
       },
@@ -2518,6 +2904,26 @@
         resonance: 'Circuito LC: frecuencia propia',
         bernoulli: 'Ecuación de Bernoulli',
         gasPressure: 'Gas ideal: presión (mol, K, m³)',
+        fahrenheit: 'Fahrenheit ⇄ Celsius',
+        mile: 'Milla ⇄ kilómetro',
+        inch: 'Pulgada ⇄ centímetro',
+        foot: 'Pie ⇄ metro',
+        yard: 'Yarda ⇄ metro',
+        pound: 'Libra ⇄ kilogramo',
+        ounce: 'Onza ⇄ gramo',
+        gallonUS: 'Galón (EE. UU.) ⇄ litro',
+        mph: 'Millas por hora ⇄ km/h',
+        psi: 'psi ⇄ bar',
+        kcal: 'Kilocaloría ⇄ kilojulio',
+        horsepower: 'Caballo de vapor ⇄ kilovatio',
+        kmh: 'km/h ⇄ m/s',
+        kwh: 'Kilovatio hora ⇄ megajulio',
+        kelvin: 'Celsius ⇄ kelvin',
+        gallonUK: 'Galón (R. U.) ⇄ litro',
+        nauticalMile: 'Milla náutica ⇄ kilómetro',
+        knot: 'Nudo ⇄ km/h',
+        atm: 'Atmósfera ⇄ hectopascal',
+        mmHg: 'mmHg ⇄ hectopascal',
       },
       explain: 'Explicación',
       method: 'Cómo se calcula',
@@ -2855,6 +3261,150 @@
           'p = n·R·T ÷ V con la constante de los gases R = 8,314 J/(mol·K).',
           '2 mol a 300 K en 50 l (V = 0,05): p = 2·8,314·300 ÷ 0,05 ≈ 99774 Pa, cerca de 1 bar.',
         ],
+        fahrenheit: [
+          'Convierte temperaturas entre grados Fahrenheit (°F), usados en EE. UU., y grados ' +
+            'Celsius (°C). Escribes un número x y obtienes los dos sentidos.',
+          '°C = (x − 32)·5⁄9 toma x como °F, °F = x·9⁄5 + 32 toma x como °C. El agua se congela ' +
+            'a 0 °C = 32 °F y hierve a 100 °C = 212 °F.',
+          'x = 50: 50 °F son 10 °C, y 50 °C son 122 °F.',
+        ],
+        mile: [
+          'Convierte millas (mi) en kilómetros y kilómetros en millas. Es la milla terrestre de ' +
+            'EE. UU. y del Reino Unido.',
+          '1 mi = 1,609344 km, exactamente, por definición. km = x·1,609344 toma x como millas, ' +
+            'mi = x ÷ 1,609344 toma x como kilómetros.',
+          'x = 5: 5 mi son 8,04672 km, y 5 km son unas 3,107 mi.',
+        ],
+        inch: [
+          'Convierte pulgadas (in) en centímetros y al revés. En pulgadas se miden, por ejemplo, ' +
+            'las pantallas y las ruedas de bicicleta.',
+          '1 in = 2,54 cm, exactamente, por definición. cm = x·2,54 toma x como pulgadas, in = x ' +
+            '÷ 2,54 toma x como centímetros.',
+          'x = 10: 10 in son 25,4 cm, y 10 cm son unas 3,937 in.',
+        ],
+        foot: [
+          'Convierte pies (ft) en metros y al revés. Un pie tiene 12 pulgadas. En pies se dan la ' +
+            'estatura en EE. UU. y la altitud de vuelo en la aviación.',
+          '1 ft = 0,3048 m, exactamente, por definición. m = x·0,3048 toma x como pies, ft = x ÷ ' +
+            '0,3048 toma x como metros.',
+          'x = 6: 6 ft son 1,8288 m, y 6 m son unos 19,69 ft.',
+        ],
+        yard: [
+          'Convierte yardas (yd) en metros y al revés. Una yarda tiene 3 pies. En yardas se ' +
+            'mide, por ejemplo, en el fútbol americano y en el golf.',
+          '1 yd = 0,9144 m, exactamente, por definición. m = x·0,9144 toma x como yardas, yd = x ' +
+            '÷ 0,9144 toma x como metros.',
+          'x = 100: 100 yd son 91,44 m, y 100 m son unas 109,36 yd.',
+        ],
+        pound: [
+          'Convierte libras (lb) en kilogramos y al revés. Es la libra de EE. UU. y del Reino ' +
+            'Unido, de 16 onzas.',
+          '1 lb = 0,45359237 kg, exactamente, por definición. kg = x·0,45359237 toma x como ' +
+            'libras, lb = x ÷ 0,45359237 toma x como kilogramos.',
+          'x = 150: 150 lb son unos 68,04 kg, y 150 kg son unas 330,69 lb.',
+        ],
+        ounce: [
+          'Convierte onzas (oz) en gramos y al revés. 16 onzas son una libra. Para el oro y la ' +
+            'plata se usa otra onza, la onza troy, de unos 31,1 g.',
+          '1 oz = 28,349523125 g, exactamente, por definición. g = x·28,349523125 toma x como ' +
+            'onzas, oz = x ÷ 28,349523125 toma x como gramos.',
+          'x = 8: 8 oz son unos 226,8 g, y 8 g son unas 0,2822 oz.',
+        ],
+        gallonUS: [
+          'Convierte galones de EE. UU. (US gal) en litros y al revés. En EE. UU. la gasolina se ' +
+            'vende por galones. El galón británico es mayor y tiene su propia entrada.',
+          '1 US gal = 3,785411784 L, exactamente, por definición (231 pulgadas cúbicas). L = ' +
+            'x·3,785411784 toma x como galones, US gal = x ÷ 3,785411784 toma x como litros.',
+          'x = 10: 10 US gal son unos 37,85 L, y 10 L son unos 2,642 US gal.',
+        ],
+        mph: [
+          'Convierte millas por hora (mph) en kilómetros por hora y al revés. En mph se indican ' +
+            'los límites de velocidad en EE. UU. y en el Reino Unido.',
+          '1 mph = 1,609344 km/h, exactamente, por definición. km/h = x·1,609344 toma x como ' +
+            'mph, mph = x ÷ 1,609344 toma x como km/h.',
+          'x = 60: 60 mph son unos 96,56 km/h, y 60 km/h son unas 37,28 mph.',
+        ],
+        psi: [
+          'Convierte la presión de psi (libras por pulgada cuadrada) en bar y al revés. En EE. ' +
+            'UU. la presión de los neumáticos se da en psi.',
+          '1 psi ≈ 0,0689476 bar. Es el peso de una libra sobre una pulgada cuadrada; la ' +
+            'calculadora usa el valor exacto. El resultado bar toma x como psi, el resultado psi ' +
+            'toma x como bar.',
+          'x = 30: 30 psi son unos 2,068 bar, y 30 bar son unos 435,1 psi.',
+        ],
+        kcal: [
+          'Convierte kilocalorías (kcal) en kilojulios y al revés, por ejemplo para la energía ' +
+            'de los alimentos. En el habla diaria las kilocalorías se llaman a menudo solo ' +
+            '«calorías».',
+          '1 kcal = 4,184 kJ. Es la caloría de la química y la nutrición; en la técnica existe ' +
+            'también una de 4,1868 kJ. kJ = x·4,184 toma x como kcal, kcal = x ÷ 4,184 toma x ' +
+            'como kJ.',
+          'x = 500: 500 kcal son 2092 kJ, y 500 kJ son unas 119,5 kcal.',
+        ],
+        horsepower: [
+          'Convierte caballos de vapor (CV) en kilovatios y al revés, como en los motores de ' +
+            'coche. El horsepower de EE. UU. (hp) es algo mayor: 1 hp ≈ 0,7457 kW.',
+          '1 CV = 0,73549875 kW, exactamente, por definición: levantar 75 kg un metro en un ' +
+            'segundo. kW = x·0,73549875 toma x como CV, CV = x ÷ 0,73549875 toma x como kW.',
+          'x = 100: 100 CV son unos 73,55 kW, y 100 kW son unos 135,96 CV.',
+        ],
+        kmh: [
+          'Convierte kilómetros por hora en metros por segundo y al revés. En física se calcula ' +
+            'en m/s.',
+          '1 m/s = 3,6 km/h, porque una hora tiene 3600 s y un kilómetro 1000 m. m/s = x ÷ 3,6 ' +
+            'toma x como km/h, km/h = x·3,6 toma x como m/s.',
+          'x = 72: 72 km/h son 20 m/s, y 72 m/s son 259,2 km/h.',
+        ],
+        kwh: [
+          'Convierte kilovatios hora (kWh), la unidad de la factura de la luz, en megajulios y ' +
+            'al revés.',
+          '1 kWh = 3,6 MJ: 1000 W durante una hora son 1000 W·3600 s. MJ = x·3,6 toma x como ' +
+            'kWh, kWh = x ÷ 3,6 toma x como MJ.',
+          'x = 10: 10 kWh son 36 MJ, y 10 MJ son unos 2,778 kWh.',
+        ],
+        kelvin: [
+          'Convierte grados Celsius en kelvin (K) y al revés. El kelvin cuenta desde el cero ' +
+            'absoluto y se usa en física y química, por ejemplo para el gas ideal.',
+          'K = x + 273,15 toma x como °C, °C = x − 273,15 toma x como kelvin. Los pasos son ' +
+            'iguales: una diferencia de 1 K es una diferencia de 1 °C.',
+          'x = 20: 20 °C son 293,15 K, y 20 K son −253,15 °C.',
+        ],
+        gallonUK: [
+          'Convierte galones británicos (UK gal), también llamados imperiales, en litros y al ' +
+            'revés. El galón británico es cerca de un quinto mayor que el de EE. UU.',
+          '1 UK gal = 4,54609 L, exactamente, por definición. L = x·4,54609 toma x como galones, ' +
+            'UK gal = x ÷ 4,54609 toma x como litros.',
+          'x = 10: 10 UK gal son 45,4609 L, y 10 L son unos 2,2 UK gal.',
+        ],
+        nauticalMile: [
+          'Convierte millas náuticas (NM) en kilómetros y al revés. Se usan en la navegación ' +
+            'marítima y aérea. Una milla náutica es más o menos un minuto de arco sobre la ' +
+            'Tierra.',
+          '1 NM = 1,852 km, exactamente, por definición. km = x·1,852 toma x como millas ' +
+            'náuticas, NM = x ÷ 1,852 toma x como kilómetros.',
+          'x = 10: 10 NM son 18,52 km, y 10 km son unas 5,4 NM.',
+        ],
+        knot: [
+          'Convierte nudos (kn) en kilómetros por hora y al revés. Un nudo es una milla náutica ' +
+            'por hora: la velocidad de barcos, aviones y viento.',
+          '1 kn = 1,852 km/h, exactamente, por definición. km/h = x·1,852 toma x como nudos, kn ' +
+            '= x ÷ 1,852 toma x como km/h.',
+          'x = 20: 20 kn son 37,04 km/h, y 20 km/h son unos 10,8 kn.',
+        ],
+        atm: [
+          'Convierte la atmósfera normal (atm), la presión media del aire al nivel del mar, en ' +
+            'hectopascales y al revés. 1 hPa es 1 mbar.',
+          '1 atm = 1013,25 hPa = 101325 Pa, exactamente, por definición. hPa = x·1013,25 toma x ' +
+            'como atm, atm = x ÷ 1013,25 toma x como hPa.',
+          'x = 2: 2 atm son 2026,5 hPa, y 2 hPa son unas 0,001974 atm.',
+        ],
+        mmHg: [
+          'Convierte milímetros de mercurio (mmHg), la unidad de la presión arterial, en ' +
+            'hectopascales y al revés. 760 mmHg son casi exactamente una atmósfera.',
+          '1 mmHg ≈ 1,33322 hPa; la calculadora usa el valor exacto 1,33322387415. El resultado ' +
+            'hPa toma x como mmHg, el resultado mmHg toma x como hPa.',
+          'x = 120: 120 mmHg son unos 159,99 hPa, y 120 hPa son unos 90,01 mmHg.',
+        ],
       },
       newFormula: 'Fórmula nueva',
       remove: 'Borrar fórmula',
@@ -2872,9 +3422,13 @@
         voltageIn: 'V₁',
         voltageOut: 'V₂',
         springConstant: 'k',
+        liter: 'L',
+        nauticalMile: 'NM',
+        metricHorsepower: 'CV',
       },
       tabs: {
-        math: 'Mates', physics: 'Física', chemistry: 'Quím.', biology: 'Bio', own: 'Propias',
+        math: 'Mates', physics: 'Física', chemistry: 'Quím.', biology: 'Bio', units: 'Unid.',
+        own: 'Propias',
       },
     },
     guide: {
@@ -2888,6 +3442,16 @@
             'hacen × y ÷, así que sale 11.',
           'Mientras escribes, debajo de la entrada aparece una vista previa. Después de =, una ' +
             'cifra empieza una cuenta nueva y + − × ÷ siguen con el resultado (Ans).',
+        ],
+        [
+          'Primero el valor, después la tecla',
+          'Las funciones como √, sin o log calculan con el valor que está a la izquierda del ' +
+            'cursor: escribe 9 y luego √; aparece √(9) y enseguida el resultado 3. Si ahí no hay ' +
+            'ningún valor, la tecla no hace nada.',
+          'Para meter una cuenta entera en la función, ponla entre paréntesis: (2 + 3) y luego √ ' +
+            'dan √(2+3). El signo pertenece siempre al número: 5, ± y √ dan √(−5), y 2, ± y x² ' +
+            'dan (−2)², es decir, 4. Para −(2²) hacen falta paréntesis.',
+          'Después de =, estas teclas también siguen con el resultado.',
         ],
         [
           'Corregir',
@@ -2928,11 +3492,13 @@
         ],
         [
           'Potencias, raíces, logaritmos',
-          'x² y x³ elevan el número anterior a 2 o a 3. En aˣ escribe primero la base y luego el ' +
-            'exponente. En ₐ√x primero qué raíz quieres y luego el número.',
+          'x² y x³ elevan el número anterior a 2 o a 3; √ y ₃√ sacan su raíz. En aˣ el número ' +
+            'anterior es el exponente x, y la tecla pregunta con «a =» por la base: 10, aˣ, 2 e ' +
+            '«Intro» dan 2^10, es decir, 1024. ₐ√x pregunta igual qué raíz quieres: 8, ₐ√x, 3 e ' +
+            '«Intro» dan ₃√8, es decir, 2.',
           'log pregunta «¿10 elevado a qué?», ln «¿e elevado a qué?» y ₂log x «¿2 elevado a ' +
-            'qué?». Con ₐlog x eliges la base y la escribes primero: 3 ₐlog 81 es 4, porque ' +
-            '3⁴ = 81.',
+            'qué?», siempre para el número anterior. Con ₐlog x eliges la base, y la tecla ' +
+            'pregunta por ella: 81, ₐlog x, 3 e «Intro» dan ₃log81, es decir, 4, porque 3⁴ = 81.',
         ],
         [
           'Trigonometría',
@@ -2940,8 +3506,8 @@
             'GON (gradianes, un giro son 400); la tecla pasa al siguiente. En el colegio se ' +
             'suele usar DEG.',
           'sin, cos y tan dan para un ángulo la razón entre dos lados de un triángulo ' +
-            'rectángulo. arcsin, arccos y arctan encuentran el ángulo. Mantén una tecla para ver ' +
-            'el dibujo.',
+            'rectángulo: escribe primero el ángulo y luego la tecla; 30 y sin dan sin(30) = 0,5. ' +
+            'arcsin, arccos y arctan encuentran el ángulo. Mantén una tecla para ver el dibujo.',
           'La tecla DRG (desliza hacia arriba) escribe deg, rad o gon detrás de un solo valor: ' +
             'sin(30 deg) es 0,5 en cualquier modo de ángulo.',
         ],
@@ -2993,6 +3559,9 @@
             'para ver las teclas.',
           'La tecla de arriba (a+bi o r∠φ) elige si ves parte real e imaginaria, o longitud y ' +
             'ángulo. Los números reales no cambian.',
+          'Si escribes 3 + 4i, la calculadora pone el número entre paréntesis al llegar a la i: ' +
+            'la parte real y la imaginaria van juntas, y lo que sigue calcula con el número ' +
+            'entero. Así, 3 + 4i y luego |z| dan la longitud 5.',
         ],
         [
           'Constantes',
@@ -3002,9 +3571,10 @@
         ],
         [
           'Fórmulas',
-          'La tecla «Fórmulas», debajo de «Ayuda», muestra fórmulas en pestañas: Mates, ' +
-            'Física, Quím., Bio y las tuyas. Elige una y la calculadora pide los valores uno a ' +
-            'uno. Escribe cada uno y pulsa «Intro». Un valor también puede ser un cálculo.',
+          'La tecla «Fórmulas», debajo de «Ayuda», muestra fórmulas en pestañas: Mates, Física, ' +
+            'Quím., Bio, Unid. (conversión de unidades) y las tuyas. Elige una y la calculadora ' +
+            'pide los valores uno a uno. Escribe cada uno y pulsa «Intro». Un valor también ' +
+            'puede ser un cálculo.',
           'El ? detrás de una fórmula muestra para qué sirve, cómo se calcula y un ejemplo.',
           '◂ vuelve un valor atrás, AC sale de la fórmula. Tras el último valor aparece el ' +
             'resultado, con la fórmula pq las dos soluciones. Después, Ans es la primera. Un ' +
@@ -3229,6 +3799,7 @@
     help: {
       example: 'Ejemplo',
       now: 'Ahora',
+      valueFirst: 'Primero el valor, después la tecla. Sin un valor delante no hace nada.',
       // The sides of the right triangle.
       triangle: { opposite: 'cateto opuesto', adjacent: 'cateto adyacente',
         hypotenuse: 'hipotenusa' },
@@ -3278,9 +3849,9 @@
           'primera.',
         hex: 'Las cifras de A a F (10 a 15) del formato HEX. Fuera de HEX están bloqueadas, ' +
           'igual que la coma y EXP dentro de HEX.',
-        formulas: 'Fórmulas de matemáticas, física, química y biología, y las tuyas: elige una, ' +
-          'escribe los valores uno a uno y confirma cada uno con «Intro». ◂ vuelve atrás, AC ' +
-          'cancela. Luego Ans es el primer resultado.',
+        formulas: 'Fórmulas de matemáticas, física, química y biología, conversiones de unidades ' +
+          'y las tuyas: elige una, escribe los valores uno a uno y confirma cada uno con ' +
+          '«Intro». ◂ vuelve atrás, AC cancela. Luego Ans es el primer resultado.',
         factorial: 'n! = 1×2×…×n, las formas de ordenar n cosas. Para enteros desde 0.',
         combinations: 'De cuántas formas se pueden elegir r de n cosas si el orden no importa, ' +
           'como en la lotería. Escribe n nCr r.',
@@ -3297,14 +3868,16 @@
         percent: 'Divide entre 100. Después de + o − es la parte del número anterior, útil para ' +
           'recargos y rebajas.',
         pi: 'Pi ≈ 3,14159: el perímetro de un círculo dividido entre su diámetro.',
-        ans: 'El último resultado (answer). Después de =, + − × ÷ siguen con él.',
+        ans: 'El último resultado (answer). Después de =, + − × ÷ y las teclas de función siguen ' +
+          'con él.',
         sqrt: '¿Qué número por sí mismo da este valor? De un negativo sale imaginaria: √(−4) = 2i.',
         square: 'El número anterior por sí mismo, como el área de un cuadrado.',
         log: '«¿10 elevado a qué da x?» log(x) = y significa 10ʸ = x.',
         exp10: '10 elevado a x, la inversa de log. Útil para números muy grandes o muy pequeños.',
         open: 'Lo que está entre paréntesis se calcula primero. Cada nivel tiene su color. Al ' +
           'final puede faltar ")".',
-        close: 'Cierra el último paréntesis abierto. Los que van juntos tienen el mismo color.',
+        close: 'Cierra el último paréntesis abierto. Los que van juntos tienen el mismo color. ' +
+          'Una tecla de función después calcula con todo el paréntesis.',
         arsinh: 'Inversa de sinh: ¿para qué t es sinh t igual al número?',
         arcosh: 'Inversa de cosh: ¿para qué t es cosh t igual al número? Desde 1 el resultado es ' +
           'real.',
@@ -3315,11 +3888,12 @@
         cosh: 'La anchura de un punto de la hipérbola x² − y² = 1. Una cadena colgante tiene la ' +
           'forma de cosh.',
         tanh: 'sinh\u00a0÷\u00a0cosh. Siempre está entre −1 y 1.',
-        root: '¿Qué número elevado a la potencia a da x? Escribe primero a, luego la tecla y ' +
-          'luego x.',
-        power: 'Primero a, luego la tecla, luego x. 2⁴ es 2×2×2×2.',
-        logBase: '«¿a elevado a qué da x?» La base a la eliges tú. Escribe primero a, luego la ' +
-          'tecla y luego x.',
+        root: '¿Qué número elevado a la potencia a da x? Escribe primero x y luego la tecla: ' +
+          'pregunta por a, e «Intro» confirma.',
+        power: 'Escribe primero x y luego la tecla: pregunta por a, e «Intro» confirma. 2⁴ es ' +
+          '2×2×2×2.',
+        logBase: '«¿a elevado a qué da x?» La base a la eliges tú. Escribe primero x y luego la ' +
+          'tecla: pregunta por a, e «Intro» confirma.',
         arcsin: 'El seno al revés: de cateto opuesto ÷ hipotenusa (−1 a 1) sale el ángulo α. ' +
           'También se escribe sin⁻¹.',
         arccos: 'El coseno al revés: de cateto adyacente ÷ hipotenusa (−1 a 1) sale el ángulo α. ' +
@@ -3347,8 +3921,8 @@
         conj: 'a+bi pasa a ser a−bi, reflejado en el eje real.',
         re: 'El número a de a+bi, la posición en el eje horizontal.',
         im: 'El número b de a+bi, la posición en el eje vertical.',
-        i: 'La unidad imaginaria con i²\u00a0=\u00a0−1. Con ella √(−1) también tiene solución, ' +
-          'como en 3+4i.',
+        i: 'La unidad imaginaria con i²\u00a0=\u00a0−1. Con ella √(−1) también tiene solución. ' +
+          'Un número como 3+4i recibe paréntesis al escribir i, para que quede unido.',
         polar: 'Forma polar r∠φ: número complejo de longitud r y ángulo φ. ∠ liga más fuerte que ' +
           '× y ÷.',
         log2: '«¿2 elevado a qué da x?» Útil para bits: 8 opciones necesitan 3 bits.',
@@ -3367,6 +3941,9 @@
           'electricidad, corriente alterna, fluidos y densidad.',
         tabChemistry: 'Fórmulas de química: cantidad de sustancia, pesada, dilución, gases y pH.',
         tabBiology: 'Fórmulas de biología y laboratorio: PCR, ADN, crecimiento y genética.',
+        tabUnits: 'Conversión de unidades: temperatura, longitud, masa, volumen, velocidad, ' +
+          'energía, presión y potencia. Escribes un número y cada fórmula muestra los dos ' +
+          'sentidos. Las unidades cotidianas y las de EE. UU. van primero.',
         tabOwn: 'Tus propias fórmulas, la última usada primero. Aquí creas nuevas.',
         explanationClose: 'Cierra la explicación y vuelve a mostrar las fórmulas.',
       },
@@ -3649,6 +4226,26 @@
         resonance: 'Circuit LC : fréquence propre',
         bernoulli: 'Équation de Bernoulli',
         gasPressure: 'Gaz parfait : pression (mol, K, m³)',
+        fahrenheit: 'Fahrenheit ⇄ Celsius',
+        mile: 'Mile ⇄ kilomètre',
+        inch: 'Pouce ⇄ centimètre',
+        foot: 'Pied ⇄ mètre',
+        yard: 'Yard ⇄ mètre',
+        pound: 'Livre ⇄ kilogramme',
+        ounce: 'Once ⇄ gramme',
+        gallonUS: 'Gallon (USA) ⇄ litre',
+        mph: 'Miles par heure ⇄ km/h',
+        psi: 'psi ⇄ bar',
+        kcal: 'Kilocalorie ⇄ kilojoule',
+        horsepower: 'Cheval-vapeur ⇄ kilowatt',
+        kmh: 'km/h ⇄ m/s',
+        kwh: 'Kilowattheure ⇄ mégajoule',
+        kelvin: 'Celsius ⇄ kelvin',
+        gallonUK: 'Gallon (R.-U.) ⇄ litre',
+        nauticalMile: 'Mille marin ⇄ kilomètre',
+        knot: 'Nœud ⇄ km/h',
+        atm: 'Atmosphère ⇄ hectopascal',
+        mmHg: 'mmHg ⇄ hectopascal',
       },
       explain: 'Explication',
       method: 'Comment on calcule',
@@ -3990,6 +4587,152 @@
           'p = n·R·T ÷ V avec la constante des gaz R = 8,314 J/(mol·K).',
           '2 mol à 300 K dans 50 l (V = 0,05) : p = 2·8,314·300 ÷ 0,05 ≈ 99774 Pa, environ 1 bar.',
         ],
+        fahrenheit: [
+          'Convertit les températures entre degrés Fahrenheit (°F), utilisés aux États-Unis, et ' +
+            'degrés Celsius (°C). Vous saisissez un nombre x et obtenez les deux sens.',
+          '°C = (x − 32)·5⁄9 lit x en °F, °F = x·9⁄5 + 32 lit x en °C. L’eau gèle à 0 °C = 32 °F ' +
+            'et bout à 100 °C = 212 °F.',
+          'x = 50 : 50 °F font 10 °C, et 50 °C font 122 °F.',
+        ],
+        mile: [
+          'Convertit les miles (mi) en kilomètres et les kilomètres en miles. Il s’agit du mile ' +
+            'terrestre des États-Unis et du Royaume-Uni.',
+          '1 mi = 1,609344 km, exactement, par définition. km = x·1,609344 lit x en miles, mi = ' +
+            'x ÷ 1,609344 lit x en kilomètres.',
+          'x = 5 : 5 mi font 8,04672 km, et 5 km font environ 3,107 mi.',
+        ],
+        inch: [
+          'Convertit les pouces (in) en centimètres et inversement. On mesure en pouces, par ' +
+            'exemple, les écrans et les roues de vélo.',
+          '1 in = 2,54 cm, exactement, par définition. cm = x·2,54 lit x en pouces, in = x ÷ ' +
+            '2,54 lit x en centimètres.',
+          'x = 10 : 10 in font 25,4 cm, et 10 cm font environ 3,937 in.',
+        ],
+        foot: [
+          'Convertit les pieds (ft) en mètres et inversement. Un pied vaut 12 pouces. On donne ' +
+            'en pieds la taille des personnes aux États-Unis et l’altitude de vol en aviation.',
+          '1 ft = 0,3048 m, exactement, par définition. m = x·0,3048 lit x en pieds, ft = x ÷ ' +
+            '0,3048 lit x en mètres.',
+          'x = 6 : 6 ft font 1,8288 m, et 6 m font environ 19,69 ft.',
+        ],
+        yard: [
+          'Convertit les yards (yd) en mètres et inversement. Un yard vaut 3 pieds. On mesure en ' +
+            'yards, par exemple, au football américain et au golf.',
+          '1 yd = 0,9144 m, exactement, par définition. m = x·0,9144 lit x en yards, yd = x ÷ ' +
+            '0,9144 lit x en mètres.',
+          'x = 100 : 100 yd font 91,44 m, et 100 m font environ 109,36 yd.',
+        ],
+        pound: [
+          'Convertit les livres (lb) en kilogrammes et inversement. C’est la livre des ' +
+            'États-Unis et du Royaume-Uni, plus légère que la livre de 500 g du langage courant.',
+          '1 lb = 0,45359237 kg, exactement, par définition. kg = x·0,45359237 lit x en livres, ' +
+            'lb = x ÷ 0,45359237 lit x en kilogrammes.',
+          'x = 150 : 150 lb font environ 68,04 kg, et 150 kg font environ 330,69 lb.',
+        ],
+        ounce: [
+          'Convertit les onces (oz) en grammes et inversement. 16 onces font une livre. Pour ' +
+            'l’or et l’argent, on utilise une autre once, l’once troy d’environ 31,1 g.',
+          '1 oz = 28,349523125 g, exactement, par définition. g = x·28,349523125 lit x en onces, ' +
+            'oz = x ÷ 28,349523125 lit x en grammes.',
+          'x = 8 : 8 oz font environ 226,8 g, et 8 g font environ 0,2822 oz.',
+        ],
+        gallonUS: [
+          'Convertit les gallons américains (US gal) en litres et inversement. Aux États-Unis, ' +
+            'l’essence se vend au gallon. Le gallon britannique est plus grand et a sa propre ' +
+            'entrée.',
+          '1 US gal = 3,785411784 L, exactement, par définition (231 pouces cubes). L = ' +
+            'x·3,785411784 lit x en gallons, US gal = x ÷ 3,785411784 lit x en litres.',
+          'x = 10 : 10 US gal font environ 37,85 L, et 10 L font environ 2,642 US gal.',
+        ],
+        mph: [
+          'Convertit les miles par heure (mph) en kilomètres par heure et inversement. Les ' +
+            'limitations de vitesse sont indiquées en mph aux États-Unis et au Royaume-Uni.',
+          '1 mph = 1,609344 km/h, exactement, par définition. km/h = x·1,609344 lit x en mph, ' +
+            'mph = x ÷ 1,609344 lit x en km/h.',
+          'x = 60 : 60 mph font environ 96,56 km/h, et 60 km/h font environ 37,28 mph.',
+        ],
+        psi: [
+          'Convertit la pression de psi (livres par pouce carré) en bars et inversement. Aux ' +
+            'États-Unis, la pression des pneus se donne en psi.',
+          '1 psi ≈ 0,0689476 bar. C’est le poids d’une livre sur un pouce carré ; la ' +
+            'calculatrice utilise la valeur exacte. Le résultat bar lit x en psi, le résultat ' +
+            'psi lit x en bars.',
+          'x = 30 : 30 psi font environ 2,068 bar, et 30 bar font environ 435,1 psi.',
+        ],
+        kcal: [
+          'Convertit les kilocalories (kcal) en kilojoules et inversement, par exemple pour ' +
+            'l’énergie des aliments. Dans la vie courante, on dit souvent seulement « calories ».',
+          '1 kcal = 4,184 kJ. C’est la calorie de la chimie et de la nutrition ; la technique en ' +
+            'connaît aussi une de 4,1868 kJ. kJ = x·4,184 lit x en kcal, kcal = x ÷ 4,184 lit x ' +
+            'en kJ.',
+          'x = 500 : 500 kcal font 2092 kJ, et 500 kJ font environ 119,5 kcal.',
+        ],
+        horsepower: [
+          'Convertit les chevaux-vapeur (ch) en kilowatts et inversement, comme pour les moteurs ' +
+            'de voiture. Le horsepower des États-Unis (hp) est un peu plus grand : 1 hp ≈ 0,7457 ' +
+            'kW.',
+          '1 ch = 0,73549875 kW, exactement, par définition : soulever 75 kg d’un mètre en une ' +
+            'seconde. kW = x·0,73549875 lit x en ch, ch = x ÷ 0,73549875 lit x en kW.',
+          'x = 100 : 100 ch font environ 73,55 kW, et 100 kW font environ 135,96 ch.',
+        ],
+        kmh: [
+          'Convertit les kilomètres par heure en mètres par seconde et inversement. En physique, ' +
+            'on calcule en m/s.',
+          '1 m/s = 3,6 km/h, car une heure compte 3600 s et un kilomètre 1000 m. m/s = x ÷ 3,6 ' +
+            'lit x en km/h, km/h = x·3,6 lit x en m/s.',
+          'x = 72 : 72 km/h font 20 m/s, et 72 m/s font 259,2 km/h.',
+        ],
+        kwh: [
+          'Convertit les kilowattheures (kWh), l’unité de la facture d’électricité, en ' +
+            'mégajoules et inversement.',
+          '1 kWh = 3,6 MJ : 1000 W pendant une heure font 1000 W·3600 s. MJ = x·3,6 lit x en ' +
+            'kWh, kWh = x ÷ 3,6 lit x en MJ.',
+          'x = 10 : 10 kWh font 36 MJ, et 10 MJ font environ 2,778 kWh.',
+        ],
+        kelvin: [
+          'Convertit les degrés Celsius en kelvins (K) et inversement. Le kelvin compte à partir ' +
+            'du zéro absolu et sert en physique et en chimie, par exemple pour le gaz parfait.',
+          'K = x + 273,15 lit x en °C, °C = x − 273,15 lit x en kelvins. Les pas sont égaux : un ' +
+            'écart de 1 K est un écart de 1 °C.',
+          'x = 20 : 20 °C font 293,15 K, et 20 K font −253,15 °C.',
+        ],
+        gallonUK: [
+          'Convertit les gallons britanniques (UK gal), dits aussi impériaux, en litres et ' +
+            'inversement. Le gallon britannique est plus grand d’environ un cinquième que le ' +
+            'gallon américain.',
+          '1 UK gal = 4,54609 L, exactement, par définition. L = x·4,54609 lit x en gallons, UK ' +
+            'gal = x ÷ 4,54609 lit x en litres.',
+          'x = 10 : 10 UK gal font 45,4609 L, et 10 L font environ 2,2 UK gal.',
+        ],
+        nauticalMile: [
+          'Convertit les milles marins (NM) en kilomètres et inversement. On les utilise en ' +
+            'navigation maritime et aérienne. Un mille marin vaut à peu près une minute d’arc ' +
+            'sur le globe.',
+          '1 NM = 1,852 km, exactement, par définition. km = x·1,852 lit x en milles marins, NM ' +
+            '= x ÷ 1,852 lit x en kilomètres.',
+          'x = 10 : 10 NM font 18,52 km, et 10 km font environ 5,4 NM.',
+        ],
+        knot: [
+          'Convertit les nœuds (kn) en kilomètres par heure et inversement. Un nœud est un mille ' +
+            'marin par heure : la vitesse des navires, des avions et du vent.',
+          '1 kn = 1,852 km/h, exactement, par définition. km/h = x·1,852 lit x en nœuds, kn = x ' +
+            '÷ 1,852 lit x en km/h.',
+          'x = 20 : 20 kn font 37,04 km/h, et 20 km/h font environ 10,8 kn.',
+        ],
+        atm: [
+          'Convertit l’atmosphère normale (atm), la pression moyenne de l’air au niveau de la ' +
+            'mer, en hectopascals et inversement. 1 hPa vaut 1 mbar.',
+          '1 atm = 1013,25 hPa = 101325 Pa, exactement, par définition. hPa = x·1013,25 lit x en ' +
+            'atm, atm = x ÷ 1013,25 lit x en hPa.',
+          'x = 2 : 2 atm font 2026,5 hPa, et 2 hPa font environ 0,001974 atm.',
+        ],
+        mmHg: [
+          'Convertit les millimètres de mercure (mmHg), l’unité de la tension artérielle, en ' +
+            'hectopascals et inversement. 760 mmHg font presque exactement une atmosphère.',
+          '1 mmHg ≈ 1,33322 hPa ; la calculatrice utilise la valeur exacte 1,33322387415. Le ' +
+            'résultat hPa lit x en mmHg, le résultat mmHg lit x en hPa.',
+          'x = 120 : 120 mmHg font environ 159,99 hPa, et 120 hPa font environ 90,01 mmHg.',
+        ],
       },
       newFormula: 'Nouvelle formule',
       remove: 'Supprimer la formule',
@@ -4007,8 +4750,14 @@
         voltageIn: 'U₁',
         voltageOut: 'U₂',
         springConstant: 'k',
+        liter: 'L',
+        nauticalMile: 'NM',
+        metricHorsepower: 'ch',
       },
-      tabs: { math: 'Maths', physics: 'Phys.', chemistry: 'Chimie', biology: 'Bio', own: 'Perso' },
+      tabs: {
+        math: 'Maths', physics: 'Phys.', chemistry: 'Chimie', biology: 'Bio', units: 'Unités',
+        own: 'Perso',
+      },
     },
     guide: {
       title: 'Aide',
@@ -4021,6 +4770,16 @@
             'd’abord, on obtient donc 11.',
           'Pendant que vous tapez, un aperçu apparaît sous la saisie. Après =, un chiffre ' +
             'commence un nouveau calcul, et + − × ÷ continuent avec le résultat (Ans).',
+        ],
+        [
+          'D’abord la valeur, puis la touche',
+          'Les fonctions comme √, sin ou log calculent avec la valeur située à gauche du curseur ' +
+            ': tapez 9 puis √ ; √(9) apparaît, avec aussitôt le résultat 3. S’il n’y a pas de ' +
+            'valeur à cet endroit, la touche ne fait rien.',
+          'Pour mettre tout un calcul dans la fonction, placez-le entre parenthèses : (2 + 3) ' +
+            'puis √ donnent √(2+3). Le signe appartient toujours au nombre : 5, ± puis √ donnent ' +
+            '√(−5), et 2, ± puis x² donnent (−2)², soit 4. Pour −(2²), il faut des parenthèses.',
+          'Après =, ces touches continuent elles aussi avec le résultat.',
         ],
         [
           'Corriger',
@@ -4061,11 +4820,14 @@
         ],
         [
           'Puissances, racines, logarithmes',
-          'x² et x³ élèvent le nombre précédent à la puissance 2 ou 3. Pour aˣ, tapez d’abord la ' +
-            'base puis l’exposant. Pour ₐ√x, d’abord l’indice de la racine, puis le nombre.',
+          'x² et x³ élèvent le nombre précédent à la puissance 2 ou 3 ; √ et ₃√ en prennent la ' +
+            'racine. Pour aˣ, le nombre précédent est l’exposant x, et la touche demande la base ' +
+            'avec « a = » : 10, aˣ, 2 puis « Entrée » donnent 2^10, soit 1024. ₐ√x demande de ' +
+            'même l’indice de la racine : 8, ₐ√x, 3 puis « Entrée » donnent ₃√8, soit 2.',
           'log demande « 10 puissance combien ? », ln « e puissance combien ? » et ₂log x « 2 ' +
-            'puissance combien ? ». Avec ₐlog x, vous choisissez la base et la tapez d’abord : 3 ' +
-            'ₐlog 81 vaut 4, car 3⁴ = 81.',
+            'puissance combien ? », toujours pour le nombre précédent. Avec ₐlog x, vous ' +
+            'choisissez la base, et la touche la demande : 81, ₐlog x, 3 puis « Entrée » donnent ' +
+            '₃log81, soit 4, car 3⁴ = 81.',
         ],
         [
           'Trigonométrie',
@@ -4073,8 +4835,9 @@
             '(radians, un tour = 2π) ou en GON (grades, un tour = 400) ; la touche passe au ' +
             'suivant. À l’école, on utilise surtout DEG.',
           'sin, cos et tan donnent pour un angle le rapport de deux côtés d’un triangle ' +
-            'rectangle. arcsin, arccos et arctan retrouvent l’angle. Maintenez une touche pour ' +
-            'voir le dessin.',
+            'rectangle : tapez d’abord l’angle, puis la touche ; 30 puis sin donnent sin(30) = ' +
+            '0,5. arcsin, arccos et arctan retrouvent l’angle. Maintenez une touche pour voir le ' +
+            'dessin.',
           'La touche DRG (vers le haut) écrit deg, rad ou gon derrière une seule valeur : sin(30 ' +
             'deg) vaut 0,5 dans tous les modes d’angle.',
         ],
@@ -4127,6 +4890,9 @@
             'le haut pour les touches.',
           'La touche du haut (a+bi ou r∠φ) choisit : partie réelle et imaginaire, ou longueur et ' +
             'angle. Les nombres réels ne changent pas.',
+          'Quand vous tapez 3 + 4i, la calculatrice met le nombre entre parenthèses au moment du ' +
+            'i : partie réelle et partie imaginaire vont ensemble, et ce qui suit calcule avec ' +
+            'le nombre entier. Ainsi, 3 + 4i puis |z| donnent la longueur 5.',
         ],
         [
           'Constantes',
@@ -4137,9 +4903,9 @@
         [
           'Formules',
           'La touche « Formules », sous « Aide », affiche des formules en onglets : Maths, ' +
-            'Phys., Chimie, Bio et les vôtres. Choisissez-en une : la calculatrice demande les ' +
-            'valeurs une à une. Tapez chacune puis « Entrée ». Une valeur peut aussi être un ' +
-            'calcul.',
+            'Phys., Chimie, Bio, Unités (conversions) et les vôtres. Choisissez-en une : la ' +
+            'calculatrice demande les valeurs une à une. Tapez chacune puis « Entrée ». Une ' +
+            'valeur peut aussi être un calcul.',
           'Le ? derrière une formule montre à quoi elle sert, comment on calcule et un exemple.',
           '◂ revient d’une valeur, AC quitte la formule. Après la dernière valeur, le résultat ' +
             's’affiche, avec la formule pq les deux solutions. Ans est alors la première. Un ' +
@@ -4368,6 +5134,7 @@
     help: {
       example: 'Exemple',
       now: 'Actuellement',
+      valueFirst: 'D’abord la valeur, puis la touche. Sans valeur devant, elle ne fait rien.',
       // The sides of the right triangle.
       triangle: { opposite: 'côté opposé', adjacent: 'côté adjacent',
         hypotenuse: 'hypoténuse' },
@@ -4417,9 +5184,9 @@
           'première forme revient.',
         hex: 'Les chiffres A à F (10 à 15) du format HEX. Hors de HEX, ils sont bloqués, comme ' +
           'la virgule et EXP en HEX.',
-        formulas: 'Formules de maths, physique, chimie et biologie, et les vôtres : ' +
-          'choisissez-en une, saisissez les valeurs une à une et validez avec « Entrée ». ◂ ' +
-          'revient, AC arrête. Ans est ensuite le premier résultat.',
+        formulas: 'Formules de maths, physique, chimie et biologie, conversions d’unités, et les ' +
+          'vôtres : choisissez-en une, saisissez les valeurs une à une et validez avec « Entrée ' +
+          '». ◂ revient, AC arrête. Ans est ensuite le premier résultat.',
         factorial: 'n! = 1×2×…×n, le nombre d’ordres de n objets. Pour les entiers à partir de 0.',
         combinations: 'De combien de façons choisir r parmi n objets quand l’ordre ne compte ' +
           'pas, comme au loto. Saisir n nCr r.',
@@ -4436,7 +5203,8 @@
         percent: 'Divise par 100. Après + ou −, c’est la part du nombre précédent, pratique pour ' +
           'les majorations et les remises.',
         pi: 'Pi ≈ 3,14159 : la circonférence d’un cercle divisée par son diamètre.',
-        ans: 'Le dernier résultat (answer). Après =, + − × ÷ continuent avec lui.',
+        ans: 'Le dernier résultat (answer). Après =, + − × ÷ et les touches de fonction ' +
+          'continuent avec lui.',
         sqrt: 'Quel nombre fois lui-même donne cette valeur ? D’un négatif, le résultat est ' +
           'imaginaire : √(−4) = 2i.',
         square: 'Le nombre précédent fois lui-même, comme l’aire d’un carré.',
@@ -4446,7 +5214,7 @@
         open: 'Ce qui est entre parenthèses est calculé d’abord. Chaque niveau a sa couleur. À ' +
           'la fin, « ) » peut manquer.',
         close: 'Ferme la dernière parenthèse ouverte. Celles qui vont ensemble ont la même ' +
-          'couleur.',
+          'couleur. Une touche de fonction ensuite calcule avec toute la parenthèse.',
         arsinh: 'Réciproque de sinh : pour quel t sinh t vaut-il le nombre saisi ?',
         arcosh: 'Réciproque de cosh : pour quel t cosh t vaut-il le nombre ? À partir de 1, le ' +
           'résultat est réel.',
@@ -4457,10 +5225,12 @@
         cosh: 'La largeur d’un point sur l’hyperbole x² − y² = 1. Une chaîne qui pend a la forme ' +
           'de cosh.',
         tanh: 'sinh\u00a0÷\u00a0cosh. Elle reste toujours entre −1 et 1.',
-        root: 'Quel nombre puissance a donne x ? Tapez d’abord a, puis la touche, puis x.',
-        power: 'D’abord a, puis la touche, puis x. 2⁴ signifie 2×2×2×2.',
-        logBase: '« a puissance combien donne x ? » Vous choisissez la base a. Tapez d’abord a, ' +
-          'puis la touche, puis x.',
+        root: 'Quel nombre puissance a donne x ? Tapez d’abord x, puis la touche : elle demande ' +
+          'a, et « Entrée » valide.',
+        power: 'Tapez d’abord x, puis la touche : elle demande a, et « Entrée » valide. 2⁴ ' +
+          'signifie 2×2×2×2.',
+        logBase: '« a puissance combien donne x ? » Vous choisissez la base a. Tapez d’abord x, ' +
+          'puis la touche : elle demande a, et « Entrée » valide.',
         arcsin: 'Le sinus à l’envers : côté opposé ÷ hypoténuse (−1 à 1) donne l’angle α. ' +
           'S’écrit aussi sin⁻¹.',
         arccos: 'Le cosinus à l’envers : côté adjacent ÷ hypoténuse (−1 à 1) donne l’angle α. ' +
@@ -4489,8 +5259,8 @@
         conj: 'a+bi devient a−bi, symétrique par rapport à l’axe réel.',
         re: 'Le nombre a de a+bi, la position sur l’axe horizontal.',
         im: 'Le nombre b de a+bi, la position sur l’axe vertical.',
-        i: 'L’unité imaginaire avec i²\u00a0=\u00a0−1. Grâce à elle, √(−1) a une solution, comme ' +
-          'dans 3+4i.',
+        i: 'L’unité imaginaire avec i²\u00a0=\u00a0−1. Grâce à elle, √(−1) a une solution. Un ' +
+          'nombre comme 3+4i reçoit des parenthèses quand vous tapez i, pour rester groupé.',
         polar: 'Forme polaire r∠φ : nombre complexe de longueur r et d’angle φ. ∠ lie plus fort ' +
           'que × et ÷.',
         log2: '« 2 puissance combien donne x ? » Utile pour les bits : 8 choix demandent 3 bits.',
@@ -4509,6 +5279,9 @@
           'électricité, courant alternatif, écoulement et masse volumique.',
         tabChemistry: 'Formules de chimie : quantité de matière, pesée, dilution, gaz et pH.',
         tabBiology: 'Formules de biologie et de labo : PCR, ADN, croissance et génétique.',
+        tabUnits: 'Conversion d’unités : température, longueur, masse, volume, vitesse, énergie, ' +
+          'pression et puissance. Vous saisissez un nombre et chaque formule donne les deux ' +
+          'sens. Les unités courantes et celles des États-Unis viennent en premier.',
         tabOwn: 'Vos propres formules, la dernière utilisée en premier. Ici, vous en créez.',
         explanationClose: 'Ferme l’explication et montre à nouveau les formules.',
       },
@@ -4781,6 +5554,26 @@
         resonance: 'LC 电路：固有频率',
         bernoulli: '伯努利方程',
         gasPressure: '理想气体：压强 (mol, K, m³)',
+        fahrenheit: '华氏度 ⇄ 摄氏度',
+        mile: '英里 ⇄ 千米',
+        inch: '英寸 ⇄ 厘米',
+        foot: '英尺 ⇄ 米',
+        yard: '码 ⇄ 米',
+        pound: '磅 ⇄ 千克',
+        ounce: '盎司 ⇄ 克',
+        gallonUS: '加仑（美制）⇄ 升',
+        mph: '英里/时 ⇄ 千米/时',
+        psi: 'psi ⇄ bar',
+        kcal: '千卡 ⇄ 千焦',
+        horsepower: '公制马力 ⇄ 千瓦',
+        kmh: 'km/h ⇄ m/s',
+        kwh: '千瓦时 ⇄ 兆焦',
+        kelvin: '摄氏度 ⇄ 开尔文',
+        gallonUK: '加仑（英制）⇄ 升',
+        nauticalMile: '海里 ⇄ 千米',
+        knot: '节 ⇄ 千米/时',
+        atm: '标准大气压 ⇄ 百帕',
+        mmHg: '毫米汞柱 ⇄ 百帕',
       },
       explain: '说明',
       method: '计算方法',
@@ -5051,6 +5844,116 @@
           'p = n·R·T ÷ V，气体常数 R = 8.314 J/(mol·K)。',
           '2 mol 气体在 300 K 下占 50 L (V = 0.05)：p = 2·8.314·300 ÷ 0.05 ≈ 99774 Pa，约 1 bar。',
         ],
+        fahrenheit: [
+          '在华氏度 (°F，美国常用) 和摄氏度 (°C) 之间换算温度。输入一个数 x，同时得到两个方向的结果。',
+          '°C = (x − 32)·5⁄9 把 x 当作 °F，°F = x·9⁄5 + 32 把 x 当作 °C。水在 0 °C = 32 °F 结冰，在 100 °C = ' +
+            '212 °F 沸腾。',
+          'x = 50：50 °F 是 10 °C，50 °C 是 122 °F。',
+        ],
+        mile: [
+          '把英里 (mi) 换算成千米，也把千米换算成英里。这里指美国和英国使用的陆地英里。',
+          '1 mi = 1.609344 km，这是精确的定义值。km = x·1.609344 把 x 当作英里，mi = x ÷ 1.609344 把 x 当作千米。',
+          'x = 5：5 mi 是 8.04672 km，5 km 约为 3.107 mi。',
+        ],
+        inch: [
+          '英寸 (in) 和厘米互相换算。屏幕和自行车轮胎等常用英寸表示。',
+          '1 in = 2.54 cm，这是精确的定义值。cm = x·2.54 把 x 当作英寸，in = x ÷ 2.54 把 x 当作厘米。',
+          'x = 10：10 in 是 25.4 cm，10 cm 约为 3.937 in。',
+        ],
+        foot: [
+          '英尺 (ft) 和米互相换算。1 英尺等于 12 英寸。美国用英尺表示身高，航空中用英尺表示飞行高度。',
+          '1 ft = 0.3048 m，这是精确的定义值。m = x·0.3048 把 x 当作英尺，ft = x ÷ 0.3048 把 x 当作米。',
+          'x = 6：6 ft 是 1.8288 m，6 m 约为 19.69 ft。',
+        ],
+        yard: [
+          '码 (yd) 和米互相换算。1 码等于 3 英尺。美式橄榄球和高尔夫球等用码计量。',
+          '1 yd = 0.9144 m，这是精确的定义值。m = x·0.9144 把 x 当作码，yd = x ÷ 0.9144 把 x 当作米。',
+          'x = 100：100 yd 是 91.44 m，100 m 约为 109.36 yd。',
+        ],
+        pound: [
+          '磅 (lb) 和千克互相换算。这里指英美的磅，1 磅等于 16 盎司，比 500 克的市斤轻。',
+          '1 lb = 0.45359237 kg，这是精确的定义值。kg = x·0.45359237 把 x 当作磅，lb = x ÷ 0.45359237 把 x 当作千克。',
+          'x = 150：150 lb 约为 68.04 kg，150 kg 约为 330.69 lb。',
+        ],
+        ounce: [
+          '盎司 (oz) 和克互相换算。16 盎司等于 1 磅。黄金和白银使用另一种盎司，即约 31.1 克的金衡盎司。',
+          '1 oz = 28.349523125 g，这是精确的定义值。g = x·28.349523125 把 x 当作盎司，oz = x ÷ 28.349523125 把 x ' +
+            '当作克。',
+          'x = 8：8 oz 约为 226.8 g，8 g 约为 0.2822 oz。',
+        ],
+        gallonUS: [
+          '美制加仑 (US gal) 和升互相换算。美国的汽油按加仑出售。英制加仑更大，另有一个条目。',
+          '1 US gal = 3.785411784 L，这是精确的定义值 (231 立方英寸)。L = x·3.785411784 把 x 当作加仑，US gal = x ÷ ' +
+            '3.785411784 把 x 当作升。',
+          'x = 10：10 US gal 约为 37.85 L，10 L 约为 2.642 US gal。',
+        ],
+        mph: [
+          '英里每小时 (mph) 和千米每小时互相换算。美国和英国的限速用 mph 表示。',
+          '1 mph = 1.609344 km/h，这是精确的定义值。km/h = x·1.609344 把 x 当作 mph，mph = x ÷ 1.609344 把 x 当作 ' +
+            'km/h。',
+          'x = 60：60 mph 约为 96.56 km/h，60 km/h 约为 37.28 mph。',
+        ],
+        psi: [
+          '压强单位 psi (磅每平方英寸) 和 bar 互相换算。美国的轮胎气压用 psi 表示。',
+          '1 psi ≈ 0.0689476 bar。它是 1 磅的重量压在 1 平方英寸上的压强，计算器使用精确值。结果 bar 把 x 当作 psi，结果 psi 把 x 当作 ' +
+            'bar。',
+          'x = 30：30 psi 约为 2.068 bar，30 bar 约为 435.1 psi。',
+        ],
+        kcal: [
+          '千卡 (kcal) 和千焦互相换算，例如食物的能量。日常所说的“卡路里”通常指千卡。',
+          '1 kcal = 4.184 kJ。这是化学和营养学使用的卡；工程上还有一种 4.1868 kJ 的卡。kJ = x·4.184 把 x 当作 kcal，kcal = x ' +
+            '÷ 4.184 把 x 当作 kJ。',
+          'x = 500：500 kcal 是 2092 kJ，500 kJ 约为 119.5 kcal。',
+        ],
+        horsepower: [
+          '公制马力 (PS) 和千瓦互相换算，常用于汽车发动机。美国的马力 (hp) 稍大：1 hp ≈ 0.7457 kW。',
+          '1 PS = 0.73549875 kW，这是精确的定义值：在 1 秒内把 75 kg 提升 1 米。kW = x·0.73549875 把 x 当作 PS，PS = x ' +
+            '÷ 0.73549875 把 x 当作 kW。',
+          'x = 100：100 PS 约为 73.55 kW，100 kW 约为 135.96 PS。',
+        ],
+        kmh: [
+          '千米每小时和米每秒互相换算。物理中用 m/s 计算。',
+          '1 m/s = 3.6 km/h，因为 1 小时有 3600 秒，1 千米有 1000 米。m/s = x ÷ 3.6 把 x 当作 km/h，km/h = x·3.6 ' +
+            '把 x 当作 m/s。',
+          'x = 72：72 km/h 是 20 m/s，72 m/s 是 259.2 km/h。',
+        ],
+        kwh: [
+          '千瓦时 (kWh，电费单上的“度”) 和兆焦互相换算。',
+          '1 kWh = 3.6 MJ：1000 W 用 1 小时就是 1000 W·3600 s。MJ = x·3.6 把 x 当作 kWh，kWh = x ÷ 3.6 把 x ' +
+            '当作 MJ。',
+          'x = 10：10 kWh 是 36 MJ，10 MJ 约为 2.778 kWh。',
+        ],
+        kelvin: [
+          '摄氏度和开尔文 (K) 互相换算。开尔文从绝对零度算起，用于物理和化学，例如理想气体。',
+          'K = x + 273.15 把 x 当作 °C，°C = x − 273.15 把 x 当作开尔文。两者的间隔相同：相差 1 K 就是相差 1 °C。',
+          'x = 20：20 °C 是 293.15 K，20 K 是 −253.15 °C。',
+        ],
+        gallonUK: [
+          '英制加仑 (UK gal) 和升互相换算。英制加仑比美制加仑大约五分之一。',
+          '1 UK gal = 4.54609 L，这是精确的定义值。L = x·4.54609 把 x 当作加仑，UK gal = x ÷ 4.54609 把 x 当作升。',
+          'x = 10：10 UK gal 是 45.4609 L，10 L 约为 2.2 UK gal。',
+        ],
+        nauticalMile: [
+          '海里 (n mile) 和千米互相换算。海里用于航海和航空。1 海里大约是地球表面上 1 角分的弧长。',
+          '1 n mile = 1.852 km，这是精确的定义值。km = x·1.852 把 x 当作海里，n mile = x ÷ 1.852 把 x 当作千米。',
+          'x = 10：10 n mile 是 18.52 km，10 km 约为 5.4 n mile。',
+        ],
+        knot: [
+          '节 (kn) 和千米每小时互相换算。1 节是每小时 1 海里，用来表示船、飞机和风的速度。',
+          '1 kn = 1.852 km/h，这是精确的定义值。km/h = x·1.852 把 x 当作节，kn = x ÷ 1.852 把 x 当作 km/h。',
+          'x = 20：20 kn 是 37.04 km/h，20 km/h 约为 10.8 kn。',
+        ],
+        atm: [
+          '标准大气压 (atm，海平面的平均气压) 和百帕互相换算。1 hPa 等于 1 mbar。',
+          '1 atm = 1013.25 hPa = 101325 Pa，这是精确的定义值。hPa = x·1013.25 把 x 当作 atm，atm = x ÷ 1013.25 ' +
+            '把 x 当作 hPa。',
+          'x = 2：2 atm 是 2026.5 hPa，2 hPa 约为 0.001974 atm。',
+        ],
+        mmHg: [
+          '毫米汞柱 (mmHg，血压的单位) 和百帕互相换算。760 mmHg 几乎正好是 1 个标准大气压。',
+          '1 mmHg ≈ 1.33322 hPa，计算器使用精确值 1.33322387415。结果 hPa 把 x 当作 mmHg，结果 mmHg 把 x 当作 hPa。',
+          'x = 120：120 mmHg 约为 159.99 hPa，120 hPa 约为 90.01 mmHg。',
+        ],
       },
       newFormula: '新公式',
       remove: '删除公式',
@@ -5068,8 +5971,13 @@
         voltageIn: 'U₁',
         voltageOut: 'U₂',
         springConstant: 'k',
+        liter: 'L',
+        nauticalMile: 'n mile',
+        metricHorsepower: 'PS',
       },
-      tabs: { math: '数学', physics: '物理', chemistry: '化学', biology: '生物', own: '自定义' },
+      tabs: {
+        math: '数学', physics: '物理', chemistry: '化学', biology: '生物', units: '单位', own: '自定义',
+      },
     },
     guide: {
       title: '帮助',
@@ -5080,6 +5988,13 @@
           '如何计算',
           '像在本子上写算式一样输入，例如 3 + 4 × 2，然后按 =。先算乘除，所以结果是 11。',
           '输入时，输入行下方会显示预览。按 = 之后，输入数字就开始新的算式，+ − × ÷ 则接着用结果（Ans）计算。',
+        ],
+        [
+          '先输入数值，再按键',
+          '√、sin、log 这样的函数用光标左边的数值计算：先输入 9，再按 √，就出现 √(9)，并立刻显示结果 3。光标左边没有数值时，按键不起作用。',
+          '要把整个算式放进函数里，就先加上括号：输入 (2 + 3) 再按 √，得到 √(2+3)。符号始终属于数本身：依次按 5、± 和 √，得到 √(−5)；依次按 2、± 和 ' +
+            'x²，得到 (−2)²，也就是 4。想要 −(2²)，就要加括号。',
+          '按 = 之后，这些键也接着用结果计算。',
         ],
         [
           '修改输入',
@@ -5111,14 +6026,16 @@
         ],
         [
           '幂、根和对数',
-          'x² 和 x³ 把前面的数平方或立方。aˣ 先输入底数，再输入指数。ₐ√x 先输入开几次方，再输入被开方数。',
-          'log 问“10 的几次方等于它？”，ln 问“e 的几次方？”，₂log x 问“2 的几次方？”。ₐlog x 可以自选底数，并且先输入底数：3 ₐlog 81 等于 ' +
-            '4，因为 3⁴ = 81。',
+          'x² 和 x³ 把前面的数平方或立方，√ 和 ₃√ 对它开方。aˣ 把前面的数作为指数 x，并用“a =”询问底数：依次按 10、aˣ、2 和“确定”，得到 ' +
+            '2^10，也就是 1024。ₐ√x 同样询问开几次方：依次按 8、ₐ√x、3 和“确定”，得到 ₃√8，也就是 2。',
+          'log 问“10 的几次方等于它？”，ln 问“e 的几次方？”，₂log x 问“2 的几次方？”，都是针对前面的数。ₐlog x 可以自选底数，按键会询问它：依次按 ' +
+            '81、ₐlog x、3 和“确定”，得到 ₃log81，也就是 4，因为 3⁴ = 81。',
         ],
         [
           '三角函数',
           '顶行显示当前用 DEG（角度，一圈 360°）、RAD（弧度，一圈 2π）还是 GON（百分度，一圈 400）；按这个键依次切换。学校里一般用 DEG。',
-          'sin、cos、tan 给出直角三角形中某个角对应的边长比。arcsin、arccos、arctan 反过来求角。长按按键可以看到图示。',
+          'sin、cos、tan 给出直角三角形中某个角对应的边长比：先输入角度，再按键，30 和 sin 得到 sin(30) = ' +
+            '0.5。arcsin、arccos、arctan 反过来求角。长按按键可以看到图示。',
           'DRG 键（向上滑）在单个数值后面写上 deg、rad 或 gon：无论哪种角度模式，sin(30 deg) 都等于 0.5。',
         ],
         [
@@ -5155,6 +6072,7 @@
           '复数',
           'i 是满足 i² = −1 的数。有了它，√(−4) 也有结果：2i。向上滑即可看到相关按键。',
           '顶行的键（a+bi 或 r∠φ）决定显示实部和虚部，还是模和角。实数不受影响。',
+          '输入 3 + 4i 时，计算器会在输入 i 的时候给这个数加上括号：实部和虚部是一个整体，后面的运算针对整个数。所以 3 + 4i 再按 |z|，得到模 5。',
         ],
         [
           '常数',
@@ -5162,8 +6080,7 @@
         ],
         [
           '公式',
-          '“帮助”下面的“公式”键打开按页签分类的公式：数学、物理、化学、生物和自定义。' +
-            '选一个后，计算器依次询问各个数值，每次输入后按“确定”。数值也可以是一个算式。',
+          '“帮助”下面的“公式”键打开按页签分类的公式：数学、物理、化学、生物、单位（换算）和自定义。选一个后，计算器依次询问各个数值，每次输入后按“确定”。数值也可以是一个算式。',
           '公式后面的 ? 说明它的用途、算法和一个例子。',
           '◂ 返回上一个数值，AC 退出公式。输入最后一个数值后显示结果，pq 公式给出两个解。之后 Ans 是第一个结果。接着按运算符就用 Ans ' +
             '继续计算，按数字或“确定”则重新开始这个公式。',
@@ -5361,6 +6278,7 @@
     help: {
       example: '例如',
       now: '当前',
+      valueFirst: '先输入数值，再按此键。前面没有数值时，它不起作用。',
       // The sides of the right triangle.
       triangle: { opposite: '对边', adjacent: '邻边',
         hypotenuse: '斜边' },
@@ -5394,8 +6312,7 @@
           '第一种形式。',
         hex: '十六进制 (HEX) 格式中的数字 A 到 F（10 到 15）。' +
           '非 HEX 时它们被锁定；HEX 时小数点和 EXP 被锁定。',
-        formulas: '数学、物理、化学、生物公式和你自己的公式：选择一个，依次输入数值，每次按“确定”确认。' +
-          '◂ 返回上一个，AC 退出。之后 Ans 是第一个结果。',
+        formulas: '数学、物理、化学、生物公式、单位换算和你自己的公式：选择一个，依次输入数值，每次按“确定”确认。◂ 返回上一个，AC 退出。之后 Ans 是第一个结果。',
         factorial: 'n! = 1×2×…×n，即 n 个物体的排列方式数。用于从 0 开始的整数。',
         combinations: '从 n 个中选 r 个、不分顺序的选法数，如彩票。输入：n nCr r。',
         permutations: '从 n 个中选 r 个、分顺序的选法数，如金银铜牌。输入：n nPr r。',
@@ -5405,22 +6322,22 @@
         tan: '正切表示有多陡：对边除以邻边，也等于 sin\u00a0÷\u00a0cos。45° 相当于 100% 的坡度。',
         percent: '除以 100。在 + 或 − 后面表示前一个数的百分比，常用于加价和打折。',
         pi: '圆周率 π ≈ 3.14159：圆的周长除以直径。',
-        ans: '上一次的结果（answer）。按 = 后，+ − × ÷ 接着用它计算。',
+        ans: '上一次的结果（answer）。按 = 后，+ − × ÷ 和函数键接着用它计算。',
         sqrt: '哪个数自乘等于它？负数的平方根是虚数：√(−4) = 2i。',
         square: '前面的数乘以自身，就像正方形的面积。',
         log: '“10 的几次方等于 x？”log(x) = y 即 10ʸ = x。',
         exp10: '10 的 x 次方，log 的反函数。适合很大和很小的数。',
         open: '括号里的内容先计算。每一层有自己的颜色。末尾的“)”可以省略。',
-        close: '关闭最后一个未配对的括号。成对的括号颜色相同。',
+        close: '关闭最后一个未配对的括号。成对的括号颜色相同。之后按函数键，会对整个括号计算。',
         arsinh: 'sinh 的反函数：t 取何值时 sinh t 等于输入的数？',
         arcosh: 'cosh 的反函数：t 取何值时 cosh t 等于这个数？从 1 起结果是实数。',
         artanh: 'tanh 的反函数：t 取何值时 tanh t 等于这个数？在 −1 和 1 之间结果是实数。',
         sinh: '双曲线 x² − y² = 1 上某点的高度，类似单位圆上的 sin。与 DEG/RAD 无关。',
         cosh: '双曲线 x² − y² = 1 上某点的横坐标。自然下垂的链条就是 cosh 的形状。',
         tanh: 'sinh\u00a0÷\u00a0cosh。总在 −1 和 1 之间。',
-        root: '哪个数的 a 次方等于 x？先输入 a，再按此键，最后输入 x。',
-        power: '先输入 a，再按此键，然后输入 x。2⁴ 就是 2×2×2×2。',
-        logBase: '“a 的几次方等于 x？”底数 a 由你选。先输入 a，再按此键，最后输入 x。',
+        root: '哪个数的 a 次方等于 x？先输入 x，再按此键：它会询问 a，按“确定”确认。',
+        power: '先输入 x，再按此键：它会询问 a，按“确定”确认。2⁴ 就是 2×2×2×2。',
+        logBase: '“a 的几次方等于 x？”底数 a 由你选。先输入 x，再按此键：它会询问 a，按“确定”确认。',
         arcsin: '反正弦：由对边 ÷ 斜边（−1 到 1）求角 α。也写作 sin⁻¹。',
         arccos: '反余弦：由邻边 ÷ 斜边（−1 到 1）求角 α。也写作 cos⁻¹。',
         arctan: '反正切：由坡度（对边 ÷ 邻边）求角 α。也写作 tan⁻¹。',
@@ -5441,7 +6358,7 @@
         conj: 'a+bi 变为 a−bi，关于实轴对称。',
         re: 'a+bi 中的 a，即水平轴上的位置。',
         im: 'a+bi 中的 b，即竖直轴上的位置。',
-        i: '虚数单位，i²\u00a0=\u00a0−1。有了它，√(−1) 也有解，例如 3+4i。',
+        i: '虚数单位，i²\u00a0=\u00a0−1。有了它，√(−1) 也有解。输入 i 时，像 3+4i 这样的数会自动加上括号，使它保持为一个整体。',
         polar: '极坐标形式 r∠φ：由模 r 和角 φ 组成的复数。∠ 的优先级高于 × 和 ÷。',
         log2: '“2 的几次方等于 x？”常用于比特：8 种可能需要 3 比特。',
         exp2: '2 的 x 次方，₂log x 的反函数。每进一步，值翻一倍。',
@@ -5457,6 +6374,7 @@
         tabPhysics: '物理公式：运动、力、能量、振动、电学、交流电、流体和密度。',
         tabChemistry: '化学公式：物质的量、称量、稀释、气体和 pH。',
         tabBiology: '生物和实验室公式：PCR、DNA、生长和遗传。',
+        tabUnits: '单位换算：温度、长度、质量、体积、速度、能量、压强和功率。输入一个数，每个公式同时给出两个方向的结果。日常单位和美国单位排在前面。',
         tabOwn: '你自己的公式，最近用过的排在最前。在这里新建公式。',
         explanationClose: '关闭说明，回到公式列表。',
       },

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Geckulator - Android wrapper: the launcher icon
+  Copyright (C) 2026 Andreas Untergasser
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  Task: an adaptive icon, which every launcher cuts to its own shape. A layer is 108 units
+  wide. Android shows its middle 72 units and never cuts into the circle of 66 units in the
+  middle. The logo keeps its drawing inside a circle of 80 % of its width. An inset of 11.8 %
+  on every side makes the logo 82.5 units wide, so that this circle is the one of 66 units.
+  Not here: the logo and the colour around it. Every build takes both from the web app, from
+  ../icons/icon-512.png (app/build.gradle.kts).
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+  <background android:drawable="@color/launcher_background" />
+  <foreground>
+    <inset
+      android:drawable="@drawable/launcher_logo"
+      android:inset="11.8%" />
+  </foreground>
+</adaptive-icon>

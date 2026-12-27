@@ -13,7 +13,9 @@
  *   col     column in its block, starting at 1
  *   span    number of columns, 1 if left out
  *   label   what is on the key; empty for a word, see keyLabels in texts.js
- *   action  what app.js does, with its values; screen.js does "view", pages.js "storeMode"
+ *   action  what app.js does, with its values; screen.js does "view", pages.js "storeMode".
+ *           A unit that ends with "(" is a function: it goes around the value before it.
+ *           "ask" takes the value before the key as x and asks for a
  *   kind    look of the key: number, operator, function, memory, accent or danger
  *   base    "hex": works only in HEX; "decimal": only outside of HEX; "eng": only in ENG
  *   prefix  written in grey before the label
@@ -34,7 +36,8 @@
   const ansKey = (row, col) => key('ans', row, col, 'Ans', ['insert', 'Ans']);
   const openBracketKey = (row, col) => key('open', row, col, '(', ['insert', '(']);
   const closeBracketKey = (row, col) => key('close', row, col, ')', ['insert', ')']);
-  const powerKey = (row, col) => key('power', row, col, 'aˣ', ['insert', '^']);
+  // Like the root and the logarithm it takes the value before it as x and asks for a.
+  const powerKey = (row, col) => key('power', row, col, 'aˣ', ['ask', '^']);
   const sqrtKey = (row, col) => key('sqrt', row, col, '√', ['insert', '√(']);
   const squareKey = (row, col) => key('square', row, col, 'x²', ['insert', '²']);
 
@@ -113,7 +116,8 @@
         openBracketKey(3, 5),
         closeBracketKey(3, 6),
       ],
-      // Pulled in from the left: hyperbolic functions and the keys with an own base a.
+      // Pulled in from the left: hyperbolic functions and the keys with an own base a. The
+      // root and the logarithm take the value before them as x and ask for a.
       left: [
         // Whole numbers and rounding. "mod" and "rnd" stand between their two values.
         key('int', 1, 1, 'Int', ['insert', 'Int(']),
@@ -131,10 +135,10 @@
         piKey(2, 5),
         ansKey(2, 6),
 
-        key('root', 3, 1, 'ₐ√x', ['insert', 'ˣ√']),
+        key('root', 3, 1, 'ₐ√x', ['ask', 'ˣ√']),
         powerKey(3, 2),
-        // The base stands before it: 2ₐlog8 is 3.
-        key('logBase', 3, 3, 'ₐlog\u202fx', ['insert', 'ₐlog']),
+        // The base a, which the key asks for, stands before the sign: 2ₐlog8 is 3.
+        key('logBase', 3, 3, 'ₐlog\u202fx', ['ask', 'ₐlog']),
         openBracketKey(3, 5),
         closeBracketKey(3, 6),
       ],

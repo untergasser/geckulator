@@ -42,6 +42,9 @@ From strong to weak:
 | `−2ₐlog8` | | `-3` | −(2ₐlog8) |
 | `2ₐlog8²` | | `6` | logarithm of 8² to base 2 |
 
+A power behind `^`, `ₐ√` or `ₐlog` is calculated first. The display draws brackets around it,
+so that this can be seen: `2^(3^2)`, `2^(3²)`, `₂log(8²)`, `₃√(8!)`. They are only drawn.
+
 `∠` binds stronger than `×` and `÷`: `5∠30×2` is (5∠30)×2. A calculated angle therefore needs
 brackets, for example `5∠(180÷6)`.
 
@@ -51,7 +54,14 @@ Closing brackets and a closing bar of the absolute value may be missing at the e
 
 Before `π`, `e`, `i`, constants, variables, `Ans`, brackets, functions and roots the `×` may be
 left out: `2π`, `3(4+1)`, `2sin(30)`, `4i`, `2c`. Before a number and after `%` there must be an
-operator.
+operator. With the keys `2sin(30)` comes about as `2×sin(30)`: a function key takes the value
+before it, see "First the value, then the key".
+
+Such a factor has the rank of `×` and `÷`, so a product is calculated from left to right:
+`6÷2(1+2)` is (6÷2)×(1+2) = 9, `1÷2π` is (1÷2)×π and `2^3π` is 2³×π. So that this can be
+seen, the display draws a times dot before the factor wherever a sign other than `+`, `−` or
+`×` stands before it in the same product: `6÷2·(1+2)`, `1÷2·π`, `1⁄2·π`, `2^3·π`, `₃√8·π`.
+`2π`, `4i` and `3(4+1)` stay as they are. The dot is only drawn.
 
 ## Fractions (key `a/b`)
 
@@ -159,7 +169,8 @@ number.
 ## Complex numbers
 
 - Input as `a+bi` with the key `i`, or as `r∠φ` with the key `∠`. The angle φ must be real and is
-  taken in the set angle mode.
+  taken in the set angle mode. The key `i` puts `a+bi` into brackets, see "First the value, then
+  the key".
 - The key `a+bi ⇄ r∠φ` switches the display. In `r∠φ`, φ is above −180° and at most 180° (in
   RAD π, in GON 200).
 - A result without an imaginary part is shown as a real number in both formats.
@@ -199,18 +210,57 @@ number.
 | Astronomy | au, ly, pc, a_J (Julian year), M_☉, R_☉, L_☉, M_⊕, R_⊕, M_☽, d_☽ |
 | Biology | M_bp (650 per base pair), M_nt (330 per nucleotide), M_aa (110 per amino acid) |
 
+## First the value, then the key
+
+The rules above say how an input is read. The keys write it in this way:
+
+- On every key the small `x` is the value left of the cursor. A function key such as `√`, `sin`
+  or `log` puts its function around it: `5` and `√` give `√(5)`, `(2+3)` and `√` give `√(2+3)`.
+  The keys `x²`, `x³`, `1/x` and `n!` write their mark behind it. After `=` the value is the
+  result. Without a value there the key does nothing.
+- The value is what `±` would change: a number, a name, a bracket, a function with its bracket, or
+  a product without a times sign such as `2π`, with marks such as `²` behind it. A typed fraction
+  (`1⁄2`), a mixed number and a polar number (`5∠30`) count as a whole.
+- A sign always belongs to its value; who wants it otherwise sets brackets. `5`, `±` and `√` give
+  `√(−5)`, and `2`, `±` and `x²` give `(−2)²`, which is 4, while `2−5` and `√` give `2−√(5)`: a
+  minus behind a value subtracts. The keys write the brackets that this needs, also around `2π`
+  or `2⁄3` before a mark: `(2π)²`, `(2⁄3)²`. An input is still read as the rules above say: `−2²`
+  without brackets is −4, and that is what `±` writes behind `2²`. The display then draws
+  brackets around the power, `−(2²)`, so that it cannot be taken for `(−2)²`. It does so for
+  every minus sign before a power: `−(2^10)`, `−(5!)`, `−((2+3)²)`. These brackets are only
+  drawn; a minus behind another value, as in `0−2²`, needs none.
+- `nCr`, `nPr`, `mod`, `gcd`, `lcm`, `rnd`, `∠` and `a/b` stand between their two values: the
+  first value, the key, the second value.
+- `ₐ√x`, `ₐlog x` and `aˣ` take the value before them as `x` and ask for `a` like a formula: the
+  input line shows `a = `, the key `=` is called `Enter` and takes the typed value, and `DEL`
+  takes an empty question back. So `8`, `ₐlog x`, `2` and `Enter` give the logarithm of 8 to the
+  base 2, which is 3, and `10`, `aˣ`, `2` and `Enter` give `2^10`, which is 1024. There is no
+  question inside a question.
+- The value `a` of a root or logarithm is written lowered in the place of the small `a`: `₂log8`,
+  `₃√8`. A value that is more than one number, name or bracket gets brackets, and so does a base
+  with a sign: `(−2)^2`. On the computer keyboard `^` is written as it is typed, `2^10`; only a
+  value with a sign before it gets its brackets: `-2^2` becomes `(−2)^2`.
+- A complex number gets brackets when its `i` is typed: `3+4i` becomes `(3+4i)`. Its real and its
+  imaginary part bind strongest, whatever stands before them: `2×3+4i` reads `2×(3+4i)` and
+  `5−3+4i` reads `5−(3+4i)`. There are no such brackets behind an opening bracket, and none if a
+  value stands directly before the number, as in `2π+4i`.
+
 ## Entering numbers
 
 - Comma and point both work; the display uses the mark of the language.
-- The keys `aˣ`, `ₐ√x` and `ₐlog x` take `a` first, then `x`: `2^10` is 1024, `3ₐ√8` is 2 and
-  `2ₐlog8`, the logarithm of 8 to the base 2, is 3. A function has one value in its bracket; there
-  is no sign that separates several values.
+- A function has one value in its bracket; there is no sign that separates several values. The
+  input `2ₐlog8`, drawn `₂log8`, is the logarithm of 8 to the base 2, which is 3, and `3ₐ√8`,
+  drawn `₃√8`, is 2.
 - `log` is the logarithm to base 10, the key `₂log x` the one to base 2 (`₂log(8)` is 3) and `ln`
   the one to base e.
 - `EXP` enters a power of ten, shown as ×10 with a raised exponent: `1.5×10³` is 1500. On the
   computer keyboard `E` does the same, and so does an `e` with digits directly after a number,
   also with a sign: `2e3` is `2×10³`, `2e-3` is `2×10⁻³`. The key `e` is always Euler's number,
-  also after a number.
+  also after a number. Such a number is one number, also where its `×10` could be taken for a
+  multiplication: `2^3E1` is 2 to the power of 30 and `3E8²` is (3×10⁸)². The display therefore
+  draws brackets around it, `2^(3×10¹)` and `(3×10⁸)²`, unless only `+ − × ÷`, brackets, a
+  factor without a times sign such as `π`, or the ends of the input stand beside it. Such a
+  factor gets a times dot, `3×10⁸·π`, which is (3×10⁸)×π. Brackets and dot are only drawn.
 - Results show a power of ten in a field of its own at the right end, so the digits stay in place
   with and without one. Only an exponent of three digits pushes them to the left.
 
@@ -306,8 +356,8 @@ In HEX:
 ## Memory, variables, Ans
 
 - `Ans` is the last result of `=`, at the start 0. `STO`, `MS`, `M+` and `M−` finish a typed
-  calculation like `=` does. After `=`, an operator goes on with `Ans`, a digit starts a new
-  calculation.
+  calculation like `=` does. After `=`, an operator goes on with `Ans`, a function key puts its
+  function around `Ans`, and a digit starts a new calculation.
 - The input line and the history show the value in place of `Ans`, in brackets unless it is a
   plain number: after `0−5 =`, the key `x²` shows `(-5)²`. It is only written so; the calculation
   uses the exact value, so `√2 =` and then `x²` gives 2.
@@ -325,12 +375,26 @@ In HEX:
 | Physics | speed, free fall, fall with a starting speed, force, centrifugal force, kinetic energy, energy of a spring, pendulum, mass on a spring, Doppler effect, Ohm's law with power, resistance of a wire, Coulomb's law, force on a wire in a magnetic field, RC circuit, voltage gain in dB, impedance of R, L, C in series and in parallel, natural frequency of an LC circuit, density, Bernoulli's equation |
 | Chemistry | amount of substance, mass to weigh, dilution, ideal gas (volume and pressure), pH and pOH (25 °C) |
 | Biology | PCR copies, DNA copy number (650 g/mol per base pair), DNA concentration from A₂₆₀ (50 ng/µl), doubling time, Hardy-Weinberg |
+| Units | °F and °C, mile and km, inch and cm, foot and m, yard and m, pound and kg, ounce and g, US gallon and litre, mph and km/h, psi and bar, kcal and kJ, metric horsepower and kW, km/h and m/s, kWh and MJ, °C and K, UK gallon and litre, nautical mile and km, knot and km/h, atm and hPa, mmHg and hPa |
 
 - A formula with units names them, e.g. the ideal gas needs `p` in Pa and `T` in K; the constants
   `g`, `R` and `ε_0` are built in. An angle of a formula counts in the set angle mode.
 - The normal distribution gives, for the standard normal distribution, the share `P` of all values
   below `x` and the share `Q` between 0 and `x`. Both keep their digits far from 0 too: for
   `x = −8`, `P` is 6.22096057427×10⁻¹⁶.
+- A unit conversion asks for one number `x` and reads it in both units of its pair. The results
+  are written as two equations: `mile` with `x = 5` shows `5 mi = 8.04672 km` and below it
+  `5 km = 3.10685596119 mi`, the equals signs in the middle of the line, one above the other.
+  The first result goes into the metric unit and becomes `Ans`. Everyday units and those of
+  the USA come first in the list.
+- The factors are the exact definitions of the units: 1 in = 2.54 cm, 1 ft = 0.3048 m,
+  1 yd = 0.9144 m, 1 mi = 1.609344 km, 1 nautical mile = 1.852 km, 1 lb = 0.45359237 kg,
+  1 oz = 28.349523125 g, 1 US gallon = 3.785411784 l, 1 UK gallon = 4.54609 l,
+  1 atm = 1013.25 hPa, 1 mmHg = 1.33322387415 hPa, 1 kWh = 3.6 MJ, K = °C + 273.15 and
+  °F = °C × 9⁄5 + 32. 1 psi is the weight of a pound on a square inch,
+  0.45359237 × 9.80665 ÷ 0.0254² Pa, and the metric horsepower is 75 × 9.80665 W. The calorie
+  is the thermochemical one of chemistry and nutrition, 1 kcal = 4.184 kJ; the calorie of
+  the steam tables would be 4.1868 kJ.
 - The values are asked one by one; each is an input of its own and may use `Ans`, variables,
   constants and fractions. **Enter** confirms it, `◂` goes back one value, **AC** leaves the
   formula. After the last value the results are shown, and `Ans` is the first one. They do not go

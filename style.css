@@ -312,8 +312,26 @@ button:disabled {
   margin: 0 0.06em;
 }
 
-/* Kept apart from the unit before it: ² behind a power of ten, a decimal digit behind digits of
-   HEX. */
+/* Brackets that are only drawn, see drawBeside in display.js: they are no units of the input.
+   A minus sign before a power means all of it, −2² is −(2²), and a number with a power of
+   ten before a mark is one number, (3×10⁸)². */
+.unit[data-before]::before {
+  content: attr(data-before);
+}
+
+.unit[data-after]::after {
+  content: attr(data-after);
+}
+
+/* Behind the raised exponent of a power of ten, a drawn bracket has the size and the line of
+   the digits before the exponent: it undoes "font-size: 0.85em" and "vertical-align: 0.35em"
+   of the raised unit. */
+.unit.raised[data-after]::after {
+  font-size: 1.1765em;
+  vertical-align: -0.2975em;
+}
+
+/* Kept apart from the unit before it: a decimal digit behind digits of HEX. */
 .unit.apart {
   margin-left: 0.3em;
 }
@@ -365,6 +383,32 @@ button:disabled {
 /* In the big result line a whole power of ten is smaller. */
 .result .power {
   font-size: 0.58em;
+}
+
+/* The value before the sign of a root or logarithm with an own base is its index: written
+   lowered and smaller, in the place of the small "a" of the sign. */
+.unit.index {
+  font-size: 0.75em;
+  line-height: 0;
+  vertical-align: -0.3em;
+}
+
+/* While a root, logarithm or power asks for its value a, the line of the formula marks what
+   is typed for it, or else its place: the small "a" of the sign or an "a" before "^". It
+   looks like the variable of a formula that is asked for. */
+.formula-line .asked,
+.formula-line .asking .mark-lowered {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+/* The place of a value that is not typed yet has room around its letter; the units of a typed
+   value touch each other. */
+.formula-line .asked:not(.unit),
+.formula-line .asking .mark-lowered {
+  padding: 0 3px;
+  border-radius: 4px;
 }
 
 /* Short enough not to be cut off at the top of the input line. */
@@ -447,6 +491,55 @@ button:disabled {
 /* Two results of a formula in the size of the input line. */
 .result.two {
   font-size: 28px;
+}
+
+/* A unit conversion, "5 mi = 8,04672 km": the equals sign stands in the middle of the
+   line, so that the signs of both lines stand one above the other. */
+.input.equation,
+.result.equation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 0.3em;
+  overflow: hidden;
+  line-height: 1.5;
+  cursor: auto;
+}
+
+/* The two lines stand close together, like the rows of a table. */
+.input.equation {
+  align-items: end;
+}
+
+.result.equation {
+  align-items: start;
+}
+
+.equation-from,
+.equation-to {
+  overflow: hidden;
+}
+
+/* The typed value and the sign are written like the name of a result. */
+.equation-from,
+.equation-sign {
+  color: var(--muted);
+}
+
+.equation-from {
+  text-align: right;
+}
+
+.equation-to {
+  text-align: left;
+}
+
+/* Too long for the two halves even in the smallest size: the line is centred as a whole
+   and scrolls if it must. */
+.input.equation.loose,
+.result.equation.loose {
+  grid-template-columns: auto auto auto;
+  justify-content: safe center;
+  overflow-x: auto;
 }
 
 .result.preview {
@@ -964,7 +1057,7 @@ button:disabled {
   font-size: 22px;
 }
 
-/* Five tabs with longer names than the guide has. */
+/* Six tabs with longer names than the guide has. */
 #formulas .tab {
   padding: 0 2px;
   font-size: clamp(12px, 3.5vw, 16px);

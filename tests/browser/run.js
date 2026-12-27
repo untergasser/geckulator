@@ -238,37 +238,40 @@ const KEY_CHECKS = [
   [['digit2', 'comma', 'digit5'], '2,5', '2,5'],
   [['digit2', 'exponent', 'digit3'], '2×10^3', '2000'],
   [['digit5', 'sign'], '−5', '-5'],
-  [['digit2', 'power', 'digit1', 'digit0'], '2^10', '1024'],
-  [['sqrt', 'digit9'], '√(9', '3'],
+  // The power takes the value before it as x and asks for a; "Enter", the key of "=",
+  // takes it.
+  [['digit1', 'digit0', 'power', 'digit2', 'equals'], '2^10', '1024'],
+  [['digit9', 'sqrt'], '√(9)', '3'],
   [['digit5', 'square'], '5²', '25'],
   [['digit5', 'digit0', 'percent'], '50%', '0,5'],
-  [['sin', ...digits(30)], 'sin(30', '0,5'],
-  [['cos', ...digits(60)], 'cos(60', '0,5'],
-  [['tan', ...digits(45)], 'tan(45', '1'],
-  [['ln', 'e'], 'ln(e', '1'],
-  [['log', ...digits(1000)], 'log(1000', '3'],
+  [[...digits(30), 'sin'], 'sin(30)', '0,5'],
+  [[...digits(60), 'cos'], 'cos(60)', '0,5'],
+  [[...digits(45), 'tan'], 'tan(45)', '1'],
+  [['e', 'ln'], 'ln(e)', '1'],
+  [[...digits(1000), 'log'], 'log(1000)', '3'],
   [['digit9', 'delete'], '', ''],
   [['digit9', 'clear'], '', ''],
-  [['arcsin', 'digit0', 'comma', 'digit5'], 'arcsin(0,5', '30'],
-  [['arccos', 'digit0', 'comma', 'digit5'], 'arccos(0,5', '60'],
-  [['arctan', 'digit1'], 'arctan(1', '45'],
-  [['exp', 'digit1'], 'e^(1', '2,71828182846'],
-  [['exp10', 'digit2'], '10^(2', '100'],
-  [['exp2', 'digit3'], '2^(3', '8'],
-  [['log2', 'digit8'], '₂log(8', '3'],
-  [['digit2', 'logBase', 'digit8'], '2ₐlog8', '3'],
+  [['digit0', 'comma', 'digit5', 'arcsin'], 'arcsin(0,5)', '30'],
+  [['digit0', 'comma', 'digit5', 'arccos'], 'arccos(0,5)', '60'],
+  [['digit1', 'arctan'], 'arctan(1)', '45'],
+  [['digit1', 'exp'], 'e^(1)', '2,71828182846'],
+  [['digit2', 'exp10'], '10^(2)', '100'],
+  [['digit3', 'exp2'], '2^(3)', '8'],
+  [['digit8', 'log2'], '₂log(8)', '3'],
+  // The value typed for a stands in the place of the small "a": ₂log8.
+  [['digit8', 'logBase', 'digit2', 'equals'], '2log8', '3'],
   [['digit4', 'reciprocal'], '4⁻¹', '0,25'],
   [['digit2', 'cube'], '2³', '8'],
-  [['cbrt', 'digit8'], '₃√(8', '2'],
-  [['digit3', 'root', 'digit8'], '3ₐ√8', '2'],
+  [['digit8', 'cbrt'], '₃√(8)', '2'],
+  [['digit8', 'root', 'digit3', 'equals'], '3√8', '2'],
   [['digit5', 'factorial'], '5!', '120'],
   // The German words for the greatest common divisor and the least common multiple.
   [['digit1', 'digit2', 'gcd', 'digit1', 'digit8'], '12ggT18', '6'],
   [['digit4', 'lcm', 'digit6'], '4kgV6', '12'],
-  [['int', 'digit2', 'comma', 'digit7'], 'Int(2,7', '2'],
+  [['digit2', 'comma', 'digit7', 'int'], 'Int(2,7)', '2'],
   [['digit7', 'remainder', 'digit3'], '7mod3', '1'],
   [['digit1', 'divide', 'digit3', 'round', 'digit2'], '1÷3rnd2', '0,33'],
-  [['sin', 'digit3', 'digit0', 'angleUnit'], 'sin(30deg', '0,5'],
+  [['digit3', 'digit0', 'angleUnit', 'sin'], 'sin(30deg)', '0,5'],
   [['digit5', 'combinations', 'digit2'], '5nCr2', '10'],
   [['digit5', 'permutations', 'digit2'], '5nPr2', '20'],
   [['digit1', 'fraction', 'digit3'], '1⁄3', '1⁄3'],
@@ -276,13 +279,13 @@ const KEY_CHECKS = [
   [['digit2', 'sexagesimal', 'digit3', 'digit0', 'sexagesimal'], '2°30′', '2°30′0″'],
   [['i', 'multiply', 'i'], 'i×i', '-1'],
   [['digit5', 'polar', 'digit9', 'digit0'], '5∠90', '5i'],
-  [['abs', 'digit3', 'add', 'digit4', 'i'], 'abs(3+4i', '5'],
-  [['arg', 'i'], 'arg(i', '90'],
-  [['conj', 'i'], 'konj(i', '-i'],
+  [['digit3', 'add', 'digit4', 'i', 'abs'], 'abs(3+4i)', '5'],
+  [['i', 'arg'], 'arg(i)', '90'],
+  [['i', 'conj'], 'konj(i)', '-i'],
   [['pi'], 'π', '3,14159265359'],
   [['e'], 'e', '2,71828182846'],
-  [['re', 'digit3', 'add', 'digit4', 'i'], 'Re(3+4i', '3'],
-  [['im', 'digit3', 'add', 'digit4', 'i'], 'Im(3+4i', '4'],
+  [['digit3', 'add', 'digit4', 'i', 're'], 'Re(3+4i)', '3'],
+  [['digit3', 'add', 'digit4', 'i', 'im'], 'Im(3+4i)', '4'],
   // The input line shows the value of Ans.
   [['digit6', 'equals', 'ans'], '6', '6'],
   [['variableA'], 'A', 'Leere Variable: A'],
@@ -291,12 +294,12 @@ const KEY_CHECKS = [
   [['variableD'], 'D', 'Leere Variable: D'],
   [['variableX'], 'X', 'Leere Variable: X'],
   [['variableY'], 'Y', 'Leere Variable: Y'],
-  [['sinh', 'digit1'], 'sinh(1', '1,17520119364'],
-  [['cosh', 'digit0'], 'cosh(0', '1'],
-  [['tanh', 'digit0'], 'tanh(0', '0'],
-  [['arsinh', 'digit0'], 'arsinh(0', '0'],
-  [['arcosh', 'digit1'], 'arcosh(1', '0'],
-  [['artanh', 'digit0'], 'artanh(0', '0'],
+  [['digit1', 'sinh'], 'sinh(1)', '1,17520119364'],
+  [['digit0', 'cosh'], 'cosh(0)', '1'],
+  [['digit0', 'tanh'], 'tanh(0)', '0'],
+  [['digit0', 'arsinh'], 'arsinh(0)', '0'],
+  [['digit1', 'arcosh'], 'arcosh(1)', '0'],
+  [['digit0', 'artanh'], 'artanh(0)', '0'],
 ];
 
 // Keys without input, checked one by one below.
@@ -344,10 +347,10 @@ test('views, modes, memory and variables', async () => {
   assert.equal(await angleMode(page), 'DEG');
   await press(page, 'angle');
   assert.equal(await angleMode(page), 'RAD');
-  assert.equal(await calculate(page, 'sin', 'pi'), '0');
+  assert.equal(await calculate(page, 'pi', 'sin'), '0');
   await press(page, 'angle');
   assert.equal(await angleMode(page), 'GON');
-  assert.equal(await calculate(page, 'sin', ...digits(100)), '1');
+  assert.equal(await calculate(page, ...digits(100), 'sin'), '1');
   await press(page, 'angle');
   assert.equal(await angleMode(page), 'DEG');
 
@@ -538,13 +541,18 @@ test('raised and lowered signs of keys and of the input line are written larger'
   await swipe(page, [-SWIPES.right[0], 0]);
   await swipe(page, SWIPES.complex);
   assert.deepEqual(await marks('[data-key="log2"]'), [['mark-lowered', '₂', true]]);
-  await press(page, 'digit2', 'logBase', 'digit8', 'square');
-  assert.equal(await input(page), '2ₐlog8²');
+  // While the logarithm asks for a, the small "a" marks its place above the input.
+  await press(page, 'digit8', 'square', 'logBase');
+  assert.equal(await text(page, '#formula'), 'ₐlog8²');
   const expected = [
     ['mark-lowered', 'ₐ', true],
     ['mark-raised', '²', true],
   ];
-  assert.deepEqual(await marks('#input'), expected);
+  assert.deepEqual(await marks('#formula'), expected);
+  // The typed value takes its place.
+  await press(page, 'digit2', 'equals');
+  assert.equal(await input(page), '2log8²');
+  assert.deepEqual(await marks('#input'), [['mark-raised', '²', true]]);
   await context.close();
   assert.deepEqual(problems, []);
 });
@@ -614,11 +622,11 @@ test('random number, prime factors, the keys of ENG and the places behind the co
 test('table values with the keys', async () => {
   const { context, page, problems } = await open(FILE_URL);
   const inDegrees = [
-    [['sin', ...digits(30)], '0,5'],
-    [['cos', ...digits(90)], '0'],
-    [['sin', ...digits(180)], '0'],
-    [['arcsin', 'digit0', 'comma', 'digit5'], '30'],
-    [['tan', ...digits(90)], 'tan ist hier nicht definiert'],
+    [[...digits(30), 'sin'], '0,5'],
+    [[...digits(90), 'cos'], '0'],
+    [[...digits(180), 'sin'], '0'],
+    [['digit0', 'comma', 'digit5', 'arcsin'], '30'],
+    [[...digits(90), 'tan'], 'tan ist hier nicht definiert'],
   ];
   for (const [ids, expected] of inDegrees) {
     assert.equal(await calculate(page, ...ids), expected, ids.join(' '));
@@ -626,26 +634,30 @@ test('table values with the keys', async () => {
   await press(page, 'angle');
   const inRadians = [
     [['digit0', 'comma', 'digit1', 'add', 'digit0', 'comma', 'digit2'], '0,3'],
-    [['subtract', 'digit2', 'square'], '-4'],
-    [['digit2', 'sign', 'square'], '-4'],
-    [['digit2', 'power', 'digit3', 'power', 'digit2'], '512'],
+    // A sign belongs to its number: (−2)². Behind another value the minus subtracts.
+    [['subtract', 'digit2', 'square'], '4'],
+    [['digit2', 'sign', 'square'], '4'],
+    [['digit0', 'subtract', 'digit2', 'square'], '-4'],
+    // 2^(3^2): the power 3^2 is typed first, in brackets it is the x of the next one.
+    [['open', 'digit2', 'power', 'digit3', 'equals', 'close', 'power', 'digit2', 'equals'],
+      '512'],
     [['digit6', 'divide', 'digit2', 'open', 'digit1', 'add', 'digit2', 'close'], '9'],
     [['digit1', 'divide', 'digit2', 'pi'], '1,57079632679'],
     [['digit2', 'digit0', 'digit0', 'add', 'digit1', 'digit0', 'percent'], '220'],
-    [['sqrt', 'subtract', 'digit4'], '2i'],
-    [['cbrt', 'subtract', 'digit8'], '-2'],
-    [['open', 'subtract', 'digit8', 'close', 'power', 'open', 'digit1', 'divide', 'digit3'],
+    [['digit4', 'sign', 'sqrt'], '2i'],
+    [['digit8', 'sign', 'cbrt'], '-2'],
+    [['open', 'digit1', 'divide', 'digit3', 'close', 'power', 'digit8', 'sign', 'equals'],
       '1+1,73205080757i'],
-    [['sqrt', 'i'], '0,707106781187+0,707106781187i'],
+    [['i', 'sqrt'], '0,707106781187+0,707106781187i'],
     [['open', 'digit3', 'add', 'digit4', 'i', 'close', 'multiply', 'open', 'digit1', 'subtract',
       'digit2', 'i'], '11-2i'],
-    [['exp', 'i', 'pi'], '-1'],
-    [['i', 'power', 'i'], '0,207879576351'],
-    [['ln', 'subtract', 'digit1'], '3,14159265359i'],
-    [['log', ...digits(100)], '2'],
+    [['i', 'pi', 'exp'], '-1'],
+    [['i', 'power', 'i', 'equals'], '0,207879576351'],
+    [['digit1', 'sign', 'ln'], '3,14159265359i'],
+    [[...digits(100), 'log'], '2'],
     [['digit1', 'digit7', 'digit0', 'factorial'], '7,25741561531×10^306'],
-    [['sin', 'pi'], '0'],
-    [['arcsin', 'digit2'], '1,57079632679-1,31695789692i'],
+    [['pi', 'sin'], '0'],
+    [['digit2', 'arcsin'], '1,57079632679-1,31695789692i'],
     [['digit1', 'exponent', 'subtract', 'digit2', 'digit0'], '1×10^-20'],
     [['digit1', 'divide', 'digit0'], 'Division durch 0'],
     [['digit0', 'divide', 'digit0'], 'Division durch 0'],
@@ -706,7 +718,7 @@ test('the input line and the history show the value in place of Ans', async () =
   assert.equal(await input(page), '2(7)');
   assert.equal(await result(page), '14');
   // The value is written with 12 digits, but the calculation uses the exact one.
-  await press(page, 'clear', 'sqrt', 'digit2', 'equals', 'square');
+  await press(page, 'clear', 'digit2', 'sqrt', 'equals', 'square');
   assert.equal(await input(page), '1,41421356237²');
   assert.equal(await result(page), '2');
   // DEL removes the value as one sign.
@@ -717,7 +729,7 @@ test('the input line and the history show the value in place of Ans', async () =
     page.$$eval('#history .entry-expression', (elements) =>
       elements.map((element) => element.textContent),
     );
-  const expected = ['√(2', '7', '(1⁄3)×3', '1⁄3', '0−5', '10×2', '5×2', '2+3'];
+  const expected = ['√(2)', '7', '(1⁄3)×3', '1⁄3', '0−5', '10×2', '5×2', '2+3'];
   await press(page, 'history');
   assert.deepEqual(await expressions(), expected);
   await page.screenshot({ path: `${SCREENSHOTS}/ans-value.png` });
@@ -729,7 +741,9 @@ test('table values with the computer keyboard', async () => {
   const { context, page, problems } = await open(FILE_URL);
   const cases = [
     ['0,1+0,2', '0,3'],
-    ['-2^2', '-4'],
+    // A sign belongs to its number; behind another value the minus subtracts.
+    ['-2^2', '4'],
+    ['0-2^2', '-4'],
     ['2^3^2', '512'],
     ['6/2(1+2)', '9'],
     ['1/2p', '1,57079632679'],
@@ -782,10 +796,10 @@ test('editing with the computer keyboard', async () => {
   await keydown(page, '²', 'Digit2');
   assert.equal(await input(page), '3^2');
   await page.keyboard.press('Escape');
-  await keydown(page, '√');
   await page.keyboard.type('9');
   await keydown(page, '²');
-  assert.equal(await input(page), '√(9²');
+  await keydown(page, '√');
+  assert.equal(await input(page), '√(9²)');
   await page.keyboard.press('Escape');
 
   // Pressed keys light up.
@@ -855,6 +869,170 @@ async function enter(page, expression) {
   await page.keyboard.type(expression);
   await page.keyboard.press('Enter');
 }
+
+test('first the value, then the key: functions, the questions for a and x, brackets', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  // A function key puts its function around the value before it; the preview shows the result.
+  await press(page, 'digit5', 'sqrt');
+  assert.equal(await input(page), '√(5)');
+  assert.equal(await result(page), '2,2360679775');
+  assert.equal(await page.getAttribute('#result', 'class'), 'result preview');
+  // Without a value before it the key does nothing.
+  await press(page, 'clear', 'sqrt', 'sin');
+  assert.equal(await input(page), '');
+  await press(page, 'digit2', 'add', 'sqrt');
+  assert.equal(await input(page), '2+');
+  // It takes over a bracket, and the sign belongs to the value.
+  await press(page, 'clear', 'open', 'digit2', 'add', 'digit3', 'close', 'sqrt');
+  assert.equal(await input(page), '√(2+3)');
+  await press(page, 'clear', 'digit5', 'sign', 'sqrt');
+  assert.equal(await input(page), '√(−5)');
+  assert.equal(await result(page), '2,2360679775i');
+  // After "=" the value is the result.
+  await press(page, 'clear', 'digit2', 'digit5', 'equals', 'sqrt');
+  assert.equal(await input(page), '√(25)');
+  assert.equal(await result(page), '5');
+  // A complex number gets brackets with its "i"; what follows takes all of it.
+  await press(page, 'clear', 'digit3', 'add', 'digit4', 'i');
+  assert.equal(await input(page), '(3+4i)');
+  await press(page, 'abs');
+  assert.equal(await input(page), 'abs(3+4i)');
+  assert.equal(await result(page), '5');
+  // The logarithm takes the value before it as x and asks for a, like a formula.
+  await press(page, 'clear', 'digit8', 'logBase');
+  assert.deepEqual(await formulaShown(page), ['ₐlog8', 'a = ', '']);
+  // The small "a" of the sign is the place of the value that is asked for.
+  assert.equal(await page.locator('#formula .asking').textContent(), 'ₐlog');
+  assert.equal(await text(page, '[data-key="equals"]'), 'Enter', 'as in a formula');
+  await press(page, 'equals');
+  assert.deepEqual(await formulaShown(page), ['ₐlog8', 'a = ', ''], '"Enter" needs a value');
+  await press(page, 'digit2');
+  assert.deepEqual(await formulaShown(page), ['2log8', 'a = 2', '3']);
+  assert.equal(await page.locator('#formula .asked').textContent(), '2');
+  await page.screenshot({ path: `${SCREENSHOTS}/question.png` });
+  // "Enter" takes the value: it stands lowered in the place of the small "a".
+  await press(page, 'equals');
+  assert.deepEqual(await formulaShown(page), ['', '2log8', '3']);
+  assert.equal(await text(page, '[data-key="equals"]'), '=');
+  assert.equal(await page.getAttribute('#result', 'class'), 'result preview');
+  const index = await page.$eval('#input .unit.index', (element) => {
+    const size = (node) => parseFloat(getComputedStyle(node).fontSize);
+    return { text: element.textContent, smaller: size(element) < size(element.parentElement) };
+  });
+  assert.deepEqual(index, { text: '2', smaller: true });
+  await press(page, 'equals');
+  assert.equal(await page.getAttribute('#result', 'class'), 'result final');
+  await page.screenshot({ path: `${SCREENSHOTS}/index.png` });
+  // The root asks in the same way; typing goes on behind x.
+  await press(page, 'clear', 'digit8', 'root', 'digit3', 'equals', 'add', 'digit1');
+  assert.equal(await input(page), '3√8+1');
+  assert.equal(await result(page), '3');
+  // The power takes the value before it as x too and asks for a, the base.
+  await press(page, 'clear', 'digit1', 'digit0', 'power');
+  assert.deepEqual(await formulaShown(page), ['a^10', 'a = ', '']);
+  assert.equal(await page.locator('#formula .asked').textContent(), 'a');
+  await press(page, 'digit2');
+  assert.deepEqual(await formulaShown(page), ['2^10', 'a = 2', '1024']);
+  await press(page, 'equals');
+  assert.deepEqual(await formulaShown(page), ['', '2^10', '1024']);
+  // On the computer keyboard "^" is written as it is typed.
+  await page.keyboard.press('Escape');
+  await page.keyboard.type('2^3');
+  assert.deepEqual(await formulaShown(page), ['', '2^3', '8']);
+  // A sign belongs to its number, with the keys and on the keyboard.
+  await press(page, 'clear', 'digit2', 'sign', 'square');
+  assert.equal(await input(page), '(−2)²');
+  assert.equal(await result(page), '4');
+  await page.keyboard.press('Escape');
+  await page.keyboard.type('-2^2');
+  assert.equal(await input(page), '(−2)^2');
+  assert.equal(await result(page), '4');
+  await page.keyboard.press('Escape');
+  // "±" behind the square changes the sign of all of it. Brackets that are only drawn say
+  // so: the units are −2², the line reads −(2²).
+  await press(page, 'digit2', 'square', 'sign');
+  assert.equal(await input(page), '−2²');
+  assert.equal(await result(page), '-4');
+  // The input line with what is only drawn before and after its units: brackets and the
+  // times dot.
+  const drawnInput = () => page.$$eval('#input .unit', (units) => {
+    const texts = units.map((unit) => {
+      const { before = '', after = '' } = unit.dataset;
+      let dot = '';
+      if (unit.classList.contains('times-dot')) {
+        dot = '·';
+      }
+      return `${dot}${before}${unit.textContent}${after}`;
+    });
+    return texts.join('');
+  });
+  assert.equal(await drawnInput(), '−(2²)');
+  const bracket = await page.$eval('#input [data-before]', (unit) =>
+    getComputedStyle(unit, '::before').content,
+  );
+  assert.equal(bracket, '"("');
+  // A number with a power of ten is one number: drawn brackets too.
+  await press(page, 'clear', 'digit3', 'exponent', 'digit8', 'square');
+  assert.equal(await input(page), '3×10^8²');
+  assert.equal(await drawnInput(), '(3×10^8)²');
+  assert.equal(await result(page), '9×10^16');
+  await page.keyboard.press('Escape');
+  // It gets them wherever a neighbour would be read into it, but not beside + − × ÷.
+  const numbers = [
+    ['3e8^2', '(3×10^8)^2'],
+    ['2^3e1', '2^(3×10^1)'],
+    ['2^-3e1', '2^−(3×10^1)'],
+    ['3e1!', '(3×10^1)!'],
+    ['3e8*2', '3×10^8×2'],
+    ['2+3e8', '2+3×10^8'],
+    // A factor without a times sign behind it gets a times dot; 2π needs none.
+    ['3e8p', '3×10^8·π'],
+    ['2p', '2π'],
+    // So does a factor behind a sign such as ÷ or ^ in the same product: it goes from left
+    // to right.
+    ['6/2(1+2)', '6÷2·(1+2)'],
+    ['1/2p', '1÷2·π'],
+    ['2^3p', '2^3·π'],
+    ['6/2+3(1+2)', '6÷2+3(1+2)'],
+    ['2p/3', '2π÷3'],
+    ['6/(2p)', '6÷(2π)'],
+    // A power behind "^" is calculated first: drawn brackets around it.
+    ['2^3^2', '2^(3^2)'],
+    ['2^3^2^2', '2^(3^(2^2))'],
+    ['2^3*4^2', '2^3×4^2'],
+  ];
+  for (const [typed, expected] of numbers) {
+    await page.keyboard.type(typed);
+    assert.equal(await drawnInput(), expected, typed);
+    await page.keyboard.press('Escape');
+  }
+  await press(page, 'digit1', 'fraction', 'digit2', 'pi');
+  assert.equal(await drawnInput(), '1⁄2·π', 'behind a fraction too');
+  assert.equal(await result(page), '1,57079632679');
+  await press(page, 'clear');
+  // A power behind a logarithm or a root is calculated first as well: the square is
+  // that of 8, not that of the logarithm.
+  await press(page, 'digit8', 'logBase', 'digit2', 'equals', 'square');
+  assert.equal(await input(page), '2log8²');
+  assert.equal(await drawnInput(), '2log(8²)');
+  assert.equal(await result(page), '6');
+  await press(page, 'clear', 'digit8', 'root', 'digit3', 'equals', 'factorial');
+  assert.equal(await drawnInput(), '3√(8!)');
+  assert.equal(await result(page), '34,2904755293');
+  await press(page, 'clear');
+  // DEL takes an empty question back, AC ends it.
+  await press(page, 'clear', 'digit8', 'root', 'delete');
+  assert.deepEqual(await formulaShown(page), ['', '8', '8']);
+  await press(page, 'root', 'digit3', 'clear');
+  assert.deepEqual(await formulaShown(page), ['', '', '']);
+  // The explanation of a function key names the order.
+  await hold(page, '[data-key="sin"]');
+  const texts = await page.locator('#help .help-text').allTextContents();
+  assert.equal(texts[1], 'Erst den Wert tippen, dann die Taste. Ohne Wert davor tut sie nichts.');
+  await page.mouse.up();
+  await context.close();
+  assert.deepEqual(problems, []);
+});
 
 test('fraction results, also as decimal numbers and with Ans', async () => {
   const { context, page, problems } = await open(FILE_URL);
@@ -927,7 +1105,7 @@ test('degrees, minutes and seconds: the key °′″, its page, the result and �
 
 test('the history names the angle mode of a calculation if another one is set', async () => {
   const { context, page, problems } = await open(FILE_URL);
-  await calculate(page, 'sin', ...digits(30));
+  await calculate(page, ...digits(30), 'sin');
   await calculate(page, 'digit1', 'add', 'digit1');
   await press(page, 'history');
   assert.equal(await page.locator('.entry-angle').count(), 0);
@@ -935,7 +1113,7 @@ test('the history names the angle mode of a calculation if another one is set', 
   await press(page, 'angle', 'history');
   // Only the calculation with an angle is marked.
   assert.deepEqual(await page.locator('.entry-angle').allTextContents(), ['DEG']);
-  assert.equal(await page.locator('.entry-main').nth(1).textContent(), 'sin(30DEG= 0,5');
+  assert.equal(await page.locator('.entry-main').nth(1).textContent(), 'sin(30)DEG= 0,5');
   await page.screenshot({ path: `${SCREENSHOTS}/history-angle.png` });
   await context.close();
   assert.deepEqual(problems, []);
@@ -1174,8 +1352,8 @@ test('every key is a button with a name for screen readers', async () => {
 
 test('long results stay inside the display', async () => {
   const { context, page } = await open(FILE_URL);
-  await press(page, 'angle', 'arcsin', 'digit2', 'equals');
-  await press(page, 'clear', 'sqrt', 'i', 'equals');
+  await press(page, 'angle', 'digit2', 'arcsin', 'equals');
+  await press(page, 'clear', 'i', 'sqrt', 'equals');
   const overflow = await page.$eval('#result', (element) => ({
     wide: element.scrollWidth > element.clientWidth,
     high: element.scrollHeight > element.clientHeight,

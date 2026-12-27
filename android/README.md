@@ -9,8 +9,9 @@ Kotlin too.
 
 No web file is stored in this folder. Every build copies `index.html`, `style.css`,
 `manifest.webmanifest`, `js/`, `lib/`, `icons/` and `legal/` from the folder above into
-`app/build/`, takes the launcher icon from `icons/icon-192.png` and the version name from
-`package.json`. `service-worker.js` is not copied.
+`app/build/`, takes the logo of the launcher icon and the colour around it from
+`icons/icon-512.png` and the version name from `package.json`. `service-worker.js` is not
+copied.
 
 ## Build
 
@@ -84,7 +85,6 @@ With a phone that is connected by USB and has USB debugging switched on:
 - Signing for release: the debug key is only good for trials. A store needs an own key, and
   every later version must be signed with the same one and have a higher `versionCode`.
 - A release build with smaller code (R8).
-- An adaptive launcher icon: now the square picture is used as it is.
 - The licence notices of the Android libraries inside the APK (AndroidX and Kotlin, both
   Apache 2.0): the app shows only the licences of the web app.
 - The store listing: texts, screenshots, the form about data safety.

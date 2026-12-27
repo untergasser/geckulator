@@ -56,9 +56,19 @@
     store.showError({ code: answer.error, detail: answer.detail });
   }
 
+  // The units to calculate. While a root, logarithm or power asks for its value a, they are
+  // the whole input with what is typed for a.
+  function unitsToCalculate(current) {
+    if (current.question === null) {
+      return current.units;
+    }
+    return state.input.withAnswer(current.question, current.units).units;
+  }
+
   // Calculates the input, or null if there is an error.
   function calculateInput() {
-    const answer = core.calculate(store.getState().units, calculationContext());
+    const units = unitsToCalculate(store.getState());
+    const answer = core.calculate(units, calculationContext());
     if (!answer.ok) {
       showError(answer);
       return null;
@@ -88,8 +98,13 @@
 
   // The value for STO, MS, M+ and M−: the result of the input, or else Ans. In a
   // formula the value of the input is calculated, but it does not become a result.
+  // While a root, logarithm or power asks for its value a, there is none.
   function currentValue() {
-    const { units, justEvaluated, ans, formula, draftingFormula } = store.getState();
+    const current = store.getState();
+    const { units, justEvaluated, ans, formula, draftingFormula } = current;
+    if (current.question !== null) {
+      return null;
+    }
     if (units.length === 0 || justEvaluated) {
       return ans;
     }
@@ -203,10 +218,13 @@
     store.finishFormula(value, solved.results);
   }
 
-  // "=", in a formula "Enter" or "OK".
+  // "=", in a formula "Enter" or "OK". In the question of a root, logarithm or power it
+  // takes the value typed for a.
   function equals() {
-    const { formula, draftingFormula } = store.getState();
-    if (draftingFormula) {
+    const { formula, draftingFormula, question } = store.getState();
+    if (question !== null) {
+      store.answerQuestion();
+    } else if (draftingFormula) {
       saveDraft();
     } else if (formula === null) {
       evaluate();
@@ -237,10 +255,10 @@
     }
   }
 
-  // In a formula, ◂ goes back one variable.
+  // In a formula, ◂ goes back one variable, but not out of a question.
   function moveCursor(steps) {
-    const { formula } = store.getState();
-    if (formula !== null && formula.index > 0 && steps < 0) {
+    const { formula, question } = store.getState();
+    if (question === null && formula !== null && formula.index > 0 && steps < 0) {
       store.previousVariable();
     } else {
       store.moveCursor(steps);
@@ -262,6 +280,7 @@
   // Every action of the ui, e.g. ["insert", "7"] or ["memory", "add"].
   const ACTIONS = {
     insert: store.insert,
+    ask: store.ask,
     sexagesimal: store.insertSexagesimal,
     angleUnit: store.insertAngleUnit,
     shiftEng: store.shiftEng,
@@ -342,7 +361,7 @@
     if (current.justEvaluated) {
       return valueResult('final', current.ans, formatOptions, current);
     }
-    const answer = core.calculate(current.units, calculationContext());
+    const answer = core.calculate(unitsToCalculate(current), calculationContext());
     if (answer.ok) {
       return valueResult('preview', answer.value, formatOptions, current);
     }
@@ -375,10 +394,11 @@
       return null;
     }
     const { id, index, values, results, units } = current.formula;
-    // A formula of the list has a template, one of the user its units.
+    // A formula of the list has a template and a tab, one of the user its units.
     let { template, variables } = current.formula;
+    let area = null;
     if (id !== OWN_FORMULA) {
-      ({ template, variables } = formulaById(id));
+      ({ template, variables, area } = formulaById(id));
     }
     let resultTexts = null;
     if (results !== null) {
@@ -392,6 +412,7 @@
     }
     return {
       id,
+      area,
       template,
       units,
       variables,
@@ -399,6 +420,16 @@
       values: values.map((value) => formatted(value, formatOptions)),
       results: resultTexts,
     };
+  }
+
+  // What the display shows while a root, logarithm or power asks for its value a: all units
+  // with what is typed for a, where a starts in them and where the sign stands. Else null.
+  function questionData(current) {
+    if (current.question === null) {
+      return null;
+    }
+    const { units, start, sign } = state.input.withAnswer(current.question, current.units);
+    return { units, start, sign };
   }
 
   // Everything the ui shows, with the numbers already written as texts.
@@ -429,6 +460,7 @@
       result: resultData(current, formatOptions),
       formula: formulaData(current, formatOptions),
       draftingFormula: current.draftingFormula,
+      question: questionData(current),
       ownFormulas: current.formulas,
       angleMode: settings.angleMode,
       numberFormat: settings.numberFormat,

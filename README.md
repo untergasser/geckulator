@@ -18,6 +18,8 @@ Open it in the browser: https://www.geckulator.com/
 - degrees, minutes and seconds such as `2°30′15″`, also for times
 - formulas for maths, physics, chemistry and biology, each explained and filled in value by
   value, and your own formulas
+- unit conversions such as °F and °C, miles and km, pounds and kg, kcal and kJ, both
+  directions at once
 - constants of mathematics, physics, chemistry, astronomy and biology
 - last answer `Ans`, variables `A`–`D`, `X`, `Y`, memory `M`, history
 - number formats normal, scientific, engineering (12 digits) and hexadecimal; hexadecimal
@@ -50,10 +52,21 @@ Every key shows only its main function. There is no shift key (2nd) and no key o
 - **mod**, **gcd**, **lcm** and **rnd** stand between their two values like nCr: `7 mod 3` is 1,
   `12 gcd 18` is 6 and `1÷3 rnd 2` is 0.33. **Help → ⚙ → Decimal places** rounds only what is
   shown.
-- **aˣ**, **ₐ√x** and **ₐlog x** take `a` first, then the key, then `x`: `2 aˣ 10` is 1024,
-  `3 ₐ√x 8` is 2 and `2 ₐlog x 8` is 3.
-- **=** calculates. After it, a digit starts a new calculation and an operator goes on with the
-  result (`Ans`); the input line shows its value. If there is an error, the input stays.
+- **First the value, then the key.** A function key such as **√**, **sin** or **log** works on the
+  value left of the cursor: `9` and **√** give `√(9)` and at once 3. Without a value there it does
+  nothing. A whole calculation goes into brackets first: `(2+3)` and **√** give `√(2+3)`. On
+  every key the small `x` is this value.
+- A sign always belongs to its number: `2`, **±** and **x²** give `(−2)²`, which is 4. For
+  −(2²) set brackets, or press **±** after **x²**: the line then shows `−(2²)`.
+- **aˣ**, **ₐ√x** and **ₐlog x** take the value before them as `x` and ask for `a`; the key
+  **=** is called **Enter** then and confirms it. `10`, **aˣ**, `2`, **Enter** give `2^10`,
+  which is 1024, and `8`, **ₐlog x**, `2`, **Enter** give `₂log8`, which is 3. On the computer
+  keyboard `^` is written as it is typed.
+- A complex number gets brackets when its **i** is typed: `3+4i` becomes `(3+4i)`, and what follows
+  works on the whole number.
+- **=** calculates. After it, a digit starts a new calculation, and an operator or a function key
+  goes on with the result (`Ans`); the input line shows its value. If there is an error, the input
+  stays.
 - **◂ ▸** or a tap on the input line set the cursor. **DEL** deletes left of it, **AC** everything.
 - **a/b** enters a fraction bar, and twice a mixed number: `2 a/b 1 a/b 3` is 2 1⁄3. **½⇄0.5** goes
   through the forms of a result: mixed number, fraction, decimal number.
