@@ -42,6 +42,11 @@
     return null;
   }
 
+  // A typed value is exact: it is a whole number only if its fraction has no denominator.
+  function isExactFraction(value) {
+    return value.exact !== undefined && value.exact.includes('/');
+  }
+
   /**
    * @param {{re: number, im: number}} value
    * @returns {string|null} why HEX cannot show the value, "hexInteger" or "hexRange";
@@ -49,7 +54,7 @@
    */
   function hexProblem(value) {
     const parts = [nearWhole(value.re), nearWhole(value.im)];
-    if (parts.includes(null)) {
+    if (parts.includes(null) || isExactFraction(value)) {
       return 'hexInteger';
     }
     if (!parts.every(Number.isSafeInteger)) {
@@ -58,11 +63,66 @@
     return null;
   }
 
+  // The amount of a fraction such as "-7/3" as two whole numbers: [7n, 3n].
+  function amountOf(exact) {
+    const [numerator, denominator = '1'] = exact.replace('-', '').split('/');
+    return [BigInt(numerator), BigInt(denominator)];
+  }
+
+  // The fraction to round a number from, or undefined. A fraction of 0 cannot belong to a
+  // number that is not 0 (stored data that do not fit): then the number alone counts, and the
+  // search for the exponent in roundToDigits always ends.
+  function fractionFor(number, exact) {
+    if (exact === undefined || number === 0 || amountOf(exact)[0] === 0n) {
+      return undefined;
+    }
+    return exact;
+  }
+
+  // The whole number nearest to numerator × 10^power ÷ denominator, half away from zero.
+  function scaledQuotient([numerator, denominator], power) {
+    let top = numerator;
+    let bottom = denominator;
+    if (power >= 0) {
+      top *= 10n ** BigInt(power);
+    } else {
+      bottom *= 10n ** BigInt(-power);
+    }
+    return (2n * top + bottom) / (2n * bottom);
+  }
+
+  // True if numerator ÷ denominator is at least 10^power.
+  function reachesPower([numerator, denominator], power) {
+    if (power >= 0) {
+      return numerator >= denominator * 10n ** BigInt(power);
+    }
+    return numerator * 10n ** BigInt(-power) >= denominator;
+  }
+
   // Rounds to 12 digits and returns them with the decimal exponent:
-  // 1234.5 gives { digits: "123450000000", exponent: 3 }.
-  function roundToDigits(number) {
-    const [mantissa, exponent] = Math.abs(number).toExponential(DIGITS - 1).split('e');
-    return { digits: mantissa.replace('.', ''), exponent: Number(exponent) };
+  // 1234.5 gives { digits: "123450000000", exponent: 3 }. A value with a fraction ("exact")
+  // is rounded from it, half away from zero: the number alone would round what is stored.
+  function roundToDigits(number, exact) {
+    const [mantissa, exponentText] = Math.abs(number).toExponential(DIGITS - 1).split('e');
+    let exponent = Number(exponentText);
+    if (exact === undefined) {
+      return { digits: mantissa.replace('.', ''), exponent };
+    }
+    const amount = amountOf(exact);
+    // The stored number can lie on the other side of a power of ten than the fraction.
+    while (!reachesPower(amount, exponent)) {
+      exponent -= 1;
+    }
+    while (reachesPower(amount, exponent + 1)) {
+      exponent += 1;
+    }
+    let digits = scaledQuotient(amount, DIGITS - 1 - exponent);
+    // Rounded up to the next power of ten: 999999999999,5 is 1,00000000000e12.
+    if (digits >= 10n ** BigInt(DIGITS)) {
+      digits /= 10n;
+      exponent += 1;
+    }
+    return { digits: digits.toString(), exponent };
   }
 
   // Puts the comma after "count" digits and drops zeros at the end. Where the digits do not
@@ -102,9 +162,13 @@
 
   // Without an exponent and with a fixed number of places, e.g. "3,14" or "2,00". Places
   // beyond the 12 digits are left out. Null if a number would be written as 0.
-  function formatFixed(digits, exponent, places) {
+  function formatFixed(digits, exponent, places, exact) {
     const shownPlaces = Math.min(places, Math.max(0, DIGITS - 1 - exponent));
-    const steps = scaleDigits(digits, exponent - (DIGITS - 1) + shownPlaces);
+    let steps = scaleDigits(digits, exponent - (DIGITS - 1) + shownPlaces);
+    if (exact !== undefined) {
+      // Rounded once, from the fraction, not a second time from the 12 digits.
+      steps = scaledQuotient(amountOf(exact), shownPlaces);
+    }
     if (steps === 0n) {
       return null;
     }
@@ -122,7 +186,11 @@
 
   // The mantissa before an exponent, with a fixed number of places; rounding may reach the
   // next power of ten, as in 9,996 → 10,00.
-  function fixedMantissa(digits, exponent, shownExponent, places) {
+  function fixedMantissa(digits, exponent, shownExponent, places, exact) {
+    if (exact !== undefined) {
+      // Rounded once, from the fraction, not a second time from the 12 digits.
+      return scaledQuotient(amountOf(exact), places - shownExponent);
+    }
     return scaleDigits(digits, exponent - (DIGITS - 1) - shownExponent + places);
   }
 
@@ -134,13 +202,19 @@
     let shownExponent = (Math.floor(exponent / step) + shift) * step;
     let mantissa = placeComma(digits, exponent - shownExponent + 1);
     if (layout.places !== undefined && layout.places !== null) {
-      let steps = fixedMantissa(digits, exponent, shownExponent, layout.places);
+      // Places beyond the 12 digits are left out, as in formatFixed.
+      const before = Math.max(1, exponent - shownExponent + 1);
+      const places = Math.min(layout.places, Math.max(0, DIGITS - before));
+      let steps = fixedMantissa(digits, exponent, shownExponent, places, layout.exact);
       // Rounded up to the next power of ten, the mantissa starts again with 1.
-      if (shift === 0 && steps >= 10n ** BigInt(step + layout.places)) {
+      if (shift === 0 && steps >= 10n ** BigInt(step + places)) {
         shownExponent += step;
-        steps = fixedMantissa(digits, exponent, shownExponent, layout.places);
+        steps = fixedMantissa(digits, exponent, shownExponent, places, layout.exact);
       }
-      mantissa = withPlaces(steps, layout.places);
+      // A number that is not 0 is never written as 0: then all its digits are shown.
+      if (steps !== 0n) {
+        mantissa = withPlaces(steps, places);
+      }
     }
     // "×10⁰" says nothing and is left out.
     if (shownExponent === 0) {
@@ -174,21 +248,22 @@
     if (number < 0) {
       sign = '-';
     }
-    const { digits, exponent } = roundToDigits(number);
+    const exact = fractionFor(number, layout.exact);
+    const { digits, exponent } = roundToDigits(number, exact);
     if (numberFormat === 'eng') {
-      return sign + formatWithExponent(digits, exponent, 3, layout);
+      return sign + formatWithExponent(digits, exponent, 3, { ...layout, exact });
     }
     const tooLong = exponent > LARGEST_EXPONENT || exponent < SMALLEST_EXPONENT;
     if (numberFormat === 'sci' || tooLong) {
-      return sign + formatWithExponent(digits, exponent, 1, { places });
+      return sign + formatWithExponent(digits, exponent, 1, { places, exact });
     }
     if (places === null) {
       return sign + formatPlain(digits, exponent);
     }
     // A number that is not 0 is never written as 0: then it gets its exponent.
-    const fixed = formatFixed(digits, exponent, places);
+    const fixed = formatFixed(digits, exponent, places, exact);
     if (fixed === null) {
-      return sign + formatWithExponent(digits, exponent, 1, { places });
+      return sign + formatWithExponent(digits, exponent, 1, { places, exact });
     }
     return sign + fixed;
   }
@@ -231,13 +306,13 @@
     }
     const halfTurn = halfTurnOf(angleMode);
     // In RAD the factor is 1.
-    let angle = Math.atan2(value.im, value.re) * (halfTurn / Math.PI);
-    // Rounded to −180° (or −π, −200 gon) is the same direction as 180° (or π, 200 gon).
-    if (Number(angle.toPrecision(DIGITS)) === Number((-halfTurn).toPrecision(DIGITS))) {
-      angle = halfTurn;
+    const angle = Math.atan2(value.im, value.re) * (halfTurn / Math.PI);
+    let angleText = formatNumber(angle, numberFormat, layout);
+    // Written as −180° (or −π, −200 gon) it is the same direction as 180° (or π, 200 gon).
+    if (Number(angleText.replace(',', '.')) <= -halfTurn) {
+      angleText = formatNumber(halfTurn, numberFormat, layout);
     }
-    const radiusText = formatNumber(radius, numberFormat, layout);
-    return `${radiusText}∠${formatNumber(angle, numberFormat, layout)}`;
+    return `${formatNumber(radius, numberFormat, layout)}∠${angleText}`;
   }
 
   // The parts of "-7/3": { sign: "-", numerator: 7, denominator: 3 }; null if the value is not
@@ -280,7 +355,15 @@
     }
     const wholeDigits = String(Math.floor(totalSeconds)).length;
     // Rounded first: 59.9999999999995 seconds are a full minute.
-    const [wholeText, decimals = ''] = totalSeconds.toFixed(DIGITS - wholeDigits).split('.');
+    let rounded = totalSeconds.toFixed(DIGITS - wholeDigits);
+    if (fractionFor(totalSeconds, value.exact) !== undefined) {
+      // A value with a fraction is rounded from it, half away from zero.
+      const [numerator, denominator] = amountOf(value.exact);
+      const seconds = [numerator * BigInt(SECONDS_PER_DEGREE), denominator];
+      const places = DIGITS - wholeDigits;
+      rounded = withPlaces(scaledQuotient(seconds, places), places).replace(',', '.');
+    }
+    const [wholeText, decimals = ''] = rounded.split('.');
     const whole = Number(wholeText);
     const shownDecimals = decimals.replace(/0+$/, '');
     // An angle that is not 0 must not look like 0.
@@ -330,7 +413,8 @@
    *   null for the form of each value itself
    */
   function resultForm(values, presses) {
-    const forms = [];
+    // null stands for the form of each value itself.
+    const forms = [null];
     for (const value of values) {
       for (const form of formsOf(value)) {
         if (form !== 'decimal' && !forms.includes(form)) {
@@ -339,11 +423,18 @@
       }
     }
     forms.push('decimal');
-    const position = presses % forms.length;
-    if (position === 0) {
-      return null;
+    // A form in which every value reads as in an earlier one would change nothing.
+    const seen = [];
+    const distinct = [];
+    for (const form of forms) {
+      const texts = values.map((value) => formText(value, form ?? formsOf(value)[0]) ?? '');
+      const shown = texts.join('\n');
+      if (!seen.includes(shown)) {
+        seen.push(shown);
+        distinct.push(form);
+      }
     }
-    return forms[position];
+    return distinct[presses % distinct.length];
   }
 
   // The value as a fraction, a mixed number or in degrees, or null if it has no such form.
@@ -385,7 +476,8 @@
     }
     const layout = { places: options.places, shift: options.engShift };
     if (value.im === 0) {
-      return formatNumber(value.re, options.numberFormat, layout);
+      // A real value with a fraction is rounded from it.
+      return formatNumber(value.re, options.numberFormat, { ...layout, exact: value.exact });
     }
     if (options.complexFormat === 'polar') {
       return formatPolar(value, options.numberFormat, options.angleMode, layout);
@@ -412,7 +504,7 @@
    */
   function factorsText(value) {
     const whole = nearWhole(value.re);
-    if (value.im !== 0 || whole === null) {
+    if (value.im !== 0 || whole === null || isExactFraction(value)) {
       return null;
     }
     const factors = core.primeFactors(Math.abs(whole));

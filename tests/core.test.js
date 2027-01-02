@@ -303,6 +303,107 @@ test('whole part, remainder, divisors and rounding', () => {
   ]);
 });
 
+test('mod, gcd and lcm have the rank of × and ÷, from left to right', () => {
+  check([
+    ['2×7mod4', '2'],
+    ['7×8mod10', '6'],
+    ['8÷2mod3', '1'],
+    ['2πmod2', '0,28318530718'],
+    ['7mod4×2', '6'],
+    ['7mod2π', '3,14159265359'],
+    ['2×3lcm4', '12'],
+    ['2×12gcd18', '6'],
+    ['100mod30mod7', '3'],
+    // What binds stronger than × comes first.
+    ['7mod3nCr2', '1'],
+    ['7^2mod5', '4'],
+    ['7mod9⁄2', '5⁄2'],
+    // + and − come last.
+    ['10+7mod4', '13'],
+    ['7mod4+10', '13'],
+    ['1+7,5rnd0mod4', '1'],
+  ]);
+});
+
+test('mod, gcd and lcm: exact with a fraction, an error for a number that is only rounded', () => {
+  check([
+    ['7^30mod10', '9'],
+    ['2^60mod7', '1'],
+    ['123456789012345mod0,00007', '0,00004'],
+    ['999999999999999mod1,75', '1,5'],
+    ['5mod1E20', '5'],
+    // From 2^53 on a number without a fraction has lost its last digit.
+    ['1E16mod3', 'error:numberTooLarge'],
+    ['20!mod7', 'error:numberTooLarge'],
+    ['7^20mod(1000√2)', 'error:numberTooLarge'],
+    ['20!gcd19!', 'error:numberTooLarge'],
+    ['1E16lcm3', 'error:numberTooLarge'],
+    // Here only the result is too large.
+    ['3E15lcm7E15', 'error:tooLarge'],
+  ]);
+});
+
+test('a typed number is a whole number only if nothing stands behind its comma', () => {
+  check([
+    ['Int(600000000000000,7)', '6e14'],
+    ['(1E15-0,3)mod1', '0,7'],
+    ['(1E15-0,3)gcd5', 'error:wholeNumber'],
+    ['3,0000000001!', 'error:factorial'],
+    ['(-1E-9)!', 'error:factorial'],
+    ['5,0000000001nCr2', 'error:combinatorics'],
+    // A calculated number still counts as whole if only its rounding says otherwise.
+    ['(√3×√3)!', '6'],
+  ]);
+});
+
+test('"rnd" rounds large numbers too, and any operator can follow', () => {
+  check([
+    ['123456789012345678rnd-12', '1,23457e17'],
+    ['7,5rnd0mod3', '2'],
+    ['4,6rnd0nCr2', '10'],
+  ]);
+  check([['4,6rnd0∠90', '5i']], { angleMode: 'DEG' });
+});
+
+test('beside 1 and −1 the typed number counts, not the rounded one', () => {
+  check([
+    ['arcsin(0,999999999999999)', '1,57079628207'],
+    ['arccos(-0,999999999999999)', '3,14159260887'],
+    ['arccos(1,000000000001)', '0,00000141421356237i'],
+    ['arcosh(0,9999999)', '0,000447213599227i'],
+    ['artanh(1,0000001)', '8,40562144076-1,57079632679i'],
+    ['ln(-0,9999999)', '-0,000000100000005+3,14159265359i'],
+    ['log(-1,0000001)', '0,0000000434294460189+1,36437635384i'],
+    // So does the base of a power.
+    ['1,000001^1000000', '2,71828046932'],
+    ['0,999999^1000000', '0,367879257232'],
+    ['(-1,000001)^1000001', '-2,7182831876'],
+    ['1,000001^1000000,5', '2,71828182846'],
+  ]);
+});
+
+test('a typed angle is a quarter turn only if its number says so', () => {
+  check(
+    [
+      ['sin(23^12)', '0,0174524064373'],
+      ['sin(180+1E-13)', '-1,74532925199e-15'],
+      ['tan(90+1E-20)', '-5,72957795131e21'],
+    ],
+    { angleMode: 'DEG' },
+  );
+  check([['cos(100+1E-13)', '-1,57079632679e-15']], { angleMode: 'GON' });
+  // In radians no typed number but 0 is one.
+  check([
+    ['sin(6,28318530717959)', '3,30778431897e-15'],
+    ['tan(7,85398163397448)', '3,36621343018e14'],
+    ['cos(0)', '1'],
+  ]);
+});
+
+test('a power with a negative exponent keeps the small part of a complex number', () => {
+  check([['(1+1E-15i)^(-100)', '1-1e-13i']]);
+});
+
 test('a single angle in degrees, radians or gon, whatever the angle mode is', () => {
   check(
     [
@@ -389,6 +490,35 @@ test('places behind the comma, a shifted exponent of ENG and prime factors', () 
     assert.equal(factors(number), null, String(number));
   }
   assert.equal(core.factorsText({ re: 6, im: 1 }), null);
+});
+
+test('the display rounds what was typed, and only once', () => {
+  check([
+    ['1,234567890125', '1,23456789013'],
+    ['0,1234567890125', '0,123456789013'],
+  ]);
+  const rounded = (input, places) => result(input, {}, { places });
+  assert.equal(rounded('123,4567890155', 9), '123,456789016');
+  assert.equal(rounded('99999999999,95', 1), '100000000000');
+  // 12 digits would end in …,0735, and that would be rounded up again.
+  assert.equal(rounded('11070282,0734658', 3), '11070282,073');
+  // The stored decimal value is the number nearest to the fraction.
+  assert.equal(core.calculate('1-1E-16').value.re, 0.9999999999999999);
+  assert.equal(core.calculate('1E15+0,1').value.re, 1000000000000000.1);
+});
+
+test('a shifted exponent of ENG with places behind the comma never shows 0', () => {
+  assert.equal(core.formatNumber(0.004, 'eng', { places: 2, shift: 1 }), '0,004');
+  assert.equal(core.formatNumber(12345, 'eng', { places: 2, shift: 2 }), '0,000012345e9');
+  // Not more than 12 digits here either.
+  assert.equal(core.formatNumber(1234, 'eng', { places: 9, shift: -2 }), '1234000,00000e-3');
+});
+
+test('r∠φ with places behind the comma shows 180 and never −180', () => {
+  const polar = { complexFormat: 'polar', places: 2 };
+  assert.equal(result('-1-0,00001i', { angleMode: 'DEG' }, polar), '1,00∠180,00');
+  assert.equal(result('-1-0,00001i', { angleMode: 'GON' }, polar), '1,00∠200,00');
+  assert.equal(result('-1-0,01i', { angleMode: 'DEG' }, polar), '1,00∠-179,43');
 });
 
 test('degrees, minutes and seconds', () => {

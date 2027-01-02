@@ -4,10 +4,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Task: starting over file:// and http, every key, calculations with the keys and
- * the computer keyboard, fractions and mixed numbers, degrees with minutes and seconds,
- * the angle modes, formulas with their explanations and HEX, resetting, screen sizes in
- * light and dark, offline use, new versions, the legal pages, installing and a broken
- * storage.
+ * the computer keyboard, what the input line only draws, fractions and mixed numbers, degrees
+ * with minutes and seconds, the angle modes, formulas with their explanations and HEX,
+ * resetting, screen sizes in light and dark, offline use, new versions, the legal pages,
+ * installing and a broken storage.
  * Run with:   npm install   and then   node tests/browser/run.js
  * Settings:   SCREENSHOTS=folder (default test-results/),
  *             BROWSER_CHANNEL=chromium for the browser of Playwright
@@ -1034,6 +1034,208 @@ test('first the value, then the key: functions, the questions for a and x, brack
   assert.deepEqual(problems, []);
 });
 
+// A line of units, separated by spaces, as it is drawn. ⟮ ⟯ stand for brackets and · for a times
+// dot that are only drawn, ⌊ ⌋ enclose what is lowered as an index. A bracket around a whole root
+// or logarithm stands before its index.
+function drawnLine(page, line, ansText = null) {
+  return page.evaluate(({ units, ans }) => {
+    const element = document.createElement('div');
+    globalThis.Geckulator.ui.drawUnits(element, units, ans);
+    let drawn = '';
+    let inIndex = false;
+    for (const unit of element.children) {
+      const isIndex = unit.classList.contains('index');
+      const { before = '', after = '' } = unit.dataset;
+      let opening = before.replaceAll('(', '⟮');
+      if (isIndex && !inIndex) {
+        if (unit.classList.contains('on-line')) {
+          opening += '⌊';
+        } else {
+          opening = `⌊${opening}`;
+        }
+      } else if (!isIndex && inIndex) {
+        drawn += '⌋';
+      }
+      inIndex = isIndex;
+      if (unit.classList.contains('times-dot')) {
+        drawn += '·';
+      }
+      drawn += opening + unit.textContent + after.replaceAll(')', '⟯');
+    }
+    return drawn;
+  }, { units: line.split(' '), ans: ansText });
+}
+
+test('only drawn: brackets and dots beside bars, signs, marks and in an index', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  const cases = [
+    // The bars of an absolute value are like brackets.
+    ['6 ÷ | π |', '6÷|π|'],
+    ['6 ÷ 2 | π |', '6÷2·|π|'],
+    ['− 2 ^ | 3 |', '−⟮2^|3|⟯'],
+    ['| − 2 ² + 1 |', '|−⟮2²⟯+1|'],
+    // Signs: a plus counts like a minus, and there may be two.
+    ['2 ^ + 3 ²', '2^+⟮3²⟯'],
+    ['2 ^ 3 ^ − − 2', '2^⟮3^−−2⟯'],
+    // rand, a typed e and ₂log( are values and functions like any other.
+    ['− rand ²', '−⟮rand²⟯'],
+    ['6 ÷ 2 rand', '6÷2·rand'],
+    ['6 ÷ 2 e', '6÷2·e'],
+    ['3 log₂( 8 )', '3·₂log(8)'],
+    // "%" stays outside, it is a share of the 200.
+    ['2 0 0 + − 5 ² %', '200+−⟮5²⟯%'],
+    ['6 ÷ 5 0 % π', '6÷50%π'],
+    ['hF hC deg', '0xFCdeg'],
+    // 4°30′ is one number.
+    ['2 ^ 3 ^ 4 ° 3 0 ′', '2^⟮3^4°30′⟯'],
+    ['2 ° 3 0 ′ ˣ√ 8', '⌊2°30′⌋√8'],
+    // An index has the same brackets as any other place.
+    ['( − 2 ² ) ˣ√ 8', '⌊(−⟮2²⟯)⌋√8'],
+    ['( 2 E 1 ³ ) ₐlog 8', '⌊(⟮2×10^1⟯³)⌋log8'],
+    // Only the 3 would be the root's index here, so nothing is lowered.
+    ['②^( 3 ) ˣ√ 8', '2^(3)ₐ√8'],
+  ];
+  for (const [line, expected] of cases) {
+    assert.equal(await drawnLine(page, line), expected, line);
+  }
+  // 17 and the units "°30′" are not the number 17°30′.
+  assert.equal(await drawnLine(page, 'Ans ° 3 0 ′', '17'), '(17)°30′');
+  assert.equal(await drawnLine(page, 'Ans °', '17'), '17°');
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('only drawn: brackets where a line could be read in another way', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  const cases = [
+    // A number with a power of ten behind ÷, but not before it.
+    ['6 ÷ 3 E 2', '6÷⟮3×10^2⟯'],
+    ['6 ÷ − 3 E 2 π', '6÷−⟮3×10^2⟯·π'],
+    ['6 E 2 ÷ 3', '6×10^2÷3'],
+    // A mark behind the second value of a power, root or logarithm.
+    ['2 ^ 3 %', '2^⟮3%⟯'],
+    ['2 ₐlog 3 0 deg', '⌊2⌋log⟮30deg⟯'],
+    ['2 ^ − 3 %', '2^⟮−3%⟯'],
+    ['2 ^ − 3 ² %', '2^⟮−⟮3²⟯%⟯'],
+    ['2 ^ 3 °', '2^3°'],
+    // A power beside a fraction bar.
+    ['2 ^ 1 ⁄ 2', '⟮2^1⟯⁄2'],
+    ['2 ⁄ 3 ^ 2', '2⁄⟮3^2⟯'],
+    ['3 ² ⁄ 2', '3²⁄2'],
+    ['− 2 ^ 1 ⁄ 2', '−⟮2^1⟯⁄2'],
+    ['1 ⁄ 2 ^ 3 ⁄ 4', '1⁄⟮2^3⟯⁄4'],
+    ['6 ÷ 2 π ^ 2 ⁄ 3', '6÷2·⟮π^2⟯⁄3'],
+    ['2 ₐlog 8 ⁄ 2', '⟮⌊2⌋log8⟯⁄2'],
+    ['2 ⁄ 3 ˣ√ 8', '2⁄⟮⌊3⌋√8⟯'],
+    // The keys 10ˣ, 2ˣ and eˣ write powers too.
+    ['− ⏨^( 2 )', '−⟮10^(2)⟯'],
+    ['⏨^( 2 ) ⁄ 2', '⟮10^(2)⟯⁄2'],
+    // What rnd rounds, and the rounded value that goes on.
+    ['1 + 2 , 6 rnd 0 × 3', '⟮⟮1+2,6⟯ rnd 0⟯×3'],
+    ['1 ÷ 3 rnd 2', '⟮1÷3⟯ rnd 2'],
+    ['− 2 , 6 7 5 rnd 2', '−2,675 rnd 2'],
+    ['5 rnd 0 rnd − 1 + 2', '⟮⟮5 rnd 0⟯ rnd −1⟯+2'],
+    ['( 1 + 2 , 6 rnd 0 ) × 3', '(⟮1+2,6⟯ rnd 0)×3'],
+    // mod, ggT and kgV in a sum.
+    ['1 0 + 2 × 7 mod 4', '10+⟮2×7 mod 4⟯'],
+    ['7 mod 4 mod 2 − 1', '⟮7 mod 4 mod 2⟯−1'],
+    ['2 × 7 mod 4', '2×7 mod 4'],
+    ['1 E − 3 gcd 4', '⟮1×10^−3⟯ ggT 4'],
+    ['7 , 5 rnd 0 mod 3 + 1', '⟮⟮7,5 rnd 0⟯ mod 3⟯+1'],
+    // An unfinished line.
+    ['2 ^', '2^'],
+    ['1 + 2 rnd', '⟮1+2⟯ rnd '],
+  ];
+  for (const [line, expected] of cases) {
+    const drawn = await drawnLine(page, line);
+    assert.equal(drawn.replaceAll(' ', ''), expected.replaceAll(' ', ''), line);
+  }
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('both brackets of a drawn pair have the colour of the term around them', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  const coloursOf = (line) => page.evaluate((units) => {
+    const element = document.querySelector('#input');
+    globalThis.Geckulator.ui.drawUnits(element, units);
+    const drawn = [...element.querySelectorAll('.unit')];
+    const colourOf = (unit, part) => getComputedStyle(unit, part).color;
+    const opening = drawn.find((unit) => unit.dataset.before !== undefined);
+    const closing = drawn.find((unit) => unit.dataset.after !== undefined);
+    return {
+      opening: colourOf(opening, '::before'),
+      closing: colourOf(closing, '::after'),
+      line: colourOf(element),
+      // The real bracket at the start, in the colour of the first level.
+      first: getComputedStyle(drawn[0].lastElementChild ?? drawn[0]).color,
+    };
+  }, line.split(' '));
+  const plain = await coloursOf('− 2 ^ ( 3 + 1 )');
+  assert.equal(plain.opening, plain.line, 'before a digit');
+  assert.equal(plain.closing, plain.line, 'behind a bracket');
+  const inside = await coloursOf('( − sin( 3 0 ) ² )');
+  assert.notEqual(inside.first, inside.line);
+  assert.equal(inside.opening, inside.first, 'before a function');
+  assert.equal(inside.closing, inside.first, 'behind a mark');
+  // Before a root the bracket stands on the line and has its size.
+  const sizes = await page.evaluate(() => {
+    const element = document.querySelector('#input');
+    globalThis.Geckulator.ui.drawUnits(element, '3 ˣ√ 8 ⁄ 2'.split(' '));
+    const [index] = element.querySelectorAll('.unit');
+    const sizeOf = (...place) => Math.round(parseFloat(getComputedStyle(...place).fontSize));
+    return { bracket: sizeOf(index, '::before'), index: sizeOf(index), line: sizeOf(element) };
+  });
+  assert.equal(sizes.bracket, sizes.line);
+  assert.equal(sizes.index < sizes.line, true);
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('screen readers hear the brackets and dots that are only drawn', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  const label = () => page.getAttribute('#input', 'aria-label');
+  await press(page, 'digit2', 'square', 'sign');
+  assert.equal(await label(), 'Eingabe: − (2 ²)');
+  await press(page, 'clear', 'digit6', 'divide', 'digit2', 'pi');
+  assert.equal(await label(), 'Eingabe: 6 ÷ 2 × π');
+  await press(page, 'clear', 'digit1', 'add', 'digit2');
+  assert.equal(await label(), 'Eingabe: 1 + 2');
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('an exponent in an index is raised, the dot before the index stays on the line', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  await page.evaluate(() => {
+    const units = '6 ÷ 2 π ˣ√ 8 + 2 E 3 ˣ√ 8 + − 2 ² deg'.split(' ');
+    globalThis.Geckulator.ui.drawUnits(document.querySelector('#input'), units);
+  });
+  const found = await page.evaluate(() => {
+    const line = document.querySelector('#input');
+    const units = [...line.querySelectorAll('.unit')];
+    const [dotted] = units.filter((unit) => unit.classList.contains('times-dot'));
+    const raised = units.find((unit) => unit.matches('.index.raised'));
+    const digit = units[units.indexOf(raised) - 2];
+    const closing = units.find((unit) => unit.dataset.after !== undefined);
+    const size = (element, part) => {
+      const { fontSize } = getComputedStyle(element, part);
+      return Math.round(parseFloat(fontSize));
+    };
+    return {
+      line: size(line),
+      dot: size(dotted, '::before'),
+      closingBracket: size(closing, '::after'),
+      raisedBy: digit.getBoundingClientRect().bottom - raised.getBoundingClientRect().bottom,
+    };
+  });
+  assert.equal(found.dot, found.line, 'the dot has the size of the line');
+  assert.equal(found.closingBracket, found.line, 'so has a drawn bracket behind "deg"');
+  assert.equal(found.raisedBy > 3, true, `the exponent is only ${found.raisedBy} px higher`);
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
 test('fraction results, also as decimal numbers and with Ans', async () => {
   const { context, page, problems } = await open(FILE_URL);
   const sum = ['digit1', 'fraction', 'digit2', 'add', 'digit1', 'fraction', 'digit3'];
@@ -1152,6 +1354,69 @@ test('a formula asks value by value and shows the results', async () => {
   await enter(page, '1');
   assert.equal(await result(page), 'Division durch 0');
   assert.equal(await input(page), 'c = 1');
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('the results of a formula stay visible if HEX or p·q cannot show Ans', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  const results = ['A = 407150,407905', 'U = 2261,94671058'];
+  await openFormula(page, 'circle');
+  await page.keyboard.type('360');
+  // The key p·q shows the prime factors of 360 until Enter.
+  await press(page, 'factors', 'equals');
+  assert.deepEqual((await formulaShown(page)).slice(1), results);
+  await press(page, 'factors');
+  assert.deepEqual((await formulaShown(page)).slice(1), results);
+  // In HEX they stand there as decimal numbers.
+  await press(page, 'format', 'format', 'format');
+  assert.equal(await numberFormat(page), 'HEX');
+  assert.deepEqual((await formulaShown(page)).slice(1), results);
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('the line of a formula: size of its text, name and announcement of a value', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  const size = () => page.$eval('#formula', (line) => getComputedStyle(line).fontSize);
+  const newFormula = async () => {
+    await openFormulaTab(page, 'own');
+    await page.click('[data-focus="new-formula"]');
+  };
+  await newFormula();
+  const fullSize = await size();
+  await press(page, 'clear');
+  // A long formula is written smaller; the next text has the full size again.
+  await openFormula(page, 'heron');
+  assert.notEqual(await size(), fullSize);
+  // At the start of a long value its name "a = " is shown in full.
+  await page.keyboard.type('1234567890'.repeat(4));
+  await page.keyboard.press('Home');
+  assert.equal(await page.$eval('#input', (line) => line.scrollLeft), 0);
+  await press(page, 'clear', 'clear');
+  await newFormula();
+  assert.equal(await size(), fullSize);
+  // Screen readers hear the first value that an own formula asks for.
+  await enter(page, 'B+A');
+  assert.equal(await text(page, '#announcer'), 'B = ');
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('rand as a value of a formula and rand in the formula are two numbers', async () => {
+  const { context, page, problems } = await open(FILE_URL);
+  await openFormulaTab(page, 'own');
+  await page.click('[data-focus="new-formula"]');
+  await page.keyboard.type('A-');
+  await press(page, 'random', 'equals');
+  const seen = new Set();
+  for (let count = 0; count < 3; count += 1) {
+    await press(page, 'random', 'equals');
+    seen.add(await result(page));
+    await press(page, 'equals');
+  }
+  // Two equal numbers are possible, but not three times in a row.
+  assert.notDeepEqual([...seen], ['= 0']);
   await context.close();
   assert.deepEqual(problems, []);
 });
@@ -1378,6 +1643,35 @@ test('works offline and keeps variables after a reload', async () => {
   assert.equal(await calculate(page, 'variableB', 'multiply', 'digit2'), '24');
   await press(page, 'history');
   assert.equal(await page.locator('.entry').count(), 2);
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('works offline although the server names a header of the request in "Vary"', async (t) => {
+  const ownServer = await startServer(ROOT, { vary: 'Accept' });
+  t.after(() => ownServer.close());
+  const { context, page, problems } = await open(ownServer.url);
+  await waitForServiceWorker(page);
+  await ownServer.close();
+  await context.setOffline(true);
+  await page.reload();
+  assert.equal(await calculate(page, 'digit1', 'add', 'digit2'), '3');
+  await context.close();
+  assert.deepEqual(problems, []);
+});
+
+test('the service worker of a copy above the folder is no new version', async (t) => {
+  const ownServer = await startServer(ROOT, { copyAbove: true });
+  t.after(() => ownServer.close());
+  const { context, page, problems } = await open(ownServer.urlAbove);
+  await waitForServiceWorker(page);
+  // At the first visit of the folder, the worker above controls it until the own one is ready.
+  await page.goto(ownServer.url);
+  await page.waitForFunction(
+    (script) => navigator.serviceWorker.controller.scriptURL === script,
+    `${ownServer.url}service-worker.js`,
+  );
+  assert.equal(await isHidden(page, '#update'), true);
   await context.close();
   assert.deepEqual(problems, []);
 });

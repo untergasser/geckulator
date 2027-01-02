@@ -65,10 +65,11 @@
     return state.input.withAnswer(current.question, current.units).units;
   }
 
-  // Calculates the input, or null if there is an error.
-  function calculateInput() {
+  // Calculates the input, or null if there is an error. Who calculates twice for one key
+  // passes one context to both, so that "rand" goes on instead of starting again.
+  function calculateInput(context = calculationContext()) {
     const units = unitsToCalculate(store.getState());
-    const answer = core.calculate(units, calculationContext());
+    const answer = core.calculate(units, context);
     if (!answer.ok) {
       showError(answer);
       return null;
@@ -105,8 +106,13 @@
     if (current.question !== null) {
       return null;
     }
-    if (units.length === 0 || justEvaluated) {
+    if (justEvaluated) {
       return ans;
+    }
+    // An empty line means Ans, as the line itself would read it: after going back from the
+    // results of a formula that is the value from before them.
+    if (units.length === 0) {
+      return calculationContext().ans;
     }
     if (formula !== null || draftingFormula) {
       return calculateInput();
@@ -178,16 +184,16 @@
   }
 
   // The results of a formula of the list, or of one that the user wrote.
-  function solveFormula(formula, values) {
-    const context = calculationContext();
+  function solveFormula(formula, values, context) {
     if (formula.id !== OWN_FORMULA) {
       return core.solveFormula(formula.id, values, context.angleMode);
     }
     // The entered values count here, not the stored variables of the same name.
+    const own = { ...context, variables: { ...context.variables } };
     formula.variables.forEach((name, index) => {
-      context.variables[name] = values[index];
+      own.variables[name] = values[index];
     });
-    const answer = core.calculate(formula.units, context);
+    const answer = core.calculate(formula.units, own);
     if (!answer.ok) {
       return answer;
     }
@@ -200,7 +206,9 @@
     if (store.getState().units.length === 0) {
       return;
     }
-    const value = calculateInput();
+    // One context for the value and for the formula: "rand" in both gives two numbers.
+    const context = calculationContext();
+    const value = calculateInput(context);
     if (value === null) {
       return;
     }
@@ -210,7 +218,7 @@
       return;
     }
     const values = [...formula.values.slice(0, formula.index), value];
-    const solved = solveFormula(formula, values);
+    const solved = solveFormula(formula, values, context);
     if (!solved.ok) {
       showError(solved);
       return;
@@ -358,6 +366,11 @@
     if (current.draftingFormula) {
       return { kind: 'hint', text: '' };
     }
+    // Under the results of a formula the display shows them and not Ans: what Ans cannot show,
+    // as its prime factors or in HEX, must not cover them.
+    if (current.formula !== null && current.formula.results !== null) {
+      return { kind: 'final', text: '' };
+    }
     if (current.justEvaluated) {
       return valueResult('final', current.ans, formatOptions, current);
     }
@@ -386,6 +399,15 @@
       return current.ansBefore;
     }
     return calculationContext().ans;
+  }
+
+  // The value that the key Ans types next, for its explanation: after going back from the
+  // results of a formula the one from before them, else the last result.
+  function ansOfKey(current) {
+    if (current.formula !== null && current.formula.results === null) {
+      return calculationContext().ans;
+    }
+    return current.ans;
   }
 
   // The entry of a formula with the values and results as texts, or null.
@@ -457,6 +479,8 @@
     return {
       units: current.units,
       cursor: current.cursor,
+      // True right after "=": the next digit starts a new calculation.
+      justEvaluated: current.justEvaluated,
       result: resultData(current, formatOptions),
       formula: formulaData(current, formatOptions),
       draftingFormula: current.draftingFormula,
@@ -469,7 +493,8 @@
       places,
       settings,
       recentConstants: current.recentConstants,
-      ans: formatted(current.ans, formatOptions),
+      // What the key Ans types, for its explanation.
+      ans: formatted(ansOfKey(current), formatOptions),
       // Written in place of the unit "Ans" in the input line.
       inputAns: formatted(ansOfInput(current), formatOptions),
       memorySet,

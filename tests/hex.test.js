@@ -45,6 +45,12 @@ test('HEX shows whole numbers only', () => {
   assert.equal(core.format(valueOf(['0', ',', '1', '×', '3', '0']), HEX_FORMAT), '3');
 });
 
+test('a typed fraction is no whole number, however close it is', () => {
+  const close = valueOf([...'255+1E-13']);
+  assert.equal(core.hexProblem(close), 'hexInteger');
+  assert.equal(core.factorsText(close), null);
+});
+
 test('decimal and hexadecimal digits do not mix', () => {
   assert.equal(core.calculate(['2', ...hexUnits('5')]).error, 'missingOperator');
   assert.equal(core.calculate(hexUnits('F'.repeat(14))).error, 'hexRange');

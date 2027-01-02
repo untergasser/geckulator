@@ -4,8 +4,9 @@
   Copyright (C) 2026 Andreas Untergasser
   SPDX-License-Identifier: GPL-3.0-or-later
 
-  Task: declares the one screen of the app. The app asks for no permission, also not for
-  the internet: the page comes from files inside the APK.
+  Task: declares the one screen of the app. The app asks for no permission of the system,
+  also not for the internet: the page comes from files inside the APK. What the libraries add
+  at the build is in android/README.md.
   Not here: package name and versions (app/build.gradle.kts), the launcher icon
   (res/mipmap-anydpi-v26/ic_launcher.xml, its logo comes from ../icons at every build),
   colours (res/values*/themes.xml).

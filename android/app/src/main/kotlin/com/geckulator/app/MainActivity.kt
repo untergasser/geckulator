@@ -23,6 +23,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -106,6 +107,8 @@ class MainActivity : Activity() {
     // The page gets its files from the asset loader only, never from the device.
     settings.allowFileAccess = false
     settings.allowContentAccess = false
+    // The page sets its own sizes: the font size of the system would cut off the key labels.
+    settings.textZoom = 100
     // No white flash before the page has drawn itself.
     webView.setBackgroundColor(getColor(R.color.window_background))
     webView.webViewClient = PageClient()
@@ -250,10 +253,17 @@ class MainActivity : Activity() {
      * Called before the WebView follows a link.
      * @param view not used
      * @param request the address of the link
-     * @return false for a page of the APK; true for all others, which open outside or not
+     * @return false for a page of the APK; true for the way back to the calculator and for
+     *   all others, which open outside or not
      */
     override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest): Boolean {
       val address = request.url
+      // The link of a legal page to the calculator goes back to it, the first page, instead
+      // of loading it a second time: "back" then leaves the app from there.
+      if (address.toString() == START_PAGE && webView.canGoBack()) {
+        webView.goBackOrForward(-webView.copyBackForwardList().currentIndex)
+        return true
+      }
       if (isAppPage(address)) {
         return false
       }
@@ -272,6 +282,18 @@ class MainActivity : Activity() {
     /** Called when the WebView has gone to another page: "back" may now lead somewhere else. */
     override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
       updateBackGesture()
+    }
+
+    /**
+     * Called when the process that draws the page has ended. Without this, Android would end
+     * the whole app with it.
+     * @param view not used
+     * @param detail not used
+     * @return true: handled, the screen is built again and loads the page again
+     */
+    override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+      recreate()
+      return true
     }
   }
 }

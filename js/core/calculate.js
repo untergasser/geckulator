@@ -47,7 +47,7 @@
    * Calculates an input.
    * @param {string|string[]} input e.g. "2+3" or ["2", "+", "3"]
    * @param {object} [context]
-   * @param {string} [context.angleMode] "DEG" or "RAD"
+   * @param {string} [context.angleMode] "DEG", "RAD" or "GON"
    * @param {{re: number, im: number}} [context.ans] the last result
    * @param {object} [context.variables] values of A, B, C, D, X, Y and M (memory)
    * @param {function(): number} [context.random] the numbers of the key "rand", from 0 to

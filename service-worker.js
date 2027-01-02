@@ -11,7 +11,7 @@
 'use strict';
 
 // Must change whenever one of the files changes: node tools/update-version.js
-const VERSION = '4f79cde085d7';
+const VERSION = 'a6f6849c027e';
 
 // All paths are relative, so the app can live in a subfolder.
 const FILES = [
@@ -99,15 +99,29 @@ function isOwnFile(request) {
 // because another app of this server has emptied the storage, is stored again.
 async function fromCacheFirst(request) {
   const cache = await caches.open(CACHE_NAME);
-  const stored = await cache.match(request, { ignoreSearch: true });
+  // "ignoreVary": a file is the same for every request, whatever headers the server names.
+  const stored = await cache.match(request, { ignoreSearch: true, ignoreVary: true });
   if (stored) {
-    return stored;
+    return withoutRedirect(stored);
   }
   const response = await fetch(request);
   if (response.ok && isOwnFile(request)) {
     await cache.put(request, response.clone());
   }
   return response;
+}
+
+// The browser refuses a redirected response as the answer to a page request: the same
+// content in a response of its own.
+async function withoutRedirect(response) {
+  if (!response.redirected) {
+    return response;
+  }
+  return new Response(await response.blob(), {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
 }
 
 self.addEventListener('install', (event) => {

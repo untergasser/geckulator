@@ -10,8 +10,8 @@
  *
  * Precedence, from weak to strong (see docs/CALCULATION_RULES.md):
  *   readSum      a + b, a - b, and a rnd b, which rounds all before it
- *   readProduct  a × b, a ÷ b, and "2π" without an operator
- *   readLink     a ∠ b, a nCr b, a nPr b, a mod b, a gcd b, a lcm b
+ *   readProduct  a × b, a ÷ b, a mod b, a gcd b, a lcm b, and "2π" without an operator
+ *   readLink     a ∠ b, a nCr b, a nPr b
  *   readFraction a ⁄ b, the bar of the key "a/b", and the mixed number a⁄b⁄c
  *   readSigned   -a
  *   readPower    a ^ b, a ˣ√ b, a ₐlog b (from right to left)
@@ -32,8 +32,8 @@
   const SUM_OPERATORS = ['add', 'subtract'];
   // "rnd" stands where a plus could stand: it rounds all that is before it.
   const SUM_LEVEL_OPERATORS = [...SUM_OPERATORS, 'roundTo'];
-  const PRODUCT_OPERATORS = ['multiply', 'divide'];
-  const LINK_OPERATORS = ['polar', 'combinations', 'permutations', 'remainder', 'gcd', 'lcm'];
+  const PRODUCT_OPERATORS = ['multiply', 'divide', 'remainder', 'gcd', 'lcm'];
+  const LINK_OPERATORS = ['polar', 'combinations', 'permutations'];
   const POWER_OPERATORS = ['power', 'root', 'baseLog'];
   const PERCENT_FUNCTIONS = { add: 'addPercent', subtract: 'subtractPercent' };
   const OPERATOR_SIGNS = { add: '+', subtract: '-', multiply: '*', divide: '/' };
@@ -128,7 +128,7 @@
         // All before "rnd" is rounded, and only the next number says to how many places: 1÷3
         // rnd 2 is 0,33. What follows goes on with the rounded value.
         const rounded = call('roundTo', result, readSigned(parser));
-        result = continueProduct(parser, rounded);
+        result = continueProduct(parser, continueLink(parser, rounded));
       } else {
         result = addToSum(operator, result, readProduct(parser));
       }
@@ -161,19 +161,28 @@
     return true;
   }
 
+  // One step of a product: × and ÷ are written as operators, "mod", "gcd" and "lcm" as calls.
+  function productOf(operator, left, right) {
+    if (OPERATOR_SIGNS[operator] === undefined) {
+      return call(operator, left, right);
+    }
+    return operation(operator, PRODUCT_RANK, left, right);
+  }
+
   function readProduct(parser) {
     return continueProduct(parser, readLink(parser));
   }
 
-  // The product that starts with the part "first".
+  // The product that starts with the part "first", from left to right: 2×7 mod 4 is
+  // (2×7) mod 4.
   function continueProduct(parser, first) {
     let result = first;
     for (;;) {
       const operator = takeOperator(parser, PRODUCT_OPERATORS);
       if (operator !== null) {
-        result = operation(operator, PRODUCT_RANK, result, readLink(parser));
+        result = productOf(operator, result, readLink(parser));
       } else if (startsImplicitFactor(parser)) {
-        result = operation('multiply', PRODUCT_RANK, result, readLink(parser));
+        result = productOf('multiply', result, readLink(parser));
       } else {
         return result;
       }
@@ -181,7 +190,12 @@
   }
 
   function readLink(parser) {
-    let result = readFraction(parser);
+    return continueLink(parser, readFraction(parser));
+  }
+
+  // The links that start with the part "first".
+  function continueLink(parser, first) {
+    let result = first;
     let operator = takeOperator(parser, LINK_OPERATORS);
     while (operator !== null) {
       result = call(operator, result, readFraction(parser));
@@ -214,8 +228,13 @@
     if (takeOperator(parser, ['fraction']) === null) {
       return result;
     }
+    // A sign before the numerator: no mixed number then, the bars divide, as the display
+    // draws them.
+    const next = peek(parser);
+    const hasSign = next !== undefined && next.type === 'operator' &&
+      SUM_OPERATORS.includes(next.name);
     const second = readSigned(parser);
-    const startsMixedNumber = isWholeNumber(result) && second.whole;
+    const startsMixedNumber = isWholeNumber(result) && second.whole && !hasSign;
     if (startsMixedNumber && takeOperator(parser, ['fraction']) !== null) {
       result = mixedNumber(result, second, readSigned(parser));
       // A fourth part, as in 1⁄2⁄3⁄4, would be unclear.

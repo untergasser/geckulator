@@ -1,7 +1,8 @@
 # Geckulator for Android (trial)
 
 A small Android app that shows the web app of the folder above in a WebView. The page comes
-from files inside the APK: the app works without the internet and asks for no permission.
+from files inside the APK: the app works without the internet and asks for no permission of the
+system.
 
 The app is written in Kotlin. All of its code is one file,
 `app/src/main/kotlin/com/geckulator/app/MainActivity.kt`; the build files (`*.gradle.kts`) are
@@ -52,6 +53,9 @@ With a phone that is connected by USB and has USB debugging switched on:
 "$HOME/Android/Sdk/platform-tools/adb" install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+The page needs the WebView of the phone ("Android System WebView" or Chrome) in version 108 or
+newer. The Play Store keeps it up to date; with an older one the screen can stay empty.
+
 ## What is different inside the app
 
 - **Address.** The page runs as `https://appassets.androidplatform.net/assets/www/index.html`.
@@ -61,6 +65,12 @@ With a phone that is connected by USB and has USB debugging switched on:
   comes as a new APK. What the calculator stores belongs to the app, not to a browser, and
   Android does not copy it into a backup (`allowBackup="false"`). The WebView sends no usage
   statistics and does not check addresses with Google.
+- **Permissions.** The APK lists two things that the source does not: a permission of the app's
+  own, `…DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which androidx.core adds and only the app
+  itself can have, and a receiver of androidx.profileinstaller, which only the system can call.
+  Neither asks the user anything.
+- **Font size.** The font size of the system does not change the page (`textZoom`): the keys keep
+  their size and would cut off larger labels.
 - **Links.** Pages of the APK (the calculator, `legal/*.html`) open in the app. Web and mail
   addresses open in the browser or mail app of the phone. Other addresses do nothing.
 - **Back.** The app gives the page the object `geckulatorApp`. The page calls
@@ -71,13 +81,14 @@ With a phone that is connected by USB and has USB debugging switched on:
      `document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))`
      The page lets an Escape that no key has typed only close a view, so that a late "back"
      never deletes the input (`js/ui/keyboard.js`).
-  2. The WebView has a page before this one, as on a legal page: it goes back to it.
+  2. The WebView has a page before this one, as on a legal page: it goes back to it. The
+     link to the calculator below a legal page goes back in the same way.
   3. Otherwise the app is left.
 - **Edges of the screen.** The app keeps the page clear of the status bar, the navigation bar
   and a camera cutout. For the page, `env(safe-area-inset-*)` is 0.
 - **Light and dark.** `prefers-color-scheme` follows the system. When the system changes,
   Android builds the screen again and the page is loaded again. Turning the phone does not
-  load it again.
+  load it again. When the process that draws the page ends, the app does the same.
 
 ## Not done yet
 

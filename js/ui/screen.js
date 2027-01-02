@@ -17,7 +17,7 @@
   const WEB_ADDRESS = 'https://www.geckulator.com/';
   // The version number of the app, shown under "Info". It is copied from package.json by
   // node tools/update-version.js and is not the VERSION of service-worker.js.
-  const APP_VERSION = '1.1.0';
+  const APP_VERSION = '1.2.0';
 
   function byId(id) {
     return document.getElementById(id);

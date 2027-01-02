@@ -182,8 +182,8 @@
         title: 'Zurücksetzen',
         defaults: 'Auf Standard zurücksetzen',
         defaultsHint:
-          'Winkelmodus, Zahlenformat, komplexe Zahlen und Sprache wie beim ersten Start. ' +
-          'Gespeichertes bleibt.',
+          'Winkelmodus, Zahlenformat, Nachkommastellen, komplexe Zahlen und Sprache wie beim ' +
+          'ersten Start. Gespeichertes bleibt.',
         all: 'Vollständig zurücksetzen',
         allHint:
           'Löscht auch alles Gespeicherte: Variablen, Speicher, Verlauf, eigene Formeln und die ' +
@@ -835,8 +835,8 @@
             '°′″ und ₃√, x³, ln, eˣ.',
           'Nach unten wischen: Speicher M, die Variablen und arsinh, arcosh, artanh.',
           'Nach oben wischen: komplexe Zahlen, DRG, ₂log x, 2ˣ und die HEX-Ziffern A–F.',
-          'Nach einem Tastendruck kommt von selbst wieder die Grundseite. Nur bei °′″ und den ' +
-            'HEX-Ziffern bleibt die Seite stehen.',
+          'Nach einem Tastendruck kommt von selbst wieder die Grundseite. Nur bei °′″, DRG, den ' +
+            'Tasten für ENG und den HEX-Ziffern bleibt die Seite stehen.',
         ],
         [
           'Klammern',
@@ -1238,7 +1238,8 @@
         tan: 'Der Tangens sagt, wie steil es ansteigt: Gegenkathete durch Ankathete, auch ' +
           'sin\u00a0÷\u00a0cos. 45° sind 100 % Steigung.',
         percent: 'Teilt durch 100. Nach + oder − ist es der Anteil der Zahl davor, praktisch für ' +
-          'Aufschlag und Rabatt.',
+          'Aufschlag und Rabatt: 200−10% ist 180. Steht noch × oder ÷ daneben, teilt es nur ' +
+          'durch 100: 200−10%×2 ist 199,8.',
         pi: 'Kreiszahl π ≈ 3,14159: Umfang eines Kreises geteilt durch seinen Durchmesser.',
         ans: 'Das letzte Ergebnis (answer). Nach = rechnen + − × ÷ und die Funktionstasten damit ' +
           'weiter.',
@@ -1309,7 +1310,7 @@
         viewClose: 'Schließt diese Ansicht und zeigt wieder die Tasten.',
         tabManual: 'Wie der Rechner funktioniert, Schritt für Schritt erklärt.',
         tabInfo: 'Über Geckulator: Webadresse und Lizenz.',
-        tabSettings: 'Winkel, Zahlenformat, komplexe Zahlen und Sprache.',
+        tabSettings: 'Winkel, Zahlenformat, Nachkommastellen, komplexe Zahlen und Sprache.',
         tabInstall: 'Damit Geckulator wie eine App startet, auch ohne Internet.',
         tabMath: 'Formeln der Mathematik: Gleichungen, Dreiecke, Flächen, Körper, ' +
           'Polarkoordinaten, Zinsen, Dreisatz, Normalverteilung und Vermessung.',
@@ -1357,6 +1358,7 @@
       divisionByZero: 'Division durch 0',
       undefinedResult: 'Nicht definiert',
       tooLarge: 'Ergebnis ist zu groß',
+      numberTooLarge: 'Zahl ist zu groß',
       hexInteger: 'HEX nur für ganze Zahlen',
       hexRange: 'Zu groß für HEX',
       noVariable: 'Formel braucht eine Variable: A–D, X, Y',
@@ -1513,8 +1515,8 @@
         title: 'Reset',
         defaults: 'Reset to defaults',
         defaultsHint:
-          'Angle mode, number format, complex numbers and language as at the first start. Saved ' +
-          'data stays.',
+          'Angle mode, number format, decimal places, complex numbers and language as at the ' +
+          'first start. Saved data stays.',
         all: 'Reset completely',
         allHint:
           'Also deletes everything saved: variables, memory, history, your formulas and the ' +
@@ -2157,8 +2159,8 @@
             '₃√, x³, ln, eˣ.',
           'Swipe down: the memory M, the variables and arsinh, arcosh, artanh.',
           'Swipe up: complex numbers, DRG, ₂log x, 2ˣ and the hex digits A–F.',
-          'After a key, the start page comes back by itself. Only with °′″ and the hex digits ' +
-            'the page stays.',
+          'After a key, the start page comes back by itself. Only with °′″, DRG, the keys for ' +
+            'ENG and the hex digits the page stays.',
         ],
         [
           'Brackets',
@@ -2540,7 +2542,8 @@
         tan: 'The tangent tells how steep it is: opposite over adjacent, also ' +
           'sin\u00a0÷\u00a0cos. 45° is a 100% slope.',
         percent: 'Divides by 100. After + or − it is the share of the number before, handy for ' +
-          'extra charges and discounts.',
+          'extra charges and discounts: 200−10% is 180. With × or ÷ beside it, it only divides ' +
+          'by 100: 200−10%×2 is 199.8.',
         pi: 'Pi ≈ 3.14159: the circumference of a circle divided by its diameter.',
         ans: 'The last result (answer). After =, + − × ÷ and the function keys go on with it.',
         sqrt: 'Which number times itself gives this value? Of a negative number it is imaginary: ' +
@@ -2609,7 +2612,7 @@
         viewClose: 'Closes this view and shows the keys again.',
         tabManual: 'How the calculator works, step by step.',
         tabInfo: 'About Geckulator: web address and licence.',
-        tabSettings: 'Angles, number format, complex numbers and language.',
+        tabSettings: 'Angles, number format, decimal places, complex numbers and language.',
         tabInstall: 'So that Geckulator starts like an app, also without internet.',
         tabMath: 'Maths formulas: equations, triangles, areas, solids, polar coordinates, ' +
           'interest, the rule of three, the normal distribution and surveying.',
@@ -2657,6 +2660,7 @@
       divisionByZero: 'Division by 0',
       undefinedResult: 'Undefined',
       tooLarge: 'Result is too large',
+      numberTooLarge: 'Number is too large',
       hexInteger: 'HEX only for whole numbers',
       hexRange: 'Too large for HEX',
       noVariable: 'A formula needs a variable: A–D, X, Y',
@@ -2814,8 +2818,8 @@
         title: 'Restablecer',
         defaults: 'Volver a los valores iniciales',
         defaultsHint:
-          'Modo de ángulo, formato de número, números complejos e idioma como al principio. Lo ' +
-          'guardado se queda.',
+          'Modo de ángulo, formato de número, decimales, números complejos e idioma como al ' +
+          'principio. Lo guardado se queda.',
         all: 'Restablecer del todo',
         allHint:
           'Borra además todo lo guardado: variables, memoria, historial, fórmulas propias y las ' +
@@ -3468,8 +3472,8 @@
             'arctan, °′″ y ₃√, x³, ln, eˣ.',
           'Desliza hacia abajo: la memoria M, las variables y arsinh, arcosh, artanh.',
           'Desliza hacia arriba: números complejos, DRG, ₂log x, 2ˣ y las cifras hex A–F.',
-          'Después de una tecla vuelve sola la página inicial. Solo con °′″ y las cifras hex se ' +
-            'queda la página.',
+          'Después de una tecla vuelve sola la página inicial. Solo con °′″, DRG, las teclas de ' +
+            'ENG y las cifras hex se queda la página.',
         ],
         [
           'Paréntesis',
@@ -3866,7 +3870,8 @@
         tan: 'La tangente dice la pendiente: cateto opuesto entre adyacente, también ' +
           'sin\u00a0÷\u00a0cos. 45° son un 100 % de pendiente.',
         percent: 'Divide entre 100. Después de + o − es la parte del número anterior, útil para ' +
-          'recargos y rebajas.',
+          'recargos y rebajas: 200−10% es 180. Junto a × o ÷ solo divide entre 100: 200−10%×2 ' +
+          'es 199,8.',
         pi: 'Pi ≈ 3,14159: el perímetro de un círculo dividido entre su diámetro.',
         ans: 'El último resultado (answer). Después de =, + − × ÷ y las teclas de función siguen ' +
           'con él.',
@@ -3933,7 +3938,7 @@
         viewClose: 'Cierra esta vista y vuelve a mostrar las teclas.',
         tabManual: 'Cómo funciona la calculadora, paso a paso.',
         tabInfo: 'Sobre Geckulator: dirección web y licencia.',
-        tabSettings: 'Ángulos, formato de número, números complejos e idioma.',
+        tabSettings: 'Ángulos, formato de número, decimales, números complejos e idioma.',
         tabInstall: 'Para que Geckulator se abra como una aplicación, también sin internet.',
         tabMath: 'Fórmulas de matemáticas: ecuaciones, triángulos, áreas, cuerpos, ' +
           'coordenadas polares, interés, regla de tres, distribución normal y topografía.',
@@ -3980,6 +3985,7 @@
       divisionByZero: 'División por 0',
       undefinedResult: 'No definido',
       tooLarge: 'El resultado es demasiado grande',
+      numberTooLarge: 'El número es demasiado grande',
       hexInteger: 'HEX solo para números enteros',
       hexRange: 'Demasiado grande para HEX',
       noVariable: 'La fórmula necesita una variable: A–D, X, Y',
@@ -4137,8 +4143,8 @@
         title: 'Réinitialiser',
         defaults: 'Revenir aux réglages de départ',
         defaultsHint:
-          'Mode d’angle, format des nombres, nombres complexes et langue comme au premier ' +
-          'démarrage. Les données restent.',
+          'Mode d’angle, format des nombres, décimales, nombres complexes et langue comme au ' +
+          'premier démarrage. Les données restent.',
         all: 'Tout réinitialiser',
         allHint:
           'Efface aussi tout ce qui est enregistré : variables, mémoire, historique, vos ' +
@@ -4796,8 +4802,8 @@
             '°′″ et ₃√, x³, ln, eˣ.',
           'Vers le bas : la mémoire M, les variables et arsinh, arcosh, artanh.',
           'Vers le haut : les nombres complexes, DRG, ₂log x, 2ˣ et les chiffres hex A–F.',
-          'Après une touche, la page de départ revient d’elle-même. Seuls °′″ et les chiffres ' +
-            'hex gardent leur page.',
+          'Après une touche, la page de départ revient d’elle-même. Seuls °′″, DRG, les touches ' +
+            'pour ENG et les chiffres hex gardent leur page.',
         ],
         [
           'Parenthèses',
@@ -5201,7 +5207,8 @@
         tan: 'La tangente dit la pente : côté opposé sur côté adjacent, aussi ' +
           'sin\u00a0÷\u00a0cos. 45° font une pente de 100 %.',
         percent: 'Divise par 100. Après + ou −, c’est la part du nombre précédent, pratique pour ' +
-          'les majorations et les remises.',
+          'les majorations et les remises : 200−10% vaut 180. À côté de × ou ÷, elle divise ' +
+          'seulement par 100 : 200−10%×2 vaut 199,8.',
         pi: 'Pi ≈ 3,14159 : la circonférence d’un cercle divisée par son diamètre.',
         ans: 'Le dernier résultat (answer). Après =, + − × ÷ et les touches de fonction ' +
           'continuent avec lui.',
@@ -5271,7 +5278,7 @@
         viewClose: 'Ferme cette vue et montre à nouveau les touches.',
         tabManual: 'Comment marche la calculatrice, pas à pas.',
         tabInfo: 'À propos de Geckulator : adresse web et licence.',
-        tabSettings: 'Angles, format des nombres, nombres complexes et langue.',
+        tabSettings: 'Angles, format des nombres, décimales, nombres complexes et langue.',
         tabInstall: 'Pour que Geckulator démarre comme une application, même sans internet.',
         tabMath: 'Formules de mathématiques : équations, triangles, aires, solides, ' +
           'coordonnées polaires, intérêts, règle de trois, loi normale et topographie.',
@@ -5319,6 +5326,7 @@
       divisionByZero: 'Division par 0',
       undefinedResult: 'Non défini',
       tooLarge: 'Résultat trop grand',
+      numberTooLarge: 'Nombre trop grand',
       hexInteger: 'HEX seulement pour les entiers',
       hexRange: 'Trop grand pour HEX',
       noVariable: 'La formule a besoin d’une variable : A–D, X, Y',
@@ -5473,7 +5481,7 @@
       reset: {
         title: '重置',
         defaults: '恢复默认设置',
-        defaultsHint: '角度单位、数字格式、复数和语言恢复为首次启动时的状态。保存的数据保留。',
+        defaultsHint: '角度单位、数字格式、小数位数、复数和语言恢复为首次启动时的状态。保存的数据保留。',
         all: '完全重置',
         allHint: '同时删除所有保存的内容：变量、存储器、历史记录、自定义公式和最近使用的常数。',
         question: '确定删除全部内容吗？此操作无法撤销。',
@@ -6007,7 +6015,7 @@
           '向左滑：n!、nCr、nPr、rand、gcd、lcm，下面是 arcsin、arccos、arctan、°′″ 以及 ₃√、x³、ln、eˣ。',
           '向下滑：存储器 M、变量以及 arsinh、arcosh、artanh。',
           '向上滑：复数、DRG、₂log x、2ˣ 和十六进制数字 A–F。',
-          '按下一个键后，自动回到首页。只有 °′″ 和十六进制数字会留在原页。',
+          '按下一个键后，自动回到首页。只有 °′″、DRG、ENG 的两个键和十六进制数字会留在原页。',
         ],
         [
           '括号',
@@ -6320,7 +6328,8 @@
         sin: '正弦表示对边相对于斜边有多长。输入角 α，得到 −1 到 1 之间的数。',
         cos: '余弦表示邻边相对于斜边有多长。输入角 α，得到 −1 到 1 之间的数。',
         tan: '正切表示有多陡：对边除以邻边，也等于 sin\u00a0÷\u00a0cos。45° 相当于 100% 的坡度。',
-        percent: '除以 100。在 + 或 − 后面表示前一个数的百分比，常用于加价和打折。',
+        percent: '除以 100。在 + 或 − 后面表示前一个数的百分比，常用于加价和打折：200−10% 等于 ' +
+          '180。旁边还有 × 或 ÷ 时，只除以 100：200−10%×2 等于 199.8。',
         pi: '圆周率 π ≈ 3.14159：圆的周长除以直径。',
         ans: '上一次的结果（answer）。按 = 后，+ − × ÷ 和函数键接着用它计算。',
         sqrt: '哪个数自乘等于它？负数的平方根是虚数：√(−4) = 2i。',
@@ -6368,7 +6377,7 @@
         viewClose: '关闭此页面，回到按键。',
         tabManual: '逐步说明计算器的用法。',
         tabInfo: '关于 Geckulator：网址和许可证。',
-        tabSettings: '角度单位、数字格式、复数和语言。',
+        tabSettings: '角度单位、数字格式、小数位数、复数和语言。',
         tabInstall: '让 Geckulator 像应用一样启动，无需联网。',
         tabMath: '数学公式：方程、三角形、面积、立体、极坐标、利息、比例、正态分布和测量。',
         tabPhysics: '物理公式：运动、力、能量、振动、电学、交流电、流体和密度。',
@@ -6409,13 +6418,14 @@
       divisionByZero: '除数为 0',
       undefinedResult: '无定义',
       tooLarge: '结果太大',
+      numberTooLarge: '数字太大',
       hexInteger: 'HEX 只能显示整数',
       hexRange: '数字过大，无法以 HEX 显示',
       noVariable: '公式需要变量：A–D、X、Y',
       tooLong: '输入太长',
       emptyVariable: '变量为空：{detail}',
       factorial: 'n! 只适用于从 0 开始的整数',
-      combinatorics: 'nCr/nPr：只适用于满足 0 ≤ r ≤ n 的整数',
+      combinatorics: 'nCr/nPr：只适用于满足 0 ≤ r ≤ n ≤ 10¹⁵ 的整数',
       angle: '角度必须是实数',
       tangentPole: 'tan 在此处无定义',
       realNumber: '只适用于实数',

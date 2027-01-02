@@ -49,6 +49,40 @@
     return Number.isFinite(value.re) && Number.isFinite(value.im);
   }
 
+  // True if the two whole numbers have no common divisor but 1.
+  function isReduced(numerator, denominator) {
+    let larger = numerator;
+    let smaller = denominator;
+    while (smaller !== 0n) {
+      const rest = larger % smaller;
+      larger = smaller;
+      smaller = rest;
+    }
+    return larger === 1n || larger === -1n;
+  }
+
+  // True if "exact" is a fraction as the core writes it: in lowest terms, a whole number without
+  // a bar.
+  function isFraction(exact) {
+    if (typeof exact !== 'string' || !EXACT_PATTERN.test(exact)) {
+      return false;
+    }
+    const [numerator, denominator] = exact.split('/');
+    if (denominator === undefined) {
+      return true;
+    }
+    return denominator !== '1' && isReduced(BigInt(numerator), BigInt(denominator));
+  }
+
+  // True if the fraction of a value is the same number as its decimal value, apart from the
+  // rounding. Only real numbers have a fraction.
+  function matchesFraction(value) {
+    const [numerator, denominator = '1'] = value.exact.split('/');
+    const decimal = Number(numerator) / Number(denominator);
+    const rounding = 4 * Number.EPSILON * Math.abs(decimal);
+    return value.im === 0 && Math.abs(decimal - value.re) <= rounding;
+  }
+
   /**
    * @param {object} value { re, im }, with "exact" and the marks of its form ("fraction",
    *   "mixed", "sexagesimal") if it has them
@@ -56,7 +90,7 @@
    */
   function copyValue(value) {
     const copy = { re: value.re, im: value.im };
-    if (typeof value.exact === 'string' && EXACT_PATTERN.test(value.exact)) {
+    if (isFraction(value.exact) && matchesFraction(value)) {
       copy.exact = value.exact;
       if (value.fraction === true) {
         copy.fraction = true;
@@ -130,11 +164,19 @@
 
   // Known ids only, each once.
   function cleanRecent(raw, constantIds) {
-    let recent = [];
-    if (Array.isArray(raw)) {
-      recent = raw.filter((id, index) => constantIds.includes(id) && raw.indexOf(id) === index);
+    const recent = [];
+    if (!Array.isArray(raw)) {
+      return recent;
     }
-    return recent.slice(0, MAX_RECENT_CONSTANTS);
+    for (const id of raw) {
+      if (recent.length === MAX_RECENT_CONSTANTS) {
+        break;
+      }
+      if (constantIds.includes(id) && !recent.includes(id)) {
+        recent.push(id);
+      }
+    }
+    return recent;
   }
 
   // The formulas of the user: only their units, and not too many.
@@ -153,6 +195,15 @@
     return cleanSettings(null);
   }
 
+  // Version 1.0.0 stored the 0 of an unused Ans or memory without its fraction. It is the
+  // exact 0 of the start, so that adding a fraction keeps the fraction.
+  function withExactZero(value) {
+    if (value.re === 0 && value.im === 0 && value.exact === undefined) {
+      return zero();
+    }
+    return value;
+  }
+
   // Takes what is valid from the stored data and fills the rest with defaults.
   function cleanData(raw, variableNames, constantIds) {
     const data = {
@@ -165,10 +216,10 @@
       formulas: cleanFormulas(raw.formulas),
     };
     if (isValue(raw.ans)) {
-      data.ans = copyValue(raw.ans);
+      data.ans = withExactZero(copyValue(raw.ans));
     }
     if (isValue(raw.memory)) {
-      data.memory = copyValue(raw.memory);
+      data.memory = withExactZero(copyValue(raw.memory));
     }
     if (Array.isArray(raw.history)) {
       const entries = raw.history.filter(isHistoryEntry);

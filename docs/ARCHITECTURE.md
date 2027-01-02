@@ -48,15 +48,15 @@ Example: the key **7**.
 
 1. `ui/keypad.js`: the button is clicked and passes on its entry of `ui/keys.js`. For a key of the
    middle field, `ui/pages.js` passes it on and then goes back to the start page (not after a key
-   with `keepPage`: the digits of HEX and `°′″`).
+   with `keepPage`: the digits of HEX, `°′″`, `DRG` and the keys of ENG).
 2. `ui/screen.js`: `handle('insert', '7')`. Only `'view'` (cons, history, formulas, guide) stays
    in the ui, everything else goes to `onAction`. In HEX a digit becomes the unit `h7`.
 3. `app.js`: `ACTIONS.insert` is `store.insert`.
 4. `state/store.js`: `state.input.insert()` returns the new input, then the store reports the
    change. The unit of a function key (it ends with `(`) goes through `state.input.wrapValue()`
    instead: the function is put around the value left of the cursor, and without a value nothing
-   changes. The marks `²`, `³`, `⁻¹` and `!` go through `state.input.markValue()`, which puts
-   that value into brackets first if it has a sign or is more than one number. The keys `ₐ√x`,
+   changes. The marks `²`, `³`, `⁻¹`, `!` and `%` go through `state.input.markValue()`, which
+   puts that value into brackets first if it has a sign or is more than one number. The keys `ₐ√x`,
    `ₐlog x` and `aˣ` have the action `ask`: `store.ask()` takes the value as x and opens a
    question for a (`state.input.askFor()`). Until `=` takes it, the input of the store holds
    only what is typed for a, and `state.input.withAnswer()` gives the whole input for the

@@ -119,7 +119,7 @@ Everything that has to stay from one click to the next is held by the **store** 
 | `ans` | the last result |
 | `memory`, `variables` | the memory `M` and the variables `A` to `Y` |
 | `history` | the past calculations, newest first, each with its angle mode |
-| `settings` | angle mode, number format, display of complex numbers, language |
+| `settings` | angle mode, number format, decimal places, display of complex numbers, language |
 | `recentConstants` | the constants used last, newest first |
 | `formPresses` | how often **⇄** was pressed: which form of the result is shown |
 | `engShift`, `showFactors` | what the keys of ENG and the key of the prime factors did to the result |
@@ -136,10 +136,11 @@ value but return a new one.
 
 First the value, then the key: a function key does not write its unit at the cursor.
 `wrapValue(input, unit)` puts it around the value left of the cursor, so `3`, `0` and **sin** give
-`sin(30)`, and without a value there nothing happens. The keys `x²`, `x³`, `1/x` and `n!` write
-their mark behind that value (`markValue`), and the keys `ₐ√x`, `ₐlog x` and `aˣ` take it as x and
-ask for a (`askFor`). A sign belongs to its value: `2`, `±` and `x²` give `(−2)²`. The key `i`
-puts a complex number such as `3+4i` into brackets (`bracketComplex`).
+`sin(30)`, and without a value there nothing happens. The keys `x²`, `x³`, `1/x`, `n!` and `%`
+write their mark behind that value (`markValue`), and the keys `ₐ√x`, `ₐlog x` and `aˣ` take it as
+x and ask for a (`askFor`). A sign belongs to its value: `2`, `±` and `x²` give `(−2)²`, and a
+typed fraction counts as a whole: `1`, `a/b`, `2` and `%` give `(1⁄2)%`. The key `i` puts a complex
+number such as `3+4i` into brackets (`bracketComplex`).
 
 All of this is saved in the browser after every change (`localStorage`), as JSON text, like
 `json.dumps` in Python, except what belongs to the current input: `units`, `cursor`,
@@ -287,8 +288,8 @@ for it in `texts.js`, in the language of the user.
 
 ```
 readSum      a + b, a − b, a rnd b
-readProduct  a × b, a ÷ b, and "2π" without a sign
-readLink     a ∠ b, a nCr b, a nPr b, a mod b, a gcd b, a lcm b
+readProduct  a × b, a ÷ b, a mod b, a gcd b, a lcm b, and "2π" without a sign
+readLink     a ∠ b, a nCr b, a nPr b
 readFraction a ⁄ b, and the mixed number a⁄b⁄c
 readSigned   −a
 readPower    a ^ b, a ₐ√ b, a ₐlog b
@@ -309,17 +310,24 @@ readSum
 ```
 
 `readProduct` puts `3×4` together before `readSum` adds. So multiplication comes before addition.
-The function itself:
+It reads the first part and leaves the rest to `continueProduct`, because a product can also go on
+behind a rounded value, as in `1÷3 rnd 2 × 3`:
 
 ```js
   function readProduct(parser) {
-    let result = readLink(parser);
+    return continueProduct(parser, readLink(parser));
+  }
+
+  // The product that starts with the part "first", from left to right: 2×7 mod 4 is
+  // (2×7) mod 4.
+  function continueProduct(parser, first) {
+    let result = first;
     for (;;) {
       const operator = takeOperator(parser, PRODUCT_OPERATORS);
       if (operator !== null) {
-        result = operation(operator, PRODUCT_RANK, result, readLink(parser));
+        result = productOf(operator, result, readLink(parser));
       } else if (startsImplicitFactor(parser)) {
-        result = operation('multiply', PRODUCT_RANK, result, readLink(parser));
+        result = productOf('multiply', result, readLink(parser));
       } else {
         return result;
       }
@@ -327,9 +335,11 @@ The function itself:
   }
 ```
 
-The second branch is the times without a sign: if a bracket, a name or a function follows directly
-after a value, they are multiplied. In the translation brackets are needed only if a part binds
-weaker than its surroundings. For that every part has a rank (`rank`).
+`productOf` writes one step of it for math.js, `3 * 4` for `3×4` and `remainder(7, 4)` for
+`7 mod 4`. The branch with `startsImplicitFactor` is the times without a sign: if a bracket, a
+name or a function follows directly after a value, they are multiplied. In the translation
+brackets are needed only if a part binds weaker than its surroundings. For that every part has a
+rank (`rank`).
 
 **Percent.** `200+10%` shall give 220. So `readPostfix` notes for `10%` the value 10 in `percentOf`.
 If `readSum` finds such a part right of the `+`, it writes `addPercent(200, 10)` instead of
@@ -395,8 +405,8 @@ key has a name in `texts.js`, a screen reader reads it aloud too.
 **The middle field** has five pages, one table each in `keys.js`: the start page, and one that
 comes when you drag the field to the right, the left, down or up. `pages.js` notes where the finger
 or mouse goes down; if it comes up at least 30 pixels away, the page of that direction slides in.
-After a key the start page comes back; the digits `A` to `F` of HEX and the key `°′″` stay, and
-**STO** waits for a variable key.
+After a key the start page comes back. Only the digits `A` to `F` of HEX, `°′″`, `DRG` and the keys
+of ENG stay on their page, and **STO** waits for a variable key.
 
 **The display** (`display.js`) writes every unit into its own `<span>`, so a tap finds the right
 place for the cursor. It gives what stands inside brackets a colour by the depth of the brackets.
@@ -449,7 +459,7 @@ new files in the background, and the app shows "New version available". After **
 all windows of the app were closed, the new version runs. With a double click (`file://`) there is
 nothing like this.
 
-The version number under **Help → Info**, such as 1.1.0, is another one: the author chooses it in
+The version number under **Help → Info**, such as 1.2.0, is another one: the author chooses it in
 `package.json`, and the same tool copies it into `js/ui/screen.js`.
 
 ## 11. JavaScript in this program, compared with Python

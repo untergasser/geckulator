@@ -15,7 +15,7 @@
   const { CalcError, makeValue, removeNoise, addReal, toMathValue, fromMathValue } = core;
   const complex = core.complex;
   const { toFraction, distanceFrom, literalValue, countValue, quotient } = core.fractions;
-  const { keepExact, keepExactPower, valueOfFraction } = core.fractions;
+  const { keepExact, keepExactPower, valueOfFraction, numberOf } = core.fractions;
 
   // Half a turn in degrees and in gon; in radians it is π.
   const HALF_TURN_DEGREES = 180;
@@ -160,11 +160,24 @@
     return isReal(value) && Number.isInteger(value.re);
   }
 
+  // 1 ÷ z without removing noise: a part that is tiny here counts again after the power. It
+  // divides by the larger part first, so nothing overflows on the way.
+  function plainReciprocal(z) {
+    if (Math.abs(z.re) >= Math.abs(z.im)) {
+      const ratio = z.im / z.re;
+      const divisor = z.re + z.im * ratio;
+      return makeValue(1 / divisor, -ratio / divisor);
+    }
+    const ratio = z.re / z.im;
+    const divisor = z.re * ratio + z.im;
+    return makeValue(ratio / divisor, -1 / divisor);
+  }
+
   // Repeated squaring keeps results exact, e.g. (1+i)^2 = 2i.
   function complexWholePower(angleMode, base, exponent) {
     if (exponent < 0) {
       // The reciprocal first: the power of a large base would overflow.
-      return complexWholePower(angleMode, divide(angleMode, makeValue(1), base), -exponent);
+      return complexWholePower(angleMode, plainReciprocal(base), -exponent);
     }
     const logarithm = complex.ln(base);
     // Many squarings add up their rounding; near 1, e^(n ln z) keeps more digits.
@@ -197,6 +210,17 @@
     return removeNoise(makeValue(re, im));
   }
 
+  // The power of a typed number beside 1 or −1, for a real exponent. Math.pow would multiply
+  // the rounding of the base by the exponent, so it is calculated from the fraction, as in ln:
+  // 1.000001^1000000 is 2.71828046932. A negative base only comes with a whole exponent.
+  function powerBesideOne(base, exponent) {
+    const amount = Math.exp(exponent.re * Math.log1p(amountMinusOne(base)));
+    if (base.re < 0 && Math.abs(exponent.re % 2) === 1) {
+      return makeValue(-amount);
+    }
+    return makeValue(amount);
+  }
+
   // Whole exponents are exact and e^x goes to exponential(); the rest is e^(w ln z).
   function power(angleMode, base, exponent) {
     if (isZero(base) && exponent.re < 0) {
@@ -204,12 +228,19 @@
     }
     if (isWhole(exponent)) {
       if (isReal(base)) {
-        return keepExactPower(makeValue(Math.pow(base.re, exponent.re)), base, exponent);
+        const kept = keepExactPower(makeValue(Math.pow(base.re, exponent.re)), base, exponent);
+        if (kept.exact === undefined && isBesideOne(base)) {
+          return powerBesideOne(base, exponent);
+        }
+        return kept;
       }
       return complexWholePower(angleMode, base, exponent.re);
     }
     if (isReal(base) && base.re === Math.E) {
       return exponential(exponent);
+    }
+    if (isBesideOne(base) && base.re > 0 && isReal(exponent)) {
+      return powerBesideOne(base, exponent);
     }
     if (isReal(base) && isReal(exponent) && base.re >= 0) {
       return makeValue(Math.pow(base.re, exponent.re));
@@ -223,8 +254,12 @@
     if (isReal(exponent) && exponent.re === 0.5) {
       return sqrt(angleMode, base);
     }
-    // z^w = e^(w ln z)
-    return exponential(complexProduct(exponent, complex.ln(base)));
+    // z^w = e^(w ln z); beside 1 and −1 ln takes the fraction of the base.
+    let logarithm = complex.ln(base);
+    if (isBesideOne(base)) {
+      logarithm = ln(angleMode, base);
+    }
+    return exponential(complexProduct(exponent, logarithm));
   }
 
   function square(angleMode, a) {
@@ -266,8 +301,14 @@
 
   // A whole number that is only rounded counts as whole, e.g. log(1000;10) as 3.
   function withoutRounding(value) {
+    // A value with a fraction is exact, it has no rounding.
+    if (value.exact !== undefined) {
+      return value;
+    }
     const rounded = Math.round(value.re);
-    if (isReal(value) && Math.abs(value.re - rounded) <= 4 * Number.EPSILON * Math.abs(rounded)) {
+    // As in asCount: a real digit after the comma counts.
+    const noise = Math.min(4 * Number.EPSILON * Math.abs(rounded), 0.05);
+    if (isReal(value) && Math.abs(value.re - rounded) <= noise) {
       return { ...value, re: rounded };
     }
     return value;
@@ -303,6 +344,14 @@
   function asCount(value) {
     if (!isReal(value)) {
       return null;
+    }
+    if (value.exact !== undefined) {
+      // A typed number is exact: it counts only if it is a whole number from 0 on.
+      const typed = toFraction(value.exact);
+      if (typed.d !== 1n || (typed.s < 0n && typed.n !== 0n)) {
+        return null;
+      }
+      return Number(typed.n);
     }
     const rounded = Math.round(value.re);
     // Large numbers are rounded more, e.g. √2×√2×1E9, but a real digit after the comma counts.
@@ -433,6 +482,26 @@
     return ((whole % 4) + 4) % 4;
   }
 
+  // Whole quarter turns of an angle (0 to 3), or null. A typed angle is exact: in degrees and
+  // gon its fraction says whether it is a quarter turn, in radians only 0 is one.
+  function quarterTurnsOf(angleMode, value) {
+    if (value.exact === undefined) {
+      return quarterTurns(angleMode, value.re);
+    }
+    const halfTurn = halfTurnOf(angleMode);
+    if (halfTurn === null) {
+      if (value.re === 0) {
+        return 0;
+      }
+      return null;
+    }
+    const turns = toFraction(value.exact).mod(2 * halfTurn).div(halfTurn / 2);
+    if (turns.d !== 1n) {
+      return null;
+    }
+    return (Number(turns.s * turns.n) + 4) % 4;
+  }
+
   // sin of (angle + shift quarter turns). In degrees and gon the whole quarter turns are taken
   // off without any rounding, so sin(180.0001) keeps its digits.
   function shiftedSine(angleMode, value, shift) {
@@ -446,7 +515,7 @@
       let angle = reduced - turns * quarterTurn;
       if (value.exact !== undefined) {
         // A typed angle such as 89.9999 is rounded as a number, but exact as a fraction.
-        angle = toFraction(value.exact).mod(2 * halfTurn).sub(turns * quarterTurn).valueOf();
+        angle = numberOf(toFraction(value.exact).mod(2 * halfTurn).sub(turns * quarterTurn));
       }
       rest = (angle * Math.PI) / halfTurn;
     }
@@ -464,7 +533,7 @@
 
   // sin, cos and tan of a real angle; whole quarter turns are exact, so sin(180°) is 0.
   function sineOfReal(angleMode, value) {
-    const turns = quarterTurns(angleMode, value.re);
+    const turns = quarterTurnsOf(angleMode, value);
     if (turns !== null) {
       return [0, 1, 0, -1][turns];
     }
@@ -472,7 +541,7 @@
   }
 
   function cosineOfReal(angleMode, value) {
-    const turns = quarterTurns(angleMode, value.re);
+    const turns = quarterTurnsOf(angleMode, value);
     if (turns !== null) {
       return [1, 0, -1, 0][turns];
     }
@@ -480,7 +549,7 @@
   }
 
   function tangentOfReal(angleMode, value) {
-    const turns = quarterTurns(angleMode, value.re);
+    const turns = quarterTurnsOf(angleMode, value);
     if (turns === 0 || turns === 2) {
       return 0;
     }
@@ -569,13 +638,87 @@
     return value;
   }
 
+  // |x| − 1, for a typed number from its fraction.
+  function amountMinusOne(value) {
+    const sign = Math.sign(value.re);
+    return sign * distanceFrom(value, sign);
+  }
+
+  // True for typed numbers beside 1 or −1 such as 1.0000001 or −0.9999999, whose fraction says
+  // more than the decimal value, but not for 1 and −1 themselves.
+  function isBesideOne(value) {
+    const isNear = Math.abs(Math.abs(value.re) - 1) < NEAR_ONE;
+    return value.exact !== undefined && isNear && amountMinusOne(value) !== 0;
+  }
+
+  // arcosh(1 + distance) and arccos(1 − distance), for a small distance above 0.
+  function arcoshAboveOne(distance) {
+    return Math.log1p(distance + Math.sqrt(distance * (distance + 2)));
+  }
+
+  function arccosBelowOne(distance) {
+    return 2 * Math.asin(Math.sqrt(distance / 2));
+  }
+
+  // The inverse functions of a typed number beside 1 or −1, in radians. Beyond 1 and −1 the
+  // results are complex, as in js/core/complex.js.
+  function arcsinBesideOne(a) {
+    const sign = Math.sign(a.re);
+    const distance = amountMinusOne(a);
+    if (distance < 0) {
+      return makeValue(sign * (Math.PI / 2 - arccosBelowOne(-distance)));
+    }
+    return makeValue((sign * Math.PI) / 2, -sign * arcoshAboveOne(distance));
+  }
+
+  function arccosBesideOne(a) {
+    const distance = amountMinusOne(a);
+    if (a.re > 0 && distance < 0) {
+      return makeValue(arccosBelowOne(-distance));
+    }
+    if (a.re > 0) {
+      return makeValue(0, arcoshAboveOne(distance));
+    }
+    if (distance < 0) {
+      return makeValue(Math.PI - arccosBelowOne(-distance));
+    }
+    return makeValue(Math.PI, -arcoshAboveOne(distance));
+  }
+
+  function arcoshBesideOne(a) {
+    const distance = amountMinusOne(a);
+    if (a.re > 0 && distance > 0) {
+      return makeValue(arcoshAboveOne(distance));
+    }
+    if (a.re > 0) {
+      return makeValue(0, arccosBelowOne(-distance));
+    }
+    if (distance < 0) {
+      return makeValue(0, Math.PI - arccosBelowOne(-distance));
+    }
+    return makeValue(arcoshAboveOne(distance), Math.PI);
+  }
+
+  function artanhBesideOne(a) {
+    const sign = Math.sign(a.re);
+    const distance = amountMinusOne(a);
+    const real = (sign * Math.log((2 + distance) / Math.abs(distance))) / 2;
+    if (distance < 0) {
+      return makeValue(real);
+    }
+    return makeValue(real, (-sign * Math.PI) / 2);
+  }
+
   function arcsin(angleMode, a) {
+    if (isBesideOne(a)) {
+      return fromRadians(angleMode, arcsinBesideOne(a));
+    }
     return inverse(angleMode, complex.arcsin, asExactOne(a));
   }
 
   function arccos(angleMode, a) {
-    if (isNearOne(a) && a.re < 1) {
-      return fromRadians(angleMode, makeValue(2 * Math.asin(Math.sqrt(-distanceFrom(a, 1) / 2))));
+    if (isBesideOne(a)) {
+      return fromRadians(angleMode, arccosBesideOne(a));
     }
     return inverse(angleMode, complex.arccos, asExactOne(a));
   }
@@ -637,16 +780,15 @@
   }
 
   function arcosh(angleMode, a) {
-    if (isNearOne(a) && a.re > 1) {
-      const distance = distanceFrom(a, 1);
-      return makeValue(Math.log1p(distance + Math.sqrt(distance * (distance + 2))));
+    if (isBesideOne(a)) {
+      return arcoshBesideOne(a);
     }
     return removeNoise(complex.arcosh(asExactOne(a)));
   }
 
   function artanh(angleMode, a) {
-    if (a.exact !== undefined && Math.abs(a.re) < 1 && Math.abs(a.re) > 1 - NEAR_ONE) {
-      return makeValue(Math.log(distanceFrom(a, -1) / -distanceFrom(a, 1)) / 2);
+    if (isBesideOne(a)) {
+      return artanhBesideOne(a);
     }
     return removeNoise(complex.artanh(a));
   }
@@ -666,6 +808,10 @@
     if (isNearOne(a)) {
       return makeValue(Math.log1p(distanceFrom(a, 1)));
     }
+    if (isBesideOne(a)) {
+      // Beside −1: ln x is ln |x| + iπ.
+      return makeValue(Math.log1p(amountMinusOne(a)), Math.PI);
+    }
     return removeNoise(complex.ln(a));
   }
 
@@ -676,6 +822,9 @@
     }
     if (isNearOne(a)) {
       return makeValue(Math.log1p(distanceFrom(a, 1)) / Math.LN10);
+    }
+    if (isBesideOne(a)) {
+      return makeValue(Math.log1p(amountMinusOne(a)) / Math.LN10, Math.PI / Math.LN10);
     }
     return removeNoise(complex.log10(a));
   }
@@ -737,26 +886,50 @@
   // only rounding noise away from a whole number counts as that number: Int(√3×√3) is 3.
   function int(angleMode, a) {
     needReal(a);
+    if (a.exact !== undefined) {
+      const fraction = toFraction(a.exact);
+      if (fraction.compare(0) < 0) {
+        return valueOfFraction(fraction.ceil());
+      }
+      return valueOfFraction(fraction.floor());
+    }
     return wholeValue(Math.trunc(withoutRounding(a).re));
   }
 
   // a mod b: what is left when a is divided by b. The whole part of a ÷ b is rounded down, so
-  // the result has the sign of b, like % in Python: 7 mod 3 is 1 and −7 mod 3 is 2.
+  // the result has the sign of b, like % in Python: 7 mod 3 is 1 and −7 mod 3 is 2. From 2^53 on
+  // only a fraction still knows the last digit of a number, and the result depends on it.
   function remainder(angleMode, a, b) {
     needReal(a, b);
     if (isZero(b)) {
       throw new CalcError('divisionByZero');
     }
-    const ratio = withoutRounding(divide(angleMode, a, b));
-    const times = wholeValue(Math.floor(ratio.re));
-    return subtract(angleMode, a, multiply(angleMode, b, times));
+    const ratio = divide(angleMode, a, b);
+    let times = wholeValue(Math.floor(withoutRounding(ratio).re));
+    if (ratio.exact !== undefined) {
+      // From the fraction: 7^30 ÷ 10 has more digits than a number can hold.
+      times = valueOfFraction(toFraction(ratio.exact).floor());
+    }
+    const rest = subtract(angleMode, a, multiply(angleMode, b, times));
+    const isSure = rest.exact !== undefined || Math.abs(a.re) <= Number.MAX_SAFE_INTEGER;
+    if (times.exact === undefined || (times.re !== 0 && !isSure)) {
+      throw new CalcError('numberTooLarge');
+    }
+    return rest;
   }
 
   // The amount of the whole number that a value stands for.
   function asWholeAmount(value) {
     const settled = withoutRounding(value);
-    if (!isWhole(settled) || !Number.isSafeInteger(settled.re)) {
+    if (!isWhole(settled)) {
       throw new CalcError('wholeNumber');
+    }
+    if (value.exact !== undefined && toFraction(value.exact).d !== 1n) {
+      throw new CalcError('wholeNumber');
+    }
+    // A whole number from 2^53 on has no last digit any more.
+    if (!Number.isSafeInteger(settled.re)) {
+      throw new CalcError('numberTooLarge');
     }
     return Math.abs(settled.re);
   }
@@ -814,7 +987,10 @@
     }
     let shown = a;
     if (a.exact === undefined) {
-      shown = literalValue(Number(a.re.toPrecision(SHOWN_DIGITS)));
+      // The 12 digits that the display shows, as an exact fraction: also from 2^53 on, where
+      // literalValue() takes no whole number as exact.
+      const [mantissa, exponent] = a.re.toExponential(SHOWN_DIGITS - 1).split('e');
+      shown = valueOfFraction(toFraction(mantissa).mul(toFraction(10).pow(Number(exponent))));
     }
     if (shown.exact === undefined) {
       // Too large or too small to be written out: so many places change nothing, or leave 0.

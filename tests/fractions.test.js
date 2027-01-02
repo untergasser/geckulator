@@ -136,6 +136,35 @@ test('a result is a mixed number if one was typed, and ⇄ shows the other forms
   check([['Ans + 1', mixed('3', '1⁄3')]], { ans: typedMixed });
 });
 
+test('a sign before the second number starts no mixed number', () => {
+  check([
+    ['2 ⁄ + 1 ⁄ 3', '2⁄3'],
+    ['5 × 2 ⁄ + 1 ⁄ 3', '10⁄3'],
+    ['+ 2 ⁄ 1 ⁄ 3', mixed('2', '1⁄3')],
+  ]);
+});
+
+test('0, 1 and −1 stay exact with any exponent', () => {
+  check([
+    ['( − 1 ) ^ 1 0 0 1 ⁄ 3', '-1⁄3'],
+    ['1 ^ 1 0 0 0 × 1 ⁄ 3', '1⁄3'],
+  ]);
+});
+
+test('⇄ with two results leaves out a form that would change nothing', () => {
+  // 1 1⁄2 foot in metres and back: only the second result has a whole part.
+  const { results } = core.solveFormula('foot', [valueOf('1 ⁄ 1 ⁄ 2')]);
+  const values = results.map(({ value }) => value);
+  const shown = (presses) => {
+    const form = core.resultForm(values, presses);
+    return values.map((value) => core.format(value, { form }));
+  };
+  assert.deepEqual(shown(0), ['1143⁄2500', mixed('4', '117⁄127')]);
+  assert.deepEqual(shown(1), ['1143⁄2500', '625⁄127']);
+  assert.deepEqual(shown(2), ['0,4572', '4,92125984252']);
+  assert.deepEqual(shown(3), shown(0));
+});
+
 test('Ans and variables keep the fraction', () => {
   const third = valueOf('1 ⁄ 3');
   check([['Ans × 2', '2⁄3']], { ans: third });

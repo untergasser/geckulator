@@ -670,7 +670,7 @@
    * Calculates the results of a formula.
    * @param {string} id of an entry of core.FORMULAS
    * @param {object[]} values one value for each of its variables, in this order
-   * @param {string} [angleMode] "DEG" or "RAD"
+   * @param {string} [angleMode] "DEG", "RAD" or "GON"
    * @returns {{ok: true, results: {symbol: string, value: object}[]} |
    *           {ok: false, error: string, detail: (string|undefined)}}
    */

@@ -93,10 +93,11 @@ a decimal comma. Typing works with both.
 |---|---|
 | `0`–`9`, `.` or `,` | numbers, both marks are shown as the language writes them |
 | `+` `-` `*` `x` `/` `:` | plus, minus, times, times, divided by, divided by |
-| `(` `)` `^` `%` `!` `\|` `²` `³` `√` | like the keys on screen |
+| `(` `)` `%` `!` `²` `³` `√` | like the keys on screen |
+| `^` `\|` | written as typed: `2^10`, `\|−5\|` |
 | `°` `'` `"` | `°` like the key `°′″`; `'` and `"` write minutes `′` and seconds `″` |
 | `e`, `i`, `p` | Euler's number, imaginary unit, π |
-| `E` | power of ten: `2E5` is shown as 2×10⁵ |
+| `E` | power of ten: `2E5` is shown as 2×10⁵; an `e` between two numbers is one too: `2e3` |
 | `A` `B` `C` `D` `X` `Y` `M` | variables and memory |
 | `a`–`f` | in HEX: the digits `A` to `F` |
 | Enter or `=` | calculate |
@@ -150,9 +151,9 @@ an app that stays open at most once a day.
 ## The Android app (trial)
 
 The folder [android/](android/) holds a small Android app, written in Kotlin, that shows these
-files in a WebView. It brings all files along, asks for no permission and works without a network.
-It is a trial build: not signed for release and not yet tested on a phone. How to build and install
-it: [android/README.md](android/README.md).
+files in a WebView. It brings all files along, asks for no permission of the system and works
+without a network. It is a trial build: not signed for release and not yet tested on a phone. How
+to build and install it: [android/README.md](android/README.md).
 
 ## Developing and testing
 

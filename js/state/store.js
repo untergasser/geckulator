@@ -214,6 +214,11 @@
       if (asked === null) {
         return;
       }
+      // If not even one digit for a fits, the question could never be answered.
+      if (state.input.withAnswer(asked, ['1']).units.length > state.MAX_UNITS) {
+        showError({ code: 'tooLong' });
+        return;
+      }
       restartAfterResults(true);
       question = asked;
       changeInput(state.input.emptyInput());
@@ -230,7 +235,7 @@
 
     /**
      * @param {string} unit what a key inserts, e.g. "7"; a function such as "sin(" goes
-     *   around the value left of the cursor, and a mark such as "²" stands behind it
+     *   around the value left of the cursor, and a mark such as "²" or "%" stands behind it
      */
     function insert(unit) {
       if (state.input.isFunction(unit)) {
@@ -242,9 +247,11 @@
         return;
       }
       restartAfterResults(state.CONTINUES_WITH_ANS.includes(unit));
-      const full = isFull();
-      changeInput(inserted(unit));
-      if (full) {
+      const changed = inserted(unit);
+      // A full input comes back as it is.
+      const wasFull = changed === input;
+      changeInput(changed);
+      if (wasFull) {
         showError({ code: 'tooLong' });
       }
     }
@@ -318,10 +325,11 @@
     /** "±": adds or removes the sign of the value left of the cursor. */
     function toggleSign() {
       restartAfterResults(true);
-      const before = input.units.length;
-      const full = isFull();
-      changeInput(state.input.toggleSign(input));
-      if (full && input.units.length === before) {
+      const changed = state.input.toggleSign(input);
+      // A full input comes back as it is.
+      const wasFull = changed === input;
+      changeInput(changed);
+      if (wasFull) {
         showError({ code: 'tooLong' });
       }
     }
@@ -344,6 +352,8 @@
       input = state.input.insert(input, unit);
       ansBefore = null;
       formPresses = 0;
+      engShift = 0;
+      showFactors = false;
       const others = data.recentConstants.filter((other) => other !== id);
       data.recentConstants = [id, ...others].slice(0, state.MAX_RECENT_CONSTANTS);
       changeData();
@@ -469,6 +479,8 @@
       ansBefore = null;
       calculations += 1;
       formPresses = 0;
+      engShift = 0;
+      showFactors = false;
       changeData();
     }
 
@@ -486,8 +498,11 @@
      */
     function showError(newError) {
       error = newError;
-      // The input stays and is edited further, also if it was calculated before.
-      input = { ...input, justEvaluated: false };
+      // The input stays and is edited further, also if it was calculated before. Under the
+      // results of a formula there is no input: the next key still goes on with Ans.
+      if (formula === null || formula.results === null) {
+        input = { ...input, justEvaluated: false };
+      }
       ansBefore = null;
       notify();
     }
@@ -524,6 +539,8 @@
         return;
       }
       data.variables[name] = copyValue(value);
+      // A stored value is taken over: the next "rand" is a new number.
+      calculations += 1;
       changeData();
     }
 
@@ -536,12 +553,15 @@
     /** @param {{re: number, im: number}} value */
     function setMemory(value) {
       data.memory = copyValue(value);
+      // As in setVariable: the next "rand" is a new number.
+      calculations += 1;
       changeData();
     }
 
     /** Sets the memory M to 0. */
     function clearMemory() {
-      setMemory(state.zero());
+      data.memory = state.zero();
+      changeData();
     }
 
     /** @param {number} index 0 is the newest entry */

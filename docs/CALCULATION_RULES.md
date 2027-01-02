@@ -11,12 +11,12 @@ From strong to weak:
 | Rank | What | Note |
 |---|---|---|
 | 1 | brackets, functions, `\|x\|`, `√` `₃√` | a root applies to the next number or bracket |
-| 2 | `²` `³` `⁻¹` `!` `%`, and `°` `′` `″` behind a value that is no typed number | stand behind the value |
+| 2 | `²` `³` `⁻¹` `!` `%`, `deg` `rad` `gon`, and `°` `′` `″` behind a value that is no typed number | stand behind the value |
 | 3 | `^` (key `aˣ`), `ₐ√` (key `ₐ√x`), `ₐlog` (key `ₐlog x`) | from right to left |
 | 4 | sign `−` | |
 | 5 | `⁄` (key `a/b`) | from left to right; `2⁄1⁄3` is a mixed number, see below |
-| 6 | `∠` `nCr` `nPr` `mod` `gcd` `lcm` | stand between their two values |
-| 7 | `×` `÷` and times without a sign | from left to right |
+| 6 | `∠` `nCr` `nPr` | stand between their two values |
+| 7 | `×` `÷` `mod` `gcd` `lcm` and times without a sign | from left to right |
 | 8 | `+` `−`, and `rnd` | from left to right; `rnd` rounds all that stands before it |
 
 | Input | Mode | Result | read as |
@@ -34,6 +34,8 @@ From strong to weak:
 | `2√9` | | `6` | 2×√9 |
 | `2+3×4` | | `14` | 2+(3×4) |
 | `5nCr2×3` | | `30` | (5 nCr 2)×3 |
+| `2×7 mod 4` | | `2` | (2×7) mod 4 |
+| `10+7 mod 4` | | `13` | 10+(7 mod 4) |
 | `3ₐ√8` | | `2` | cube root of 8 |
 | `−3ₐ√8` | | `-2` | −(3ₐ√8) |
 | `2^3ₐ√8` | | `4` | 2^(3ₐ√8) |
@@ -43,7 +45,18 @@ From strong to weak:
 | `2ₐlog8²` | | `6` | logarithm of 8² to base 2 |
 
 A power behind `^`, `ₐ√` or `ₐlog` is calculated first. The display draws brackets around it,
-so that this can be seen: `2^(3^2)`, `2^(3²)`, `₂log(8²)`, `₃√(8!)`. They are only drawn.
+so that this can be seen: `2^(3^2)`, `2^(3²)`, `₂log(8²)`, `₃√(8!)`. They are only drawn. So are
+the brackets in other places where a line could be read in another way:
+
+- around such a second value with a mark that belongs only to it: `2^(3%)`, `₂log(30deg)`,
+- around a power beside a fraction bar: `(2^1)⁄2`, `2⁄(3^2)`, `(₂log8)⁄2`,
+- around all that `rnd` rounds, and around the rounded value if something follows:
+  `((1+2.6) rnd 0)×3`,
+- around a product with `mod`, `gcd` or `lcm` in a sum: `10+(7 mod 4)`,
+- around a power behind a sign, `−(2²)`, and a number with a power of ten, `6÷(3×10²)`, see below.
+
+Both brackets of such a pair have the colour of the term around them. Screen readers hear them,
+and also the times dots that are only drawn.
 
 `∠` binds stronger than `×` and `÷`: `5∠30×2` is (5∠30)×2. A calculated angle therefore needs
 brackets, for example `5∠(180÷6)`.
@@ -99,11 +112,12 @@ seen, the display draws a times dot before the factor wherever a sign other than
   field is pressed. On the computer keyboard `°` is this key, `'` and `"` write `′` and `″`.
 - The marks only write a number. The angle mode stays what it is: in RAD, `sin(30°)` is the sine
   of 30 radians.
-- A result of such numbers is shown in degrees, minutes and seconds again: through `+` `−`, signs
-  and percent, and through `×` `÷` with a plain number. An angle divided by an angle, a product
-  of two angles, powers and functions give plain numbers.
+- A result of such numbers is shown in degrees, minutes and seconds again: through `+` `−`, signs,
+  percent, `mod` and `|z|`, and through `×` `÷` with a plain number. An angle divided by an angle,
+  a product of two angles, powers and all other functions give plain numbers.
 - Behind a value that is no typed number the marks work too: after `=` the key writes `Ans°` and
   shows the result in degrees, minutes and seconds; `Ans′` takes it as minutes, `Ans″` as seconds.
+  More minutes are added with `+`, as in `Ans°+30′`.
 - The key `½⇄0.5` shows the decimal number and back. The seconds are rounded so that 12 digits are
   shown in all. A value of more than 10¹² seconds, or one so small that it would read 0°0′0″, is
   shown as a decimal number.
@@ -130,6 +144,7 @@ Otherwise `%` simply means "divided by 100".
 | `10%` | | `0.1` | 10 ÷ 100 |
 | `100+10%+10%` | | `121` | first 110, then 10 % of 110 |
 | `200+(10%)` | | `200.1` | the bracket is a value of its own |
+| `200+(1⁄2)%` | | `201` | 200 + ½ % of 200; the keys write the brackets |
 | `200+10%×2` | | `200.2` | right stands a product, not a plain percent value |
 
 ## Angle mode
@@ -163,8 +178,9 @@ Taken back into the input, it is calculated in the mode that is set.
 A single value can be given in another unit than the mode (key `DRG`, which writes `deg`, `rad`
 and `gon` in turn behind the value): the value is converted into the unit of the mode. So
 `sin(30deg)` is 0.5 in every mode, `πrad` is 180 in DEG and `90deg` is 100 in GON. Between
-degrees and gon the result stays exact. These marks are not the marks `°′″`, which only write a
-number.
+degrees and gon the result stays exact. The mark takes only the value directly before it, like `²`:
+`π÷2rad` is π÷(2 rad), and `(π÷2)rad` is 90 in DEG. These marks are not the marks `°′″`, which
+only write a number.
 
 ## Complex numbers
 
@@ -216,34 +232,43 @@ The rules above say how an input is read. The keys write it in this way:
 
 - On every key the small `x` is the value left of the cursor. A function key such as `√`, `sin`
   or `log` puts its function around it: `5` and `√` give `√(5)`, `(2+3)` and `√` give `√(2+3)`.
-  The keys `x²`, `x³`, `1/x` and `n!` write their mark behind it. After `=` the value is the
+  The keys `x²`, `x³`, `1/x`, `n!` and `%` write their mark behind it. After `=` the value is the
   result. Without a value there the key does nothing.
 - The value is what `±` would change: a number, a name, a bracket, a function with its bracket, or
   a product without a times sign such as `2π`, with marks such as `²` behind it. A typed fraction
-  (`1⁄2`), a mixed number and a polar number (`5∠30`) count as a whole.
+  (`1⁄2`, `π⁄2`, `1.5⁄2`), a mixed number and a polar number (`5∠30`) count as a whole. `±` itself
+  puts its minus before the whole fraction, `−1⁄2`, but of a polar number it changes only the
+  angle, `5∠−30`, and of a number with a power of ten only the exponent, `2×10⁻³`.
+- Behind a sign that binds stronger than a factor without a times sign, such as `÷`, `^` or `mod`,
+  the value is only the last factor, as the drawn dot shows: `1÷2·π` and `√` give `1÷2·√(π)`. `±`
+  puts such a factor into brackets: `2^3·π` becomes `2^3·(−π)`.
 - A sign always belongs to its value; who wants it otherwise sets brackets. `5`, `±` and `√` give
   `√(−5)`, and `2`, `±` and `x²` give `(−2)²`, which is 4, while `2−5` and `√` give `2−√(5)`: a
   minus behind a value subtracts. The keys write the brackets that this needs, also around `2π`
-  or `2⁄3` before a mark: `(2π)²`, `(2⁄3)²`. An input is still read as the rules above say: `−2²`
-  without brackets is −4, and that is what `±` writes behind `2²`. The display then draws
-  brackets around the power, `−(2²)`, so that it cannot be taken for `(−2)²`. It does so for
-  every minus sign before a power: `−(2^10)`, `−(5!)`, `−((2+3)²)`. These brackets are only
-  drawn; a minus behind another value, as in `0−2²`, needs none.
+  or `2⁄3` before a mark: `(2π)²`, `(2⁄3)²`, `(2⁄3)%`, and with the keys `°′″` and `DRG` `(2⁄3)°`.
+  An input is still read as the rules above say: `−2²` without brackets is −4, and that is what
+  `±` writes behind `2²`. The display then draws brackets around the power, `−(2²)`, so that it
+  cannot be taken for `(−2)²`. It does so for every sign before a power: `−(2^10)`, `−(5!)`,
+  `−((2+3)²)`. These brackets are only drawn; a minus behind another value, as in `0−2²`, needs
+  none.
 - `nCr`, `nPr`, `mod`, `gcd`, `lcm`, `rnd`, `∠` and `a/b` stand between their two values: the
   first value, the key, the second value.
 - `ₐ√x`, `ₐlog x` and `aˣ` take the value before them as `x` and ask for `a` like a formula: the
   input line shows `a = `, the key `=` is called `Enter` and takes the typed value, and `DEL`
   takes an empty question back. So `8`, `ₐlog x`, `2` and `Enter` give the logarithm of 8 to the
-  base 2, which is 3, and `10`, `aˣ`, `2` and `Enter` give `2^10`, which is 1024. There is no
-  question inside a question.
+  base 2, which is 3, and `10`, `aˣ`, `2` and `Enter` give `2^10`, which is 1024. What stands
+  behind the cursor does not join `x`: with the cursor before the `²` of `8²`, `ₐlog x` gives
+  `(₂log8)²`. There is no question inside a question.
 - The value `a` of a root or logarithm is written lowered in the place of the small `a`: `₂log8`,
   `₃√8`. A value that is more than one number, name or bracket gets brackets, and so does a base
   with a sign: `(−2)^2`. On the computer keyboard `^` is written as it is typed, `2^10`; only a
   value with a sign before it gets its brackets: `-2^2` becomes `(−2)^2`.
 - A complex number gets brackets when its `i` is typed: `3+4i` becomes `(3+4i)`. Its real and its
   imaginary part bind strongest, whatever stands before them: `2×3+4i` reads `2×(3+4i)` and
-  `5−3+4i` reads `5−(3+4i)`. There are no such brackets behind an opening bracket, and none if a
-  value stands directly before the number, as in `2π+4i`.
+  `5−3+4i` reads `5−(3+4i)`. A polar number counts as a whole: `(5∠30+4i)`. There are no such
+  brackets behind an opening bracket, none if a value stands directly before the number, as in
+  `2π+4i`, and none as the second value of `∠`, `nCr`, `nPr`, `mod`, `gcd`, `lcm` and `rnd`, which
+  must be real: `7 mod 3+4i` is 1+4i.
 
 ## Entering numbers
 
@@ -258,9 +283,10 @@ The rules above say how an input is read. The keys write it in this way:
   also with a sign: `2e3` is `2×10³`, `2e-3` is `2×10⁻³`. The key `e` is always Euler's number,
   also after a number. Such a number is one number, also where its `×10` could be taken for a
   multiplication: `2^3E1` is 2 to the power of 30 and `3E8²` is (3×10⁸)². The display therefore
-  draws brackets around it, `2^(3×10¹)` and `(3×10⁸)²`, unless only `+ − × ÷`, brackets, a
-  factor without a times sign such as `π`, or the ends of the input stand beside it. Such a
-  factor gets a times dot, `3×10⁸·π`, which is (3×10⁸)×π. Brackets and dot are only drawn.
+  draws brackets around it, `2^(3×10¹)`, `(3×10⁸)²` and `6÷(3×10²)`, unless only `+ − ×`, a `÷`
+  behind it, brackets, a factor without a times sign such as `π`, or the ends of the input
+  stand beside it. Such a factor gets a times dot, `3×10⁸·π`, which is (3×10⁸)×π. Brackets and
+  dot are only drawn.
 - Results show a power of ten in a field of its own at the right end, so the digits stay in place
   with and without one. Only an exponent of three digits pushes them to the left.
 
@@ -305,9 +331,12 @@ what is shown:
 
 - `Int(x)` is the part before the comma: `Int(2.7)` is 2 and `Int(−2.7)` is −2.
 - `a mod b` is what is left when `a` is divided by `b`. The quotient is rounded down, so the
-  result has the sign of `b`: `7 mod 3` is 1, `−7 mod 3` is 2 and `7.5 mod 2` is 1.5.
+  result has the sign of `b`: `7 mod 3` is 1, `−7 mod 3` is 2 and `7.5 mod 2` is 1.5. Above about
+  9×10¹⁵ only an exact number still knows its last digit: `7^30 mod 10` is 9, but `1×10¹⁶ mod 3`
+  and `20! mod 7` give the error "Number is too large" instead of a wrong result.
 - `a gcd b` is the greatest common divisor and `a lcm b` the least common multiple of two whole
   numbers; signs do not count. The keys show the words of the language (German `ggT`, `kgV`).
+- `mod`, `gcd` and `lcm` are calculated with `×` and `÷`, from left to right: `2×7 mod 4` is 2.
 - A calculated value that is only rounding noise away from a whole number counts as that number:
   `Int(√3×√3)` is 3. `Int`, `mod` and `rnd` are for real numbers only.
 - The key `p·q` shows a whole result from 2 to 10¹² (or its negative) as the product of its prime
@@ -326,6 +355,7 @@ what is shown:
 | `2.675 rnd 2` | | `2.68` |
 | `1÷3 rnd 2 + 1` | | `1.33` |
 | `1234 rnd −2` | | `1200` |
+| `7.5 rnd 0 mod 3` | | `2` |
 
 ## Number formats (key `NORM` / `SCI` / `ENG` / `HEX`)
 
@@ -352,6 +382,8 @@ In HEX:
 - A value that is no whole number shows "HEX only for whole numbers", one above 9×10¹⁵ "Too
   large for HEX"; lists show both as decimal numbers. Differences by rounding noise count as
   whole: `√2×√2` is `2`.
+- A formula calculates in HEX as in every format: a value or result that is no whole number stands
+  there as a decimal number, and the first result is stored as `Ans`.
 
 ## Memory, variables, Ans
 
@@ -399,7 +431,8 @@ In HEX:
   constants and fractions. **Enter** confirms it, `◂` goes back one value, **AC** leaves the
   formula. After the last value the results are shown, and `Ans` is the first one. They do not go
   into the history. **Enter** then starts the formula again. An operator leaves the formula and
-  goes on with `Ans`, like after `=`.
+  goes on with `Ans`, like after `=`. The key `½⇄0.5` changes all results on the screen; the keys
+  `◂ENG`, `ENG▸` and `p·q` do nothing there.
 - Quadratic equations show both solutions, also complex ones. A solution much smaller than the other
   one is calculated from their product, so it keeps all its digits.
 - An own formula is typed with the variables `A` `B` `C` `D` `X` `Y`; they are asked in the order of
@@ -414,7 +447,9 @@ In HEX:
 | smallest number | about 5×10⁻³²⁴, below it 0 |
 | `n!` | whole numbers from 0 to 170 |
 | `nCr`, `nPr` | whole numbers with 0 ≤ r ≤ n ≤ 10¹⁵ |
-| input with the keys | 150 keys |
+| `mod` | numbers up to about 9×10¹⁵, larger ones only if they are exact, such as `7^30` |
+| `gcd`, `lcm` | whole numbers up to about 9×10¹⁵, also the result |
+| input with the keys | 150 signs; a function key writes two of them, such as `√(` and `)` |
 | history | 50 entries |
 | own formulas | 30 |
 | fraction shown as such | 12 digits above and below the bar |
@@ -423,4 +458,6 @@ In HEX:
 Integers are exact up to about 9×10¹⁵. With very different magnitudes the small number gets
 lost: `1×10²⁰+1−1×10²⁰` is 0. That is normal floating point arithmetic. Typed numbers with up to
 15 digits lose nothing in `+` `−` `×` `÷`, because they are also calculated as exact fractions:
-`67.99−67.98` is exactly 0.01, and `1×10¹⁵+0.3−1×10¹⁵` is 0.3.
+`67.99−67.98` is exactly 0.01, and `1×10¹⁵+0.3−1×10¹⁵` is 0.3. This holds while the numerator and
+the denominator have at most 100 digits: very long products and typed numbers below about 10⁻⁸⁶
+are only calculated in double precision.

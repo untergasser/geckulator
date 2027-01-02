@@ -23,6 +23,10 @@
   const MAX_LITERAL_DIGITS = 15;
   // Longer powers are not calculated exactly, that would take too long.
   const MAX_POWER_DIGITS = 1000;
+  // A number holds every whole number up to this one exactly.
+  const LARGEST_SAFE = BigInt(Number.MAX_SAFE_INTEGER);
+  // The digits of a quotient from which a number is made: far more than it can hold.
+  const QUOTIENT_DIGITS = 30;
 
   // A Fraction object of math.js, from a number or a text such as "1/3".
   function toFraction(text) {
@@ -63,12 +67,29 @@
   }
 
   /**
+   * The number nearest to a fraction. valueOf() of math.js divides two rounded numbers and can
+   * be a digit off as soon as the numerator or the denominator is above 2^53.
+   * @param {object} fraction a Fraction of math.js
+   * @returns {number}
+   */
+  function numberOf(fraction) {
+    if (fraction.n <= LARGEST_SAFE && fraction.d <= LARGEST_SAFE) {
+      return Number(fraction.s * fraction.n) / Number(fraction.d);
+    }
+    // The digits of the quotient as a text with a power of ten: Number() then rounds once.
+    const missing = String(fraction.d).length - String(fraction.n).length;
+    const shift = Math.max(0, QUOTIENT_DIGITS + missing);
+    const digits = (fraction.n * 10n ** BigInt(shift)) / fraction.d;
+    return Number(`${fraction.s * digits}e-${shift}`);
+  }
+
+  /**
    * @param {object} fraction a Fraction of math.js
    * @returns {object} its value, with "exact" unless the fraction is too long
    */
   function valueOfFraction(fraction) {
     // "+ 0" turns −0 into 0.
-    return withExact(makeValue(fraction.valueOf() + 0), fraction);
+    return withExact(makeValue(numberOf(fraction) + 0), fraction);
   }
 
   // A result of fractions is shown as a fraction, and as a mixed number if one was typed.
@@ -100,7 +121,7 @@
     const kept = withExact(result, fraction);
     if (kept.exact !== undefined) {
       // The decimal value follows the fraction: 67.99 − 67.98 is 0.01, without rounding noise.
-      kept.re = fraction.valueOf() + 0;
+      kept.re = numberOf(fraction) + 0;
       keepForm(kept, parts);
     }
     return kept;
@@ -129,8 +150,9 @@
   function keepExactPower(result, base, exponent) {
     const kept = keepExact(result, [base], (fraction) => {
       const digits = String(fraction.n).length + String(fraction.d).length;
-      // Checked before calculating.
-      if (digits * Math.abs(exponent.re) > MAX_POWER_DIGITS) {
+      // Checked before calculating. 0, 1 and −1 stay as short as they are, with any exponent.
+      const staysShort = fraction.d === 1n && fraction.n <= 1n;
+      if (!staysShort && digits * Math.abs(exponent.re) > MAX_POWER_DIGITS) {
         return null;
       }
       if (fraction.n === 0n && exponent.re < 0) {
@@ -171,7 +193,7 @@
     if (value.exact === undefined) {
       return value.re - from;
     }
-    return toFraction(value.exact).sub(from).valueOf();
+    return numberOf(toFraction(value.exact).sub(from));
   }
 
   core.fractions = {
@@ -179,6 +201,7 @@
     distanceFrom,
     literalValue,
     valueOfFraction,
+    numberOf,
     keepExact,
     keepExactPower,
     countValue,

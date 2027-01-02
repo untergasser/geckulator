@@ -37,20 +37,27 @@ function asNewVersion(name, content, newVersion) {
 /**
  * Starts the server.
  * @param {string} root the project folder
- * @returns {Promise<{url: string, publish: function(string), close: function()}>} publish
- *   pretends that a version with this name was put online
+ * @param {object} [options]
+ * @param {boolean} [options.copyAbove] true: a second copy of the app lies above the folder, at "/"
+ * @param {string} [options.vary] the header "Vary" of every answer
+ * @returns {Promise<{url: string, urlAbove: string, publish: function(string),
+ *   close: function()}>} publish pretends that a version with this name was put online
  */
-function startServer(root) {
+function startServer(root, { copyAbove = false, vary } = {}) {
   let newVersion = null;
 
-  // Serves one file below PREFIX.
+  // Serves one file below PREFIX, or below "/" for the copy above it.
   function answer(request, response) {
     const { pathname } = new URL(request.url, 'http://localhost');
+    let folder = PREFIX;
     if (!pathname.startsWith(PREFIX)) {
-      response.writeHead(404).end();
-      return;
+      if (!copyAbove) {
+        response.writeHead(404).end();
+        return;
+      }
+      folder = '/';
     }
-    const name = decodeURIComponent(pathname.slice(PREFIX.length)) || 'index.html';
+    const name = decodeURIComponent(pathname.slice(folder.length)) || 'index.html';
     const file = path.join(root, name);
     if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) {
       response.writeHead(404).end();
@@ -60,19 +67,25 @@ function startServer(root) {
     if (newVersion !== null && (name === 'service-worker.js' || name === 'index.html')) {
       content = asNewVersion(name, content.toString(), newVersion);
     }
-    response.writeHead(200, {
+    const headers = {
       'Content-Type': CONTENT_TYPES[path.extname(file)] || 'application/octet-stream',
       // Like GitHub Pages: the browser may keep files for 10 minutes.
       'Cache-Control': 'max-age=600',
-    });
+    };
+    if (vary !== undefined) {
+      headers.Vary = vary;
+    }
+    response.writeHead(200, headers);
     response.end(content);
   }
 
   const server = http.createServer(answer);
   return new Promise((resolve) => {
     server.listen(0, '127.0.0.1', () => {
+      const origin = `http://localhost:${server.address().port}`;
       resolve({
-        url: `http://localhost:${server.address().port}${PREFIX}`,
+        url: `${origin}${PREFIX}`,
+        urlAbove: `${origin}/`,
         publish(version) {
           newVersion = version;
         },

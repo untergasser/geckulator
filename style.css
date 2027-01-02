@@ -312,11 +312,15 @@ button:disabled {
   margin: 0 0.06em;
 }
 
-/* Brackets that are only drawn, see drawBeside in display.js: they are no units of the input.
+/* Brackets that are only drawn, see drawPair in display.js: they are no units of the input.
    A minus sign before a power means all of it, −2² is −(2²), and a number with a power of
    ten before a mark is one number, (3×10⁸)². */
 .unit[data-before]::before {
   content: attr(data-before);
+}
+
+.unit.times-dot[data-before]::before {
+  content: '·' attr(data-before);
 }
 
 .unit[data-after]::after {
@@ -340,6 +344,11 @@ button:disabled {
 .unit.angle-unit {
   margin-left: 0.12em;
   font-size: 0.62em;
+}
+
+/* A drawn bracket behind it has the size of the digits again (1 ÷ 0.62). */
+.unit.angle-unit:not(.index)[data-after]::after {
+  font-size: 1.6129em;
 }
 
 /* The first bar of a mixed number such as 2⁄1⁄3 is a space: 2 1⁄3. */
@@ -391,6 +400,26 @@ button:disabled {
   font-size: 0.75em;
   line-height: 0;
   vertical-align: -0.3em;
+}
+
+/* The times dot before an index stands on the line of the other units, and so does a drawn
+   bracket around the whole root or logarithm: they take back the size and the lowering of the
+   index (1 ÷ 0.75 and 0.3em × 0.75). */
+.unit.index.times-dot::before,
+.unit.index.on-line::before {
+  font-size: 1.3333em;
+  vertical-align: 0.225em;
+}
+
+/* The exponent of a power of ten inside an index is raised from the line of the index: both
+   rules together, 0.75 × 0.85 and −0.3em + 0.35em. A drawn bracket behind it goes back. */
+.unit.index.raised {
+  font-size: 0.6375em;
+  vertical-align: 0.06em;
+}
+
+.unit.index.raised[data-after]::after {
+  vertical-align: -0.35em;
 }
 
 /* While a root, logarithm or power asks for its value a, the line of the formula marks what

@@ -38,7 +38,8 @@ Scientific calculator with complex numbers as an installable web app. Structure:
 - Keys show only their main function; there is no shift key and no key opens further keys. The
   middle field has one page per swipe direction, the constants are in "cons".
 - After a key on a swiped page the start page comes back (STO waits for a variable key); "cons"
-  closes after a choice. The HEX digits and `°′″` stay on their page.
+  closes after a choice. The HEX digits, `°′″`, DRG and the keys of ENG stay on their page: they
+  are pressed several times.
 - Constants, history, formulas and guide take the place of the keys; settings: tab ⚙ of the guide.
 - ✕ for closing and removing stands in a square, so that it does not read as ×.
 - What stands in brackets has a colour by its depth; the outermost level keeps the text colour.
@@ -53,7 +54,8 @@ Scientific calculator with complex numbers as an installable web app. Structure:
   `style.css`), the raised ones on keys also a little higher. The base or index stands lowered
   in front: `ₐ√x`, `₃√`, `ₐlog x`, `₂log x`. The key for the forms of a result is `½⇄0,5`.
 - Constants are written upright in the app's font.
-- `∠` binds stronger than `×` and `÷`.
+- `∠` binds stronger than `×` and `÷`. `mod`, `gcd` and `lcm` have the rank of `×` and `÷`, from
+  left to right: `2×7 mod 4` is 2.
 - `ₐ√` and `ₐlog` have the rank of `^`, all from right to left: `−3ₐ√8` is −2, `2ₐlog8²` is 6.
 - `a + b%` is the share of `a`, otherwise `%` is divided by 100.
 - A result is a fraction only if the calculation went through the key `a/b`, a mixed number only
@@ -69,13 +71,16 @@ Scientific calculator with complex numbers as an installable web app. Structure:
 - A value with an exact fraction takes its decimal value from it: typed numbers with up to 15
   digits calculate exactly through `+ − × ÷`, signs, percent, whole powers and counting
   (`67.99−67.98` is `0.01`). The 0 of `Ans` and `M` at the start is exact too.
-- Beside a zero or pole the typed number counts, not the stored one: sin, cos, tan in DEG and ln,
-  log, arccos, arcosh, artanh beside 1 use the fraction. sin in RAD beside multiples of π keeps the
-  stored number (specification).
+- Beside a zero or pole the typed number counts, not the stored one: sin, cos, tan in DEG and GON
+  use the fraction, and so do ln, log, arcsin, arccos, arcosh, artanh and powers beside 1 and −1.
+  sin in RAD beside multiples of π keeps the stored number (specification).
 - A calculated value that is ±1 apart from rounding counts as ±1 in arcsin, arccos and arcosh.
   arctan below −i has the real part −90°, so that arctan(−z) = −arctan(z).
 - HEX is a format for whole numbers only; other values give an error, nothing is cut off and
-  nothing is saved. Only rounding noise (4 × EPSILON) counts as whole.
+  nothing is saved. Only rounding noise (4 × EPSILON) counts as whole. Inside a formula such
+  values are shown as decimal numbers and saved.
+- `mod`, `gcd` and `lcm` give an error for numbers above 9×10¹⁵ that are only known rounded
+  (`1E16 mod 3`, `20! mod 7`): better no result than a wrong one.
 - Every number of HEX has a grey `0x` in front; decimal numbers are not marked.
 - Formulas, also own ones, only calculate; they are not solved for another variable.
 - Under the results of a formula an operator, a function key or ± leaves the formula and goes on
@@ -95,7 +100,8 @@ Scientific calculator with complex numbers as an installable web app. Structure:
   4.184 J.
 - The variables are fixed `A B C D X Y`, the memory is `M`, start values: DEG, Normal, `a+bi`.
 - Every history entry keeps its angle mode. The history shows it only at an entry with angles
-  that was calculated in another mode than the one set now.
+  that was calculated in another mode than the one set now. In the display a result stays as it
+  is when the mode is changed, without a mark; only `=` calculates again.
 - The language follows the browser until one is chosen, else English; "Automatic" in the settings
   goes back to that.
 - On the computer keyboard every dead key writes `^` and the small `x` writes `×`. In HEX only the
@@ -105,35 +111,45 @@ Scientific calculator with complex numbers as an installable web app. Structure:
   `0x1F·A`), and so does every factor behind a power of ten (`3×10⁸·π`) and behind a sign
   other than `+ − ×` in the same product (`6÷2·(1+2)`, `1⁄2·π`, `2^3·π`). `2π`, `4i` and
   `3(4+1)` stay as written at school.
-- A number with a power of ten gets drawn brackets unless only `+ − × ÷`, brackets, a factor
-  without a times sign or the ends stand beside it: `(3×10⁸)²`, `2^(3×10¹)`. So does a power
-  that is the second value of `^`, `ₐ√` or `ₐlog`: `2^(3^2)`, `₂log(8²)`. Dot and brackets
-  are only drawn, they are no units.
+- A number with a power of ten gets drawn brackets unless only `+ − ×`, a `÷` behind it,
+  brackets, a factor without a times sign or the ends stand beside it: `(3×10⁸)²`, `6÷(3×10²)`.
+  So does a power, or a value with `%`, `deg`, `rad` or `gon`, that is the second value of `^`,
+  `ₐ√` or `ₐlog`: `2^(3^2)`, `₂log(8²)`, `2^(3%)`.
+- Drawn brackets also stand around a power beside a fraction bar, `(2^1)⁄2` and `2⁄(3^2)`, around
+  what `rnd` rounds and a rounded value that goes on, `((1+2.6) rnd 0)×3`, and around `mod`,
+  `gcd` and `lcm` in a sum, `10+(7 mod 4)`.
+- Dot and brackets are only drawn, they are no units. Screen readers hear them, and both brackets
+  of a pair have the colour of the term around them.
 - Pupils use the calculator: where an input could be misread, the display shows what is
   calculated.
 - A pressed key changes brightness and shadow only, never its place or size: a key that shrinks
   loses clicks at its edge. The cursor keys are `◂ ▸`, which have no emoji form.
 - First the value, then the key: on every key the small `x` is the value left of the cursor. A
-  function key puts its function around it (`5`, `√` gives `√(5)`), `x²`, `x³`, `1/x` and `n!`
-  write their mark behind it, after `=` the value is the result. Without a value there the key
-  does nothing; there is no second way to type a function.
-- That value is what `±` would change, a typed fraction or a polar number as a whole. A plain
-  bracket becomes the bracket of the function.
+  function key puts its function around it (`5`, `√` gives `√(5)`), `x²`, `x³`, `1/x`, `n!` and
+  `%` write their mark behind it, after `=` the value is the result. Without a value there the
+  key does nothing; there is no second way to type a function.
+- That value is what `±` would change, a typed fraction (also `π⁄2`) or a polar number as a whole.
+  `±` itself writes `−1⁄2`, but changes of `5∠30` only the angle and of `2×10³` the exponent.
+  Behind a sign that binds stronger than a factor without a times sign it is only the last
+  factor, as the drawn dot shows: `1÷2·π`, `√` gives `1÷2·√(π)`. A plain bracket becomes the
+  bracket of the function.
 - A sign always belongs to its value, who wants it otherwise sets brackets: `5`, `±`, `√` is
   `√(−5)` and `2`, `±`, `x²` is `(−2)²`. The keys write these brackets; how an input is read
   stays (`−2²` is −4, as `±` writes it behind `2²`). Such a minus sign before a power is
   shown with brackets around the power that are only drawn: `−(2²)`.
 - `ₐ√x`, `ₐlog x` and `aˣ` take the value before them as `x` and ask for `a` like a formula:
   `a = `, the key `=` is called Enter and takes it, DEL takes an empty question back. No
-  question inside a question. `aˣ` is on the start page too.
+  question inside a question. `aˣ` is on the start page too. What stands behind the cursor does
+  not join `x`: before the `²` of `8²` the key gives `(₂log8)²`.
 - The value typed for `a` is drawn lowered in the place of the small `a`: `₂log8`, `₃√8`. The
   units stay `a ˣ√ x`, `a ₐlog x` and `a ^ x`. On the computer keyboard `^` is written as
   typed, only a value with a sign before it gets its brackets: `-2^2` is `(−2)^2`.
 - The other keys between two values (`nCr`, `nPr`, `mod`, `gcd`, `lcm`, `rnd`, `∠`, `a/b`) take
   the first value, the key, the second value.
 - A complex number gets brackets when its `i` is typed, so real and imaginary part bind
-  strongest: `3+4i` becomes `(3+4i)`, `5−3+4i` reads `5−(3+4i)`. None behind an opening bracket
-  and none if a value stands directly before the number.
+  strongest: `3+4i` becomes `(3+4i)`, `5−3+4i` reads `5−(3+4i)`, `5∠30+4i` is `(5∠30+4i)`. None
+  behind an opening bracket, none if a value stands directly before the number, and none as the
+  second value of `∠`, `nCr`, `nPr`, `mod`, `gcd`, `lcm` and `rnd`, which must be real.
 - No two ways for one function, and no semicolon: a function has one value in its bracket, and
   what needs two values is written between them, like `nCr`, `ₐ√`, `ₐlog`, `mod`, `gcd`, `lcm` and
   `rnd`.
@@ -153,8 +169,8 @@ Scientific calculator with complex numbers as an installable web app. Structure:
   copy on another site counts for the main one.
 - `android/` holds the wrapper for an Android app; inside it the page shows no tab for installing,
   no links below the calculator and registers no service worker. The app is written in Kotlin,
-  asks for no permission, keeps no copy of a web file and uses only androidx.webkit and
-  androidx.core.
+  asks for no permission of the system, keeps no copy of a web file and uses only androidx.webkit
+  and androidx.core, which add a permission of the app's own and a receiver for the system.
 - The address of the page in the app, the messages `view-open` and `view-closed` and the Escape
   for "back" must be the same in `js/ui` and in `MainActivity.kt`. An Escape that no key has
   typed only closes a view.
@@ -164,8 +180,9 @@ Scientific calculator with complex numbers as an installable web app. Structure:
 - `legal/privacy.html` and `legal/impressum.html` name both hosts: www.geckulator.com at STRATO in
   Germany, with the data processing agreement, and the copy at GitHub Pages. What they say about
   STRATO is from its FAQ, read on 2026-12-27. A copy on a further host needs a section of its own.
-- The hint about a new version can be closed with ✕ until the next start. The browser looks for a
-  new version when the app is opened, an app that stays open at most once a day;
+- The hint about a new version can be closed with ✕. It comes back at the next start, when another
+  window has switched to the new version, and for one more version. The browser looks for a new
+  version when the app is opened, an app that stays open at most once a day;
   `legal/privacy.html` says so.
 - Decided not to do: the service worker does not compare its files with `VERSION`, and its cache
   name has no folder (a second copy on the same origin empties the cache of the first one; it
@@ -183,9 +200,10 @@ Scientific calculator with complex numbers as an installable web app. Structure:
 - To check on devices, built in but not tested there. Android: pulling down beside the middle
   field must not reload the page; a tap right after a fast swipe must count; a key held for 0.4 s
   shows its explanation, a shorter press types; the small `a` of `ₐ√x` and `ₐlog x` and the
-  lowered index of `₂log8` can be read; no tap on `0` or `=` hits the links below. iPhone: `◂ ▸`
-  are drawn as text. Mac: `|` with the option key. Firefox on Windows: Help → Install says
-  "installed". Firefox on Windows and Safari with a German keyboard: `2^10` and `2^-3`.
+  lowered index of `₂log8` can be read; no tap on `0` or `=` hits the links below; in the app a
+  large font size of the system cuts off no key. iPhone: `◂ ▸` are drawn as text. Mac: `|` with
+  the option key. Firefox on Windows: Help → Install says "installed". Firefox on Windows and
+  Safari with a German keyboard: `2^10` and `2^-3`.
 - Typing fast with two thumbs may lose digits in Chrome on Android, because two fingers down at
   once give no click. Test `78787878` on a phone first. The fix would press the key on
   `pointerup` if two fingers were down, and drop a click that still follows.
@@ -196,9 +214,9 @@ Scientific calculator with complex numbers as an installable web app. Structure:
   conversion, and how its two equations are drawn; `√2×√2−2` is 0 in "rounding noise of sums"
   (typed numbers are exact now and do not test `addReal` any more); an example with real noise
   such as `√2×√2` for HEX. For the Android app: address, messages and Escape are the same in
-  `MainActivity.kt` and `js/ui`; the manifest asks for no permission; the copy list of
-  `app/build.gradle.kts` covers the list of the service worker; the page under the address of
-  the app, with "back".
+  `MainActivity.kt` and `js/ui`; the APK asks for no permission that starts with
+  `android.permission.`; the copy list of `app/build.gradle.kts` covers the list of the service
+  worker; the page under the address of the app, with "back".
 
 ## After every change
 

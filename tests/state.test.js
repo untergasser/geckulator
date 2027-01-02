@@ -141,12 +141,19 @@ test('± changes the sign of the value left of the cursor', () => {
     [['A', 'ˣ√', '8'], 'Aˣ√−8|'],
     [['2', 'ₐlog', '8'], '2ₐlog−8|'],
     [['2', '°', '3', '0', '′'], '−2°30′|'],
-    // A mixed number changes its sign as a whole, a chain of plain bars in its last part.
+    // A typed fraction and a mixed number change their sign as a whole.
     [['2', '⁄', '1', '⁄', '3'], '−2⁄1⁄3|'],
     [['5', '+', '2', '⁄', '1', '⁄', '3', '²'], '5+−2⁄1⁄3²|'],
-    [['1', '⁄', '3'], '1⁄−3|'],
-    [['A', '⁄', '1', '⁄', '3'], 'A⁄1⁄−3|'],
-    [['1', ',', '5', '⁄', '1', '⁄', '3'], '1,5⁄1⁄−3|'],
+    [['2', '⁄', '1', '⁄', '−', '3'], '−2⁄1⁄−3|'],
+    [['1', '⁄', '3'], '−1⁄3|'],
+    [['A', '⁄', '1', '⁄', '3'], '−A⁄1⁄3|'],
+    [['1', ',', '5', '⁄', '1', '⁄', '3'], '−1,5⁄1⁄3|'],
+    [['2', 'π', '⁄', '3'], '−2π⁄3|'],
+    [['1', '⁄', '(', '2', '+', '3', ')'], '−1⁄(2+3)|'],
+    [['6', '÷', '2', 'π', '⁄', '3'], '6÷2(−π⁄3)|'],
+    // Of a polar number only the angle changes its sign.
+    [['5', '∠', '1', '⁄', '2'], '5∠−1⁄2|'],
+    // Behind ^ and ₐlog only the last number is a value of the line.
     [['2', '^', '2', '⁄', '1', '⁄', '3'], '2^2⁄1⁄−3|'],
     [['2', 'ₐlog', '2', '⁄', '1', '⁄', '3'], '2ₐlog2⁄1⁄−3|'],
   ];
@@ -157,6 +164,10 @@ test('± changes the sign of the value left of the cursor', () => {
     store.toggleSign();
     assert.equal(line(store), `${units.join('')}|`, `twice: ${units.join('')}`);
   }
+  // A minus that stands before the denominator goes away there.
+  const typedSign = loaded(['1', '⁄', '−', '2']);
+  typedSign.toggleSign();
+  assert.equal(line(typedSign), '1⁄2|');
 });
 
 test('a function key puts its function around the value left of the cursor', () => {
@@ -189,6 +200,133 @@ test('a function key puts its function around the value left of the cursor', () 
   middle.moveCursor(-2);
   middle.insert('sin(');
   assert.equal(line(middle), 'sin(2)|+3', 'the value left of the cursor');
+});
+
+test('every typed fraction counts as a whole, with its sign', () => {
+  const cases = [
+    [['π', '⁄', '2', 'sin('], 'sin(π⁄2)|'],
+    [['1', ',', '5', '⁄', '2', '²'], '(1,5⁄2)²|'],
+    [['1', '⁄', '2', 'π', '√('], '√(1⁄2π)|'],
+    [['A', '⁄', '2', '⁄', '3', '²'], '(A⁄2⁄3)²|'],
+    [['h6', '⁄', 'h2', '²'], '(h6⁄h2)²|'],
+    // Behind ÷ only the last number is the value.
+    [['π', '÷', '2', 'sin('], 'π÷sin(2)|'],
+    // The 2 is the exponent of 3 and no numerator.
+    [['3', '^', '2', '⁄', '1', '⁄', '3', 'sin('], '3^2⁄1⁄sin(3)|'],
+  ];
+  for (const [units, expected] of cases) {
+    assert.equal(line(typed(units)), expected, units.join(' '));
+  }
+  // "±" writes its minus sign before the fraction, the key "−" can write one behind the bar.
+  const negative = typed(['3', '⁄', '4']);
+  negative.toggleSign();
+  negative.insert('sin(');
+  assert.equal(line(negative), 'sin(−3⁄4)|');
+  assert.equal(line(typed(['3', '⁄', '−', '4', 'sin('])), 'sin(3⁄−4)|');
+});
+
+test('behind a sign such as ÷ or ^ a key takes only the last factor', () => {
+  const cases = [
+    [['1', '÷', '2', 'π', '√('], '1÷2√(π)|'],
+    [['1', '÷', '2', 'π', '²'], '1÷2π²|'],
+    [['6', '÷', '2', '(', '1', '+', '2', ')', 'sin('], '6÷2sin(1+2)|'],
+    [['6', '÷', '2', 'π', '⁄', '3', 'sin('], '6÷2sin(π⁄3)|'],
+    // 2^5∠30 is (2^5)∠30.
+    [['2', '^', '5', '∠', '3', '0', 'sin('], '2^5∠sin(30)|'],
+    // Elsewhere 2π is one value.
+    [['8', '×', '2', 'π', 'sin('], '8×sin(2π)|'],
+  ];
+  for (const [units, expected] of cases) {
+    assert.equal(line(typed(units)), expected, units.join(' '));
+  }
+  // "±" puts the factor into brackets, and takes them away again.
+  const power = typed(['2', '^', '3', 'π']);
+  power.toggleSign();
+  assert.equal(line(power), '2^3(−π)|');
+  power.toggleSign();
+  assert.equal(line(power), '2^3π|');
+  // So does a question: without them its a would grow together with the 2.
+  const root = typed(['1', '÷', '2', 'π']);
+  root.ask('ˣ√');
+  typed(['3'], root);
+  root.answerQuestion();
+  assert.equal(line(root), '1÷2(3ˣ√π)|');
+});
+
+test('the keys 10ˣ, 2ˣ and eˣ give one value for the next key', () => {
+  const cases = [
+    [['3', '⏨^(', '²'], '(⏨^(3))²|'],
+    [['3', '②^(', '!'], '(②^(3))!|'],
+    [['2', '×', '2', 'ℯ^(', '⁻¹'], '2×(ℯ^(2))⁻¹|'],
+    [['3', '⏨^(', '^', '2'], '(⏨^(3))^2|'],
+    [['3', '⏨^(', '√('], '√(⏨^(3))|'],
+  ];
+  for (const [units, expected] of cases) {
+    assert.equal(line(typed(units)), expected, units.join(' '));
+  }
+  const root = typed(['8']);
+  root.ask('ˣ√');
+  typed(['3', '②^('], root);
+  root.answerQuestion();
+  assert.equal(line(root), '(②^(3))ˣ√8|');
+});
+
+test('the marks of %, °′″ and DRG stand for a fraction as a whole', () => {
+  const cases = [
+    [['1', '⁄', '2', '%'], '(1⁄2)%|'],
+    [['2', '0', '0', '+', '2', '⁄', '1', '⁄', '3', '%'], '200+(2⁄1⁄3)%|'],
+    [['2', '0', '0', '+', '1', '0', '%'], '200+10%|'],
+    [['2', '⏨^(', '%'], '(⏨^(2))%|'],
+    [['2', '+', '%'], '2+|'],
+  ];
+  for (const [units, expected] of cases) {
+    assert.equal(line(typed(units)), expected, units.join(' '));
+  }
+  // [units, after the key "°′″", after the key "DRG"]
+  const angles = [
+    [['1', '⁄', '2'], '(1⁄2)°|', '(1⁄2)deg|'],
+    [['3', '⏨^('], '(⏨^(3))°|', '(⏨^(3))deg|'],
+    [['6', '÷', '2', 'π', '⁄', '3'], '6÷2(π⁄3)°|', '6÷2(π⁄3)deg|'],
+    // Behind a polar number the mark belongs to the angle.
+    [['5', '∠', '3', '0'], '5∠30°|', '5∠30deg|'],
+    [['2', '°', '3', '0'], '2°30′|', '2°30deg|'],
+  ];
+  for (const [units, minutes, degrees] of angles) {
+    const sexagesimal = typed(units);
+    sexagesimal.insertSexagesimal();
+    assert.equal(line(sexagesimal), minutes, units.join(' '));
+    const unit = typed(units);
+    unit.insertAngleUnit();
+    assert.equal(line(unit), degrees, units.join(' '));
+  }
+});
+
+test('rand and a typed e are values like π', () => {
+  const cases = [
+    [['rand', '²'], 'rand²|'],
+    [['2', '×', 'rand', '+', '4', 'i'], '2×(rand+4i)|'],
+    [['−', 'rand', '^', '2'], '(−rand)^2|'],
+    [['−', 'e', '^', '2'], '(−e)^2|'],
+    [['2', '×', 'e', '+', '4', 'i'], '2×(e+4i)|'],
+    // Between a number and digits the e is the sign of a power of ten.
+    [['2', 'e', '3', '²'], '2e3²|'],
+  ];
+  for (const [units, expected] of cases) {
+    assert.equal(line(typed(units)), expected, units.join(' '));
+  }
+});
+
+test('absolute values typed with bars inside one another', () => {
+  // The last bar of an expected line is the cursor.
+  const cases = [
+    [['|', '2', '−', '|', '3', 'sin('], '|2−|sin(3)|'],
+    [['|', '2', '−', '|', '3', '|', '²'], '|2−(|3|)²|'],
+    [['|', '2', '−', '|', '3', '−', '5', '|', '|', 'sin('], 'sin(|2−|3−5||)|'],
+    [['−', '|', '3', '|', '^', '2'], '(−|3|)^2|'],
+  ];
+  for (const [units, expected] of cases) {
+    assert.equal(line(typed(units)), expected, units.join(' '));
+  }
 });
 
 test('without a value left of the cursor a function key does nothing', () => {
@@ -240,6 +378,21 @@ test('a complex number gets brackets when its i is typed', () => {
   evaluated.acceptResult({ re: 5, im: 0 });
   typed(['+', '4', 'i'], evaluated);
   assert.equal(line(evaluated), '(Ans+4i)|');
+});
+
+test('the brackets of a complex number take a fraction and a polar number as a whole', () => {
+  const cases = [
+    [['π', '⁄', '2', '+', '4', 'i'], '(π⁄2+4i)|'],
+    [['5', '∠', '3', '0', '+', '4', 'i'], '(5∠30+4i)|'],
+    [['2', '×', '5', '∠', '3', '0', '+', '4', 'i'], '2×(5∠30+4i)|'],
+    // None where the second value must be real.
+    [['7', 'mod', '3', '+', '4', 'i'], '7mod3+4i|'],
+    [['5', 'nCr', '2', '+', '4', 'i'], '5nCr2+4i|'],
+    [['2', ',', '5', 'rnd', '1', '+', '4', 'i'], '2,5rnd1+4i|'],
+  ];
+  for (const [units, expected] of cases) {
+    assert.equal(line(typed(units)), expected, units.join(' '));
+  }
 });
 
 test('the keys of the root, the logarithm and the power take x and ask for a', () => {
@@ -322,6 +475,48 @@ test('the keys of the root, the logarithm and the power take x and ask for a', (
   assert.equal(line(loaded), '7|');
 });
 
+test('what stands behind the cursor does not join the x of a question', () => {
+  // The units, the cursor in them, the sign of the key, and the line after a = 2.
+  const cases = [
+    [['8', '²'], 1, 'ₐlog', '(2ₐlog8)|²'],
+    [['3', '²'], 1, '^', '(2^3)|²'],
+    [['3', '%'], 1, '^', '(2^3)|%'],
+    [['8', '^', '2'], 1, 'ˣ√', '(2ˣ√8)|^2'],
+    [['8', '5'], 1, 'ₐlog', '(2ₐlog8)|5'],
+    [['5', '+', '8', '!'], 3, 'ₐlog', '5+(2ₐlog8)|!'],
+    // A factor and the other signs do not join it: no brackets.
+    [['8', 'π'], 1, 'ₐlog', '2ₐlog8|π'],
+    [['8', '⁄', '2'], 1, 'ₐlog', '2ₐlog8|⁄2'],
+    [['(', '8', ')'], 2, 'ₐlog', '(2ₐlog8|)'],
+  ];
+  for (const [units, cursor, sign, expected] of cases) {
+    const store = typed(units);
+    store.setCursor(cursor);
+    const before = line(store);
+    store.ask(sign);
+    typed(['2'], store);
+    store.answerQuestion();
+    assert.equal(line(store), expected, units.join(' '));
+    // DEL takes the empty question back and leaves no brackets.
+    const empty = typed(units);
+    empty.setCursor(cursor);
+    empty.ask(sign);
+    empty.deleteBackward();
+    assert.equal(line(empty), before, units.join(' '));
+  }
+});
+
+test('behind mod a polar number counts as a whole, behind ^ only its angle', () => {
+  const cases = [
+    [['7', 'mod', '5', '∠', '3', '0', 'abs('], '7modabs(5∠30)|'],
+    [['7', 'gcd', '5', '∠', '3', '0', 'abs('], '7gcdabs(5∠30)|'],
+    [['2', '^', '5', '∠', '3', '0', 'sin('], '2^5∠sin(30)|'],
+  ];
+  for (const [units, expected] of cases) {
+    assert.equal(line(typed(units)), expected, units.join(' '));
+  }
+});
+
 test('a sign belongs to its value: the marks of x², x³, 1/x and n! and a typed "^"', () => {
   const cases = [
     [['5', '²'], '5²|'],
@@ -363,6 +558,45 @@ test('a sign belongs to its value: the marks of x², x³, 1/x and n! and a typed
 test('the input has a maximum length', () => {
   const store = typed(Array(200).fill('1'));
   assert.equal(store.getState().units.length, state.MAX_UNITS);
+});
+
+test('without room for its brackets a key changes nothing and says so', () => {
+  // A full line but for "room" units; it ends with the given ones.
+  const filled = (room, end) => {
+    const start = Array(state.MAX_UNITS - room - end.length).fill('1');
+    return loaded([...start, ...end]);
+  };
+  // [units at the end, the key, how many units it adds]
+  const cases = [
+    [['×', '3', '+', '4'], (store) => store.insert('i'), 3],
+    [['×', '−', '7'], (store) => store.insert('^'), 3],
+    [['+', '1', '⁄', '2'], (store) => store.insert('%'), 3],
+    [['+', '1', '⁄', '2'], (store) => store.insertAngleUnit(), 3],
+    [['+', '7'], (store) => store.ask('^'), 2],
+  ];
+  for (const [end, press, added] of cases) {
+    const fits = filled(added, end);
+    press(fits);
+    assert.equal(fits.getState().error, null, `${end.join('')} has room`);
+    const full = filled(added - 1, end);
+    const before = line(full);
+    press(full);
+    assert.equal(line(full), before, `${end.join('')} stays`);
+    assert.deepEqual(full.getState().error, { code: 'tooLong' });
+    assert.equal(full.getState().question, null);
+  }
+  // "±" behind an exponent only changes its sign: that needs no room.
+  const exponent = filled(0, ['+', '2', 'E', '+', '5']);
+  exponent.toggleSign();
+  assert.equal(exponent.getState().error, null);
+  assert.equal(line(exponent).endsWith('+2E−5|'), true);
+});
+
+test('± with the cursor directly behind the E leaves the cursor there', () => {
+  const store = loaded(['2', 'E', '−', '5']);
+  store.setCursor(2);
+  store.toggleSign();
+  assert.equal(line(store), '2E|5');
 });
 
 test('"=" sets Ans and the history, the next change clears errors', () => {
@@ -458,6 +692,36 @@ test('the keys of ENG, the prime factors and the count of calculations', () => {
   assert.equal(store.getState().calculations, 0);
   store.acceptResult({ re: 1234, im: 0 });
   store.acceptResult({ re: 1234, im: 0 });
+  assert.equal(store.getState().calculations, 2);
+});
+
+test('a constant and the results of a formula are shown without ENG shift and factors', () => {
+  const store = state.createStore({
+    storage: memoryStorage(), variableNames: VARIABLES, constantIds: ['c'],
+  });
+  const shift = () => {
+    store.shiftEng(1);
+    store.toggleFactors();
+  };
+  const shown = () => [store.getState().engShift, store.getState().showFactors];
+  typed(['1', '2'], store);
+  shift();
+  store.insertConstant('c', 'const:c');
+  assert.deepEqual(shown(), [0, false]);
+  store.startFormula('circle', 1);
+  typed(['3', '6', '0'], store);
+  shift();
+  store.finishFormula({ re: 360, im: 0 }, [{ symbol: 'A', value: { re: 2, im: 0 } }]);
+  assert.deepEqual(shown(), [0, false]);
+});
+
+test('a stored value is taken over like "=": the next rand is a new number', () => {
+  const store = newStore();
+  store.setVariable('A', { re: 1, im: 0 });
+  store.setMemory({ re: 1, im: 0 });
+  assert.equal(store.getState().calculations, 2);
+  // MC takes no value over.
+  store.clearMemory();
   assert.equal(store.getState().calculations, 2);
 });
 
@@ -656,6 +920,15 @@ test('a formula asks for one value after the other', () => {
   assert.equal(store.getState().formula, null);
 });
 
+test('after an error under the results of a formula an operator goes on with Ans', () => {
+  const store = newStore();
+  store.startFormula('circle', 1);
+  store.finishFormula({ re: 1, im: 0 }, [{ symbol: 'A', value: { re: 3, im: 0 } }]);
+  store.showError({ code: 'tooLarge' });
+  store.insert('+');
+  assert.equal(line(store), 'Ans+|');
+});
+
 test('formulas of the user are saved, the one used last first', () => {
   const storage = memoryStorage();
   const store = newStore(storage);
@@ -688,6 +961,26 @@ test('exact fractions are kept after a reload, broken ones are dropped', () => {
   });
   const broken = newStore(memoryStorage({ [state.STORAGE_KEY]: content })).getState();
   assert.deepEqual(broken.variables.A, { re: 1, im: 0 });
+});
+
+test('a stored fraction counts only if it is the same number as the decimal value', () => {
+  const content = JSON.stringify({
+    ans: { re: 5, im: 0, exact: '1/3', fraction: true },
+    memory: { re: 1, im: 2, exact: '1' },
+    // The core would write 3/2.
+    variables: { A: { re: 1.5, im: 0, exact: '6/4', fraction: true } },
+  });
+  const loadedState = newStore(memoryStorage({ [state.STORAGE_KEY]: content })).getState();
+  assert.deepEqual(loadedState.ans, { re: 5, im: 0 });
+  assert.deepEqual(loadedState.memory, { re: 1, im: 2 });
+  assert.deepEqual(loadedState.variables.A, { re: 1.5, im: 0 });
+});
+
+test('a stored 0 of version 1.0.0 is the exact 0 of the start', () => {
+  const content = JSON.stringify({ ans: { re: 0, im: 0 }, memory: { re: 0, im: 0 } });
+  const loadedState = newStore(memoryStorage({ [state.STORAGE_KEY]: content })).getState();
+  assert.deepEqual(loadedState.ans, { re: 0, im: 0, exact: '0' });
+  assert.deepEqual(loadedState.memory, { re: 0, im: 0, exact: '0' });
 });
 
 test('the marks of a mixed number and of degrees are kept after a reload', () => {

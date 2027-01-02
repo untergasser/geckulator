@@ -76,6 +76,18 @@ test('the scripts are plain scripts with one common namespace', () => {
   assert.deepEqual(added.sort(), ['Geckulator', 'math']);
 });
 
+test('the bar of the browser has the background colour of the page', () => {
+  const style = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
+  const coloursIn = (text, pattern) => [...text.matchAll(pattern)].map(([, colour]) => colour);
+  const backgrounds = coloursIn(style, /--background: (#[0-9a-f]{6});/g);
+  assert.equal(backgrounds.length, 2, 'light and dark');
+  for (const name of ['index.html', 'legal/impressum.html', 'legal/privacy.html']) {
+    const page = fs.readFileSync(path.join(ROOT, name), 'utf8');
+    const ofBar = coloursIn(page, /name="theme-color"[^>]*content="(#[0-9a-f]{6})"/g);
+    assert.deepEqual(ofBar, backgrounds, name);
+  }
+});
+
 test('the service worker knows all files of the app and their version', () => {
   const { files, version } = readWorker();
   const needed = [
